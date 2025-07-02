@@ -1,0 +1,63 @@
+Description Complète du Fonctionnement de l'Application FIVE CITY SPORTS
+Date et Heure Actuelles : 09:47 AM GMT, lundi 30 juin 2025
+L'application FIVE CITY SPORTS est une plateforme web innovante conçue pour faciliter la réservation de terrains de sport, avec un accent initial sur le football, dans des localités comme Adidogome et Djidjolé au Togo. Elle s’adresse à trois catégories d’utilisateurs – les clients (amateurs de sport ou organisateurs), les administrateurs locaux (admins), et les superadministrateurs (superadmins) – en offrant une expérience personnalisée et adaptée à leurs rôles respectifs. Ce document détaille le fonctionnement complet de l’application pour tous, en explorant chaque étape des parcours, en intégrant les spécificités comme les tarifications jour/nuit (06h00-18h00 pour le jour, 18h00-06h00 pour la nuit), la négociation de tarifs, la gestion par localisation, et la simulation des paiements, dans un contexte communautaire et pratique.
+
+Fonctionnement Général de l’Application
+FIVE CITY SPORTS repose sur une architecture backend (Laravel) et frontend (Vue.js), avec une base de données PostgreSQL (Gest_terrain) qui stocke les données des utilisateurs, terrains, réservations, et interactions. L’application utilise des notifications en temps réel via WebSocket et une messagerie pour les négociations, avec un système de gestion différencié selon les rôles. Les tarifications varient selon les horaires : le tarif "jour" (06h00-18h00) est généralement plus bas (ex. 15 000 FCFA/heure), tandis que le tarif "nuit" (18h00-06h00) est plus élevé (ex. 20 000 FCFA/heure) pour refléter la demande et les coûts d’éclairage. Pour l’instant, le paiement est simulé et sera intégré pleinement plus tard. Chaque utilisateur suit un parcours spécifique, avec des contraintes comme la limitation des admins à une localisation donnée (ex. Djidjolé ou Adidogome).
+
+Parcours du Client : De la Découverte à l’Évaluation
+Le client, qu’il soit un joueur occasionnel ou un organisateur d’événement, utilise l’application pour réserver un terrain, négocier si besoin, payer, et partager son expérience.
+
+Découverte et Accès :
+Le client accède à la page d’accueil (/accueil) sans connexion et découvre une liste de terrains disponibles, comme "Petit Poteau 1" à Djidjolé (15 000 FCFA/jour, 20 000 FCFA/nuit) ou "Grand Poteau" à Adidogome (40 000 FCFA/nuit). Chaque terrain affiche son nom, localisation, tarifs jour/nuit (06h00-18h00 pour jour, 18h00-06h00 pour nuit), et une description optionnelle (ex. "Terrain en gazon synthétique").
+Pour poursuivre, il s’inscrit ou se connecte via /inscription ou /connexion, en fournissant un email, un mot de passe, et un nom. Après validation, il reçoit un token et accède à son tableau de bord.
+Réservation d’un Terrain :
+Depuis le tableau de bord ou l’accueil, le client sélectionne un terrain (ex. Petit Poteau 1 à Djidjolé) et accède au formulaire de réservation (/reservations/nouveau). Il choisit une date (obligatoirement ≥ aujourd’hui, ex. 30 juin 2025), une heure de début (ex. 10h00), et une heure de fin (ex. 11h00), définissant ainsi la plage horaire. L’application calcule la durée et applique le tarif correspondant : 15 000 FCFA pour 10h00-11h00 (jour) ou 20 000 FCFA pour 19h00-20h00 (nuit).
+La disponibilité est vérifiée en temps réel. Si le créneau est libre, la réservation est enregistrée avec un statut "en attente" et un prix initial, suivi d’une confirmation. Sinon, un message l’invite à ajuster son choix.
+Négociation du Tarif :
+Pour négocier, le client ouvre la messagerie (/chat) liée à sa réservation et envoie un message (ex. "Puis-je avoir 10 000 FCFA ?"). Ce message est routé uniquement aux admins de la localisation du terrain (ex. Djidjolé). Il reçoit une réponse (ex. "Je propose 12 000 FCFA") et confirme son accord si acceptable, l’interaction étant enregistrée pour suivi.
+Approbation et Paiement :
+Après accord, l’admin approuve la réservation, et le client reçoit une notification (ex. "Réservation approuvée à 12 000 FCFA" à 09:50 AM GMT). Il accède à /paiements/{id}, entre un numéro TMoney fictif (ex. 12345678), et soumet une simulation de paiement. L’application affiche "Paiement simulé avec succès", marquant le statut comme "terminé".
+Cette simulation respecte l’ordre chronologique (approbation avant paiement) et sera remplacée par une intégration réelle plus tard.
+Utilisation et Évaluation :
+Le client se rend au terrain à l’heure réservée (ex. 10h00-11h00 le 30 juin 2025). Post-utilisation, il soumet un avis via /avis/{id}, notant de 1 à 5 étoiles (ex. 4) et ajoutant un commentaire (ex. "Terrain bien entretenu"). L’avis est soumis avec un statut "en attente".
+Sans connexion, il peut consulter les avis approuvés sur l’accueil (ex. "Petit Poteau 1 – 4.5/5").
+Parcours de l’Admin : Gestion Localisée
+L’admin, assigné à une localisation (ex. Djidjolé), gère les réservations, négocie, et supervise les terrains de sa zone.
+
+Connexion et Accès :
+L’admin se connecte avec un email (ex. admin_djidjole@example.com) et accède à /admin, limité aux terrains de Djidjolé grâce à la table admins_locations.
+Gestion des Réservations :
+Il consulte un calendrier ou une liste des réservations "en attente" (ex. user@example.com pour Petit Poteau 1 à 10h). S’il reçoit un message de négociation (ex. "10 000 FCFA ?"), il répond (ex. "12 000 FCFA") et attend la confirmation.
+Approbation et Ajustement :
+Après accord, il approuve via une action dédiée, ajustant le tarif à 12 000 FCFA si négocié, et enregistre dans price_history. Une notification est envoyée au client. Il peut aussi rejeter avec une explication.
+Gestion des Terrains :
+L’admin ajoute (ex. "Petit Poteau 3"), modifie (ex. day_price à 16 000 FCFA), ou supprime un terrain, mais uniquement pour sa localisation, via une interface dédiée.
+Modération des Avis :
+Il reçoit les avis "en attente" (ex. 4 étoiles) et les approuve ou rejette, rendant les avis validés visibles publiquement.
+Déconnexion :
+Il se déconnecte, fermant sa session.
+Parcours du Superadmin : Supervision Globale
+Le superadmin supervise l’ensemble du système, gérant les admins et analysant les performances.
+
+Connexion et Accès :
+Il se connecte (ex. superadmin@example.com) et accède à /superadmin avec des privilèges globaux.
+Gestion des Admins :
+Il ajoute un admin (ex. admin_adidogome@example.com) pour Adidogome ou modifie/supprime un compte, liant chaque admin à une localisation.
+Consultation des Rapports :
+Il sélectionne un mois (ex. juin 2025) via /rapports et consulte les revenus (ex. 30 000 FCFA) et réservations, avec option d’envoi par email.
+Analyse des Performances :
+Il examine des métriques (ex. 75 utilisateurs, 2,5s de chargement) pour suggérer des améliorations (ex. serveur supplémentaire).
+Actions Administratives :
+Il peut effectuer toutes les tâches d’un admin pour n’importe quelle localisation.
+Il se déconnecte à la fin.
+Fonctionnement Technique et Contraintes
+Authentification : Connexion obligatoire pour les actions protégées, avec token via Laravel Sanctum et rôles définis.
+Localisation : Admins limités à leur zone (ex. Djidjolé) via admins_locations; messages routés en conséquence.
+Chronologie : Réservation → négociation (optionnelle) → approbation → paiement → avis, avec blocage des étapes prématurées.
+Tarification : Jour (06h00-18h00) et nuit (18h00-06h00) avec tarifs distincts, calculés selon la plage horaire.
+Simulation de Paiement : /paiements simule une transaction après approbation, avec un numéro TMoney fictif.
+Notifications : Alertes WebSocket (ex. approbation) et rappels email optionnels.
+Exemple de Scénario Complet
+30 juin 2025 : Un client (user@example.com) consulte les terrains, se connecte, réserve Petit Poteau 1 (10h00-11h00, 15 000 FCFA), négocie à 12 000 FCFA avec admin_djidjole@example.com, reçoit l’approbation à 09:50 AM, simule un paiement, et joue à 10h.
+1er juillet 2025 : Il soumet un avis (4 étoiles), modéré par l’admin. Le superadmin analyse un rapport de juin et ajoute un admin pour Adidogome.

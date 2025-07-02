@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Review;
+use App\Models\Reservation;
+use App\Models\Terrain;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Auth;
+
+class ReviewController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request)
+    {
+        $query = Review::with('user', 'terrain');
+        if ($request->has('terrain_id')) {
+            $query->where('terrain_id', $request->terrain_id);
+        }
+        // Si pas admin/superadmin, ne montrer que les avis approuvés
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['admin', 'superadmin'])) {
+            $query->where('status', 'approuvé');
+        }
+        $reviews = $query->orderByDesc('created_at')->get();
+        return response()->json($reviews);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'reservation_id' => 'required|exists:reservations,id',
+            'rating' => 'required|integer|min:1|max:5',
+            'comment' => 'nullable|string',
+        ], [
+            'reservation_id.required' => 'La réservation est obligatoire.',
+            'reservation_id.exists' => 'La réservation sélectionnée est invalide.',
+            'rating.required' => 'La note est obligatoire.',
+            'rating.min' => 'La note doit être au moins 1.',
+            'rating.max' => 'La note ne peut pas dépasser 5.',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        $reservation = Reservation::findOrFail($request->reservation_id);
+        if (Auth::id() !== $reservation->user_id) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        if ($reservation->status !== 'terminée') {
+            return response()->json(['message' => 'Vous ne pouvez évaluer qu\'après avoir utilisé le terrain.'], 409);
+        }
+        // Un seul avis par réservation
+        if (Review::where('reservation_id', $reservation->id)->exists()) {
+            return response()->json(['message' => 'Un avis a déjà été déposé pour cette réservation.'], 409);
+        }
+        $review = Review::create([
+            'user_id' => Auth::id(),
+            'terrain_id' => $reservation->terrain_id,
+            'reservation_id' => $reservation->id,
+            'rating' => $request->rating,
+            'comment' => $request->comment,
+            'status' => 'en attente',
+        ]);
+        return response()->json($review->load('user', 'terrain'), 201);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show($id)
+    {
+        $review = Review::with('user', 'terrain')->findOrFail($id);
+        $user = Auth::user();
+        if ($review->status !== 'approuvé' && (!$user || !in_array($user->role, ['admin', 'superadmin']))) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        return response()->json($review);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, $id)
+    {
+        $review = Review::findOrFail($id);
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['admin', 'superadmin'])) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        $validator = Validator::make($request->all(), [
+            'status' => 'required|in:approuvé,rejeté',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        $review->status = $request->status;
+        $review->save();
+        return response()->json($review->load('user', 'terrain'));
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
+    {
+        $review = Review::findOrFail($id);
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['admin', 'superadmin'])) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        $review->delete();
+        return response()->json(['message' => 'Avis supprimé avec succès.']);
+    }
+}

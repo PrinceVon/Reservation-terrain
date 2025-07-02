@@ -1,0 +1,95 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import HomeView from '../views/HomeView.vue'
+import { useUserStore } from '@/store/user';
+import { storeToRefs } from 'pinia';
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: HomeView,
+    },
+    {
+      path: '/about',
+      name: 'about',
+      // route level code-splitting
+      // this generates a separate chunk (About.[hash].js) for this route
+      // which is lazy-loaded when the route is visited.
+      component: () => import('../views/AboutView.vue'),
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/LoginView.vue'),
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('../views/RegisterView.vue'),
+    },
+    // Dashboards et profils par rôle
+    {
+      path: '/client/dashboard',
+      name: 'client-dashboard',
+      component: () => import('../views/client/ClientDashboard.vue'),
+      meta: { requiresAuth: true, roles: ['client'] },
+    },
+    {
+      path: '/client/profile',
+      name: 'client-profile',
+      component: () => import('../views/client/ClientProfile.vue'),
+      meta: { requiresAuth: true, roles: ['client'] },
+    },
+    {
+      path: '/admin/dashboard',
+      name: 'admin-dashboard',
+      component: () => import('../views/admin/AdminDashboard.vue'),
+      meta: { requiresAuth: true, roles: ['admin'] },
+    },
+    {
+      path: '/admin/profile',
+      name: 'admin-profile',
+      component: () => import('../views/admin/AdminProfile.vue'),
+      meta: { requiresAuth: true, roles: ['admin'] },
+    },
+    {
+      path: '/superadmin/dashboard',
+      name: 'superadmin-dashboard',
+      component: () => import('../views/superadmin/SuperadminDashboard.vue'),
+      meta: { requiresAuth: true, roles: ['superadmin'] },
+    },
+    {
+      path: '/superadmin/profile',
+      name: 'superadmin-profile',
+      component: () => import('../views/superadmin/SuperadminProfile.vue'),
+      meta: { requiresAuth: true, roles: ['superadmin'] },
+    },
+  ],
+})
+
+// Guard global pour la protection des routes
+router.beforeEach(async (to, from, next) => {
+  const userStore = useUserStore();
+  // Si le store n'a pas d'utilisateur mais a un token, tente de récupérer l'utilisateur
+  if (!userStore.user && userStore.token) {
+    await userStore.fetchUser();
+  }
+
+  // Exemple de meta à utiliser plus tard :
+  // { meta: { requiresAuth: true, role: 'client' } }
+  const requiresAuth = to.meta?.requiresAuth;
+  const allowedRoles = to.meta?.roles;
+
+  if (requiresAuth && !userStore.user) {
+    return next({ name: 'login' });
+  }
+  if (allowedRoles && userStore.user && !allowedRoles.includes(userStore.user.role)) {
+    // Redirige selon le rôle ou vers l'accueil
+    return next({ name: 'home' });
+  }
+  next();
+});
+
+export default router
