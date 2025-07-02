@@ -24,9 +24,23 @@ class DashboardController extends Controller
             ->orderByDesc('date')
             ->get();
         $avis = Review::where('user_id', $user->id)->with('terrain')->orderByDesc('created_at')->get();
+        $annulees = $reservations->where('status', 'annulée')->count();
+        $terminees = $reservations->where('status', 'terminée')->count();
+        $total_depense = $reservations->whereIn('status', ['terminée', 'confirmée', 'à venir'])->sum('price');
+        $prochaine = $reservations->whereIn('status', ['confirmée', 'à venir'])->filter(function($r) {
+            return strtotime($r->date) >= strtotime(date('Y-m-d'));
+        })->sortBy('date')->first();
+        $nb_messages = \App\Models\Message::where('user_id', $user->id)->count();
+        $paiements = $reservations->whereIn('status', ['terminée', 'confirmée'])->sortByDesc('date')->values();
         return response()->json([
             'reservations' => $reservations,
             'avis' => $avis,
+            'annulees' => $annulees,
+            'terminees' => $terminees,
+            'total_depense' => $total_depense,
+            'prochaine' => $prochaine,
+            'nb_messages' => $nb_messages,
+            'paiements' => $paiements,
         ]);
     }
 

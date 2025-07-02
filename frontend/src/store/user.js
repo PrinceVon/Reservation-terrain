@@ -30,18 +30,31 @@ export const useUserStore = defineStore('user', {
     async fetchUser() {
       if (!this.token) return;
       try {
-        const response = await api.get('/me');
-        this.user = response.data.user;
+        const response = await api.get('/user');
+        this.user = response.data;
       } catch (e) {
         this.logout();
       }
     },
     async updateProfile(payload) {
-      const response = await api.put('/profile', payload);
+      let data = payload;
+      let config = {};
+      if (payload.profile_picture instanceof File) {
+        data = new FormData();
+        Object.entries(payload).forEach(([key, value]) => {
+          data.append(key, value);
+        });
+        config.headers = { 'Content-Type': 'multipart/form-data' };
+      }
+      const response = await api.post('/profile', data, config);
       this.user = response.data.user;
     },
     async updatePassword(payload) {
       await api.put('/profile/password', payload);
+    },
+    async deleteProfilePhoto() {
+      const response = await api.delete('/profile/photo');
+      this.user = response.data.user;
     },
   },
 }); 

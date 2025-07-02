@@ -16,18 +16,20 @@
 
 ## Phase 3 : Interfaces Publiques
 - [ ] Accueil (présentation, call-to-action)
-- [ ] Liste des terrains (vue publique, filtres)
-- [ ] Détail d'un terrain (photos, description, tarifs, avis)
+- [x] Liste des terrains (vue publique, filtres)
+- [x] Détail d'un terrain (photos, description, tarifs, avis)
 - [ ] Page "À propos" / Contact / FAQ
 
 ## Phase 4 : Espace Client
-- [ ] Dashboard client (vue d'ensemble)
-- [ ] Mes réservations (liste, statut, annulation, paiement)
-- [ ] Réserver un terrain (formulaire, calendrier, créneaux)
-- [ ] Messagerie de négociation (par réservation)
-- [ ] Paiement simulé (TMoney)
-- [ ] Avis (laisser un avis, voir ses avis)
-- [ ] Profil client (modification infos)
+- [x] Dashboard client (vue d'ensemble, stats dynamiques)
+- [x] Mes réservations (liste, statut, annulation, paiement)
+- [x] Réserver un terrain (formulaire, calendrier, créneaux)
+- [x] Messagerie de négociation (par réservation)
+- [x] Paiement simulé (TMoney)
+- [x] Avis (laisser un avis, voir ses avis)
+- [x] Profil client (modification infos, photo de profil, suppression photo)
+- [x] Notifications (cloche, badge, menu, suppression, marquage comme lu)
+- [x] Historique de paiement (avec heures)
 
 ## Phase 5 : Espace Admin Local
 - [ ] Dashboard admin local (statistiques, alertes)

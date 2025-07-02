@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class NotificationController extends Controller
+{
+    // Lister les notifications du user connecté
+    public function index()
+    {
+        $user = Auth::user();
+        $notifications = $user->notifications()->orderByDesc('created_at')->get();
+        return response()->json($notifications);
+    }
+
+    // Supprimer une notification
+    public function destroy($id)
+    {
+        $user = Auth::user();
+        $notification = $user->notifications()->findOrFail($id);
+        $notification->delete();
+        return response()->json(['message' => 'Notification supprimée.']);
+    }
+
+    // Marquer une notification comme lue
+    public function markAsRead($id)
+    {
+        $user = Auth::user();
+        $notification = $user->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        return response()->json(['message' => 'Notification marquée comme lue.']);
+    }
+}

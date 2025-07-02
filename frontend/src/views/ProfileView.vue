@@ -1,6 +1,11 @@
 <template>
   <div class="max-w-xl mx-auto mt-10 p-8 bg-white rounded shadow">
     <h1 class="text-2xl font-bold mb-6">Mon profil</h1>
+    <div class="flex items-center mb-6">
+      <img :src="profilePictureUrl" alt="Photo de profil" class="w-20 h-20 rounded-full object-cover border mr-4 cursor-pointer" @click="goToProfile" />
+      <input type="file" accept="image/*" @change="onFileChange" class="block" />
+      <button v-if="user.profile_picture" @click="deletePhoto" class="ml-4 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">Supprimer la photo</button>
+    </div>
     <form @submit.prevent="updateProfile">
       <div class="mb-4">
         <label class="block font-semibold mb-1">Nom</label>
@@ -40,8 +45,10 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useUserStore } from '@/store/user';
+import { useRouter } from 'vue-router';
 
 const userStore = useUserStore();
+const router = useRouter();
 const user = computed(() => userStore.user || {});
 const name = ref(user.value.name || '');
 const password = ref('');
@@ -50,13 +57,34 @@ const success = ref(false);
 const error = ref('');
 const successPwd = ref(false);
 const errorPwd = ref('');
+const profilePicture = ref(null);
+
+const profilePictureUrl = computed(() => {
+  if (profilePicture.value) {
+    return URL.createObjectURL(profilePicture.value);
+  }
+  if (user.value.profile_picture) {
+    return user.value.profile_picture.startsWith('http')
+      ? user.value.profile_picture
+      : `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'}/storage/${user.value.profile_picture}`;
+  }
+  return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.value.name || 'User');
+});
+
+const onFileChange = (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    profilePicture.value = file;
+  }
+};
 
 const updateProfile = async () => {
   success.value = false;
   error.value = '';
   try {
-    await userStore.updateProfile({ name: name.value });
+    await userStore.updateProfile({ name: name.value, profile_picture: profilePicture.value });
     success.value = true;
+    profilePicture.value = null;
   } catch (e) {
     error.value = e.response?.data?.message || 'Erreur lors de la mise à jour.';
   }
@@ -77,5 +105,17 @@ const updatePassword = async () => {
   } catch (e) {
     errorPwd.value = e.response?.data?.message || 'Erreur lors du changement de mot de passe.';
   }
+};
+
+const goToProfile = () => {
+  router.push('/profile');
+};
+
+const deletePhoto = async () => {
+  if (!confirm('Voulez-vous vraiment supprimer votre photo de profil ?')) return;
+  try {
+    await userStore.deleteProfilePhoto();
+    profilePicture.value = null;
+  } catch (e) {}
 };
 </script> 

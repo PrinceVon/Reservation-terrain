@@ -72,6 +72,16 @@ const router = createRouter({
       component: () => import('../views/ProfileView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/terrains',
+      name: 'terrain-list',
+      component: () => import('../views/TerrainListView.vue'),
+    },
+    {
+      path: '/terrains/:id',
+      name: 'terrain-detail',
+      component: () => import('../views/TerrainDetailView.vue'),
+    },
   ],
 })
 
