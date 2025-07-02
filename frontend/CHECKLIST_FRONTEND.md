@@ -9,10 +9,10 @@
 ## Phase 2 : Authentification & Navigation
 - [x] Création des vues Login et Inscription
 - [x] Connexion des formulaires au store utilisateur (Pinia)
-- [ ] Protection des routes selon le rôle
-- [ ] Gestion de la session utilisateur (persistante)
-- [ ] Affichage dynamique du menu selon l'état de connexion et le rôle
-- [ ] Page de profil (modification infos, mot de passe)
+- [x] Protection des routes selon le rôle
+- [x] Gestion de la session utilisateur (persistante)
+- [x] Affichage dynamique du menu selon l'état de connexion et le rôle
+- [x] Page de profil (modification infos, mot de passe)
 
 ## Phase 3 : Interfaces Publiques
 - [ ] Accueil (présentation, call-to-action)

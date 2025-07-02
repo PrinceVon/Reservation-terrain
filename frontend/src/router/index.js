@@ -66,6 +66,12 @@ const router = createRouter({
       component: () => import('../views/superadmin/SuperadminProfile.vue'),
       meta: { requiresAuth: true, roles: ['superadmin'] },
     },
+    {
+      path: '/profile',
+      name: 'profile',
+      component: () => import('../views/ProfileView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 

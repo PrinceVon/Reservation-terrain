@@ -36,5 +36,12 @@ export const useUserStore = defineStore('user', {
         this.logout();
       }
     },
+    async updateProfile(payload) {
+      const response = await api.put('/profile', payload);
+      this.user = response.data.user;
+    },
+    async updatePassword(payload) {
+      await api.put('/profile/password', payload);
+    },
   },
 }); 
