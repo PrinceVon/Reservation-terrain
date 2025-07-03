@@ -13,10 +13,10 @@
             <span class="font-semibold">Prix jour :</span> {{ terrain.day_price }} FCFA<br />
             <span class="font-semibold">Prix nuit :</span> {{ terrain.night_price }} FCFA
           </div>
-          <router-link to="/reservations/new" class="inline-block mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 transition">Réserver ce terrain</router-link>
         </div>
       </div>
-      <div>
+      <ReservationForm :terrainId="terrain.id" />
+      <div class="mt-10">
         <h2 class="text-xl font-bold mb-4">Avis</h2>
         <div v-if="reviews.length === 0" class="text-gray-500">Aucun avis pour ce terrain.</div>
         <div v-else class="space-y-4">
@@ -35,6 +35,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import api from '@/plugins/axios';
+import ReservationForm from '@/components/ReservationForm.vue';
 
 const route = useRoute();
 const terrain = ref(null);

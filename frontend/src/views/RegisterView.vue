@@ -1,27 +1,51 @@
 <template>
-  <div class="flex flex-col items-center justify-center min-h-screen bg-gray-100">
-    <div class="w-full max-w-sm p-6 bg-white rounded shadow">
-      <h2 class="mb-4 text-2xl font-bold text-center">Inscription</h2>
-      <form @submit.prevent="handleRegister">
-        <div class="mb-4">
-          <label class="block mb-1 font-semibold">Nom</label>
-          <input v-model="name" type="text" class="w-full px-3 py-2 border rounded" required />
+  <div class="min-h-screen flex">
+    <!-- Partie gauche : formulaire -->
+    <div class="flex-1 flex flex-col justify-center items-center bg-white px-8 py-12">
+      <div class="w-full max-w-md">
+        <div class="flex items-center mb-8">
+          <span class="w-8 h-8 bg-green-600 rounded mr-2 flex items-center justify-center"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="currentColor" /></svg></span>
+          <span class="text-2xl font-bold text-gray-900">FIVE CITY SPORTS</span>
         </div>
-        <div class="mb-4">
-          <label class="block mb-1 font-semibold">Email</label>
-          <input v-model="email" type="email" class="w-full px-3 py-2 border rounded" required />
+        <h1 class="text-3xl font-bold mb-2">Créer un compte</h1>
+        <p class="text-gray-500 mb-6">Inscrivez-vous pour réserver un terrain ou gérer vos réservations</p>
+        <form @submit.prevent="handleRegister">
+          <div class="mb-4">
+            <label class="block mb-1 font-semibold">Nom complet</label>
+            <input v-model="name" type="text" class="w-full px-3 py-2 border rounded" required />
+          </div>
+          <div class="mb-4">
+            <label class="block mb-1 font-semibold">Adresse e-mail</label>
+            <input v-model="email" type="email" class="w-full px-3 py-2 border rounded" required />
+          </div>
+          <div class="mb-4">
+            <label class="block mb-1 font-semibold">Mot de passe</label>
+            <input v-model="password" type="password" class="w-full px-3 py-2 border rounded" required />
+          </div>
+          <div class="mb-4">
+            <label class="block mb-1 font-semibold">Confirmer le mot de passe</label>
+            <input v-model="password_confirmation" type="password" class="w-full px-3 py-2 border rounded" required />
+          </div>
+          <button type="submit" class="w-full py-2 mt-2 font-bold text-white bg-green-600 rounded hover:bg-green-700">Créer un compte</button>
+          <div v-if="error" class="mt-4 text-red-600 text-center">{{ error }}</div>
+        </form>
+        <div class="my-6 flex items-center justify-center">
+          <div class="border-t w-1/4"></div>
+          <span class="mx-2 text-gray-400">ou</span>
+          <div class="border-t w-1/4"></div>
         </div>
-        <div class="mb-4">
-          <label class="block mb-1 font-semibold">Mot de passe</label>
-          <input v-model="password" type="password" class="w-full px-3 py-2 border rounded" required />
+        <button class="w-full flex items-center justify-center gap-2 py-2 border rounded hover:bg-gray-50 mb-4">
+          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
+          <span>S'inscrire avec Google</span>
+        </button>
+        <div class="text-center text-sm text-gray-500">
+          Vous avez déjà un compte ?
+          <router-link to="/login" class="text-green-700 hover:underline">Se connecter</router-link>
         </div>
-        <div class="mb-4">
-          <label class="block mb-1 font-semibold">Confirmer le mot de passe</label>
-          <input v-model="password_confirmation" type="password" class="w-full px-3 py-2 border rounded" required />
-        </div>
-        <button type="submit" class="w-full py-2 mt-2 font-bold text-white bg-green-600 rounded hover:bg-green-700">S'inscrire</button>
-        <div v-if="error" class="mt-4 text-sm text-red-600 text-center">{{ error }}</div>
-      </form>
+      </div>
+    </div>
+    <!-- Partie droite : illustration -->
+    <div class="hidden md:flex flex-1 bg-cover bg-center" style="background-image: url('/src/assets/images/gazon2.jpeg');">
     </div>
   </div>
 </template>
@@ -41,18 +65,15 @@ const router = useRouter();
 
 const handleRegister = async () => {
   error.value = '';
+  if (password.value !== password_confirmation.value) {
+    error.value = 'Les mots de passe ne correspondent pas.';
+    return;
+  }
   try {
-    await userStore.register({
-      name: name.value,
-      email: email.value,
-      password: password.value,
-      password_confirmation: password_confirmation.value,
-    });
-    router.push('/'); // Redirige vers l'accueil ou dashboard
+    await userStore.register({ name: name.value, email: email.value, password: password.value, password_confirmation: password_confirmation.value });
+    router.push('/');
   } catch (e) {
-    error.value = e.response?.data?.errors
-      ? Object.values(e.response.data.errors).flat().join(' ')
-      : (e.response?.data?.message || 'Erreur lors de l\'inscription.');
+    error.value = e.response?.data?.message || "Échec de l'inscription.";
   }
 };
 </script> 

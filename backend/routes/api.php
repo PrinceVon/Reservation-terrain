@@ -10,6 +10,10 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Support\Facades\Route as FacadesRoute;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Hash;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -42,4 +46,50 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/profile', [ProfileController::class, 'update']);
     Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto']);
+});
+
+// Vérification d'email (API)
+FacadesRoute::middleware(['auth:sanctum'])->get('/email/verify', function (Request $request) {
+    return $request->user()->hasVerifiedEmail()
+        ? response()->json(['verified' => true])
+        : response()->json(['verified' => false]);
+});
+FacadesRoute::middleware(['auth:sanctum'])->post('/email/verification-notification', function (Request $request) {
+    if ($request->user()->hasVerifiedEmail()) {
+        return response()->json(['message' => 'Email déjà vérifié.'], 400);
+    }
+    $request->user()->sendEmailVerificationNotification();
+    return response()->json(['message' => 'Lien de vérification envoyé.']);
+});
+FacadesRoute::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+    $request->fulfill();
+    return redirect('http://localhost:5173/?email_verified=1');
+})->middleware(['signed'])->name('verification.verify');
+
+// Réinitialisation de mot de passe (API)
+FacadesRoute::post('/password/email', function (Request $request) {
+    $request->validate(['email' => 'required|email']);
+    $status = Password::sendResetLink(
+        $request->only('email')
+    );
+    return $status === Password::RESET_LINK_SENT
+                ? response()->json(['message' => __($status)])
+                : response()->json(['message' => __($status)], 400);
+});
+FacadesRoute::post('/password/reset', function (Request $request) {
+    $request->validate([
+        'token' => 'required',
+        'email' => 'required|email',
+        'password' => 'required|min:6|confirmed',
+    ]);
+    $status = Password::reset(
+        $request->only('email', 'password', 'password_confirmation', 'token'),
+        function ($user, $password) {
+            $user->password = Hash::make($password);
+            $user->save();
+        }
+    );
+    return $status === Password::PASSWORD_RESET
+                ? response()->json(['message' => __($status)])
+                : response()->json(['message' => __($status)], 400);
 }); 

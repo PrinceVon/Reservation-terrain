@@ -82,6 +82,24 @@ const router = createRouter({
       name: 'terrain-detail',
       component: () => import('../views/TerrainDetailView.vue'),
     },
+    {
+      path: '/forgot',
+      name: 'ForgotPassword',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+      meta: { guest: true }
+    },
+    {
+      path: '/verify-email',
+      name: 'VerifyEmail',
+      component: () => import('@/views/VerifyEmailView.vue'),
+      meta: { guest: true }
+    },
+    {
+      path: '/reset-password',
+      name: 'ResetPassword',
+      component: () => import('@/views/ResetPasswordView.vue'),
+      meta: { guest: true }
+    },
   ],
 })
 
@@ -104,6 +122,15 @@ router.beforeEach(async (to, from, next) => {
   if (allowedRoles && userStore.user && !allowedRoles.includes(userStore.user.role)) {
     // Redirige selon le rôle ou vers l'accueil
     return next({ name: 'home' });
+  }
+  // Sécurité : si l'utilisateur est connecté mais n'a pas vérifié son email, il ne peut accéder qu'à /verify-email et aux routes guest
+  if (
+    userStore.user &&
+    !userStore.user.email_verified_at &&
+    to.name !== 'VerifyEmail' &&
+    !to.meta.guest
+  ) {
+    return next({ name: 'VerifyEmail' });
   }
   next();
 });

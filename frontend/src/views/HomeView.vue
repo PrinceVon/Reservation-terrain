@@ -29,7 +29,7 @@ onMounted(async () => {
       <div class="relative z-10 w-full px-4 md:px-12">
         <h1 class="text-4xl md:text-6xl font-extrabold text-white drop-shadow mb-4">FIVE CITY SPORTS</h1>
         <p class="text-lg md:text-2xl text-white mb-8 drop-shadow">La plateforme n°1 de réservation de terrains de sport au Togo</p>
-        <router-link to="/register" class="inline-block px-10 py-4 bg-green-600 text-white font-semibold rounded-lg shadow hover:bg-green-700 transition text-lg">Réservez votre terrain</router-link>
+        <router-link to="/terrains" class="inline-block px-10 py-4 bg-green-600 text-white font-semibold rounded-lg shadow hover:bg-green-700 transition text-lg">Réservez votre terrain</router-link>
       </div>
     </section>
 

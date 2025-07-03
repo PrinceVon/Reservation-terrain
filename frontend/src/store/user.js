@@ -12,12 +12,18 @@ export const useUserStore = defineStore('user', {
       this.token = response.data.access_token;
       localStorage.setItem('access_token', this.token);
       this.user = response.data.user;
+      if (!this.user.email_verified_at) {
+        window.location.href = '/verify-email';
+      }
     },
     async register(payload) {
       const response = await api.post('/register', payload);
       this.token = response.data.access_token;
       localStorage.setItem('access_token', this.token);
       this.user = response.data.user;
+      if (!this.user.email_verified_at) {
+        window.location.href = '/verify-email';
+      }
     },
     logout() {
       this.token = null;
