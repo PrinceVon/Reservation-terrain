@@ -95,6 +95,14 @@ const router = createRouter({
       meta: { guest: true }
     },
     {
+      path: '/verify-email/:id/:hash',
+      name: 'EmailVerification',
+      component: () => import('@/views/EmailVerification.vue'),
+      props: true,
+      meta: { guest: true }
+
+    },
+    {
       path: '/reset-password',
       name: 'ResetPassword',
       component: () => import('@/views/ResetPasswordView.vue'),
