@@ -22,7 +22,11 @@ class CustomVerifyEmail extends BaseVerifyEmail
 
     public function verificationUrl($notifiable)
     {
-        // Lien direct vers la page d'accueil du frontend
-        return 'http://localhost:5173/?email_verified=1';
+        $temporarySignedURL = parent::verificationUrl($notifiable);
+        return str_replace(
+            url(config('app.url')).'/api/email/verify',
+            'http://localhost:5173/verify-email',
+            $temporarySignedURL
+        );
     }
 } 
