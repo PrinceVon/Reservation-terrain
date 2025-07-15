@@ -64,7 +64,8 @@ FacadesRoute::middleware(['auth:sanctum'])->post('/email/verification-notificati
 FacadesRoute::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
     $request->fulfill();
     return redirect('http://localhost:5173/?email_verified=1');
-})->middleware(['signed'])->name('verification.verify');
+// })->middleware(['signed'])->name('verification.verify');
+})->name('verification.verify');
 
 // Réinitialisation de mot de passe (API)
 FacadesRoute::post('/password/email', function (Request $request) {

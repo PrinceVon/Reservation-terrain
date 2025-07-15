@@ -20,13 +20,19 @@ class CustomVerifyEmail extends BaseVerifyEmail
             ->salutation("FIVE CITY SPORTS");
     }
 
-    public function verificationUrl($notifiable)
-    {
-        $temporarySignedURL = parent::verificationUrl($notifiable);
-        return str_replace(
-            url(config('app.url')).'/api/email/verify',
-            'http://localhost:5173/verify-email',
-            $temporarySignedURL
-        );
-    }
+    // On retire la personnalisation du lien pour garder le lien backend signé
+    // public function verificationUrl($notifiable)
+    // {
+    //     $temporarySignedURL = parent::verificationUrl($notifiable);
+    //     return str_replace(
+    //         url(config('app.url')).'/api/email/verify',
+    //         'http://localhost:5173/verify-email',
+    //         $temporarySignedURL
+    //     );
+    // }
+
+    // public function sendEmailVerificationNotification()
+    // {
+    //     $this->notify(new \App\Notifications\CustomVerifyEmail);
+    // }
 } 

@@ -43,6 +43,12 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['client'] },
     },
     {
+      path: '/client/reservations',
+      name: 'client-reservations',
+      component: () => import('@/views/client/ClientReservations.vue'),
+      meta: { requiresAuth: true, roles: ['client'] }
+    },
+    {
       path: '/admin/dashboard',
       name: 'admin-dashboard',
       component: () => import('../views/admin/AdminDashboard.vue'),
@@ -132,14 +138,14 @@ router.beforeEach(async (to, from, next) => {
     return next({ name: 'home' });
   }
   // Sécurité : si l'utilisateur est connecté mais n'a pas vérifié son email, il ne peut accéder qu'à /verify-email et aux routes guest
-  if (
-    userStore.user &&
-    !userStore.user.email_verified_at &&
-    to.name !== 'VerifyEmail' &&
-    !to.meta.guest
-  ) {
-    return next({ name: 'VerifyEmail' });
-  }
+  // if (
+  //   userStore.user &&
+  //   !userStore.user.email_verified_at &&
+  //   to.name !== 'VerifyEmail' &&
+  //   !to.meta.guest
+  // ) {
+  //   return next({ name: 'VerifyEmail' });
+  // }
   next();
 });
 

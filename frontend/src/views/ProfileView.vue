@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-xl mx-auto mt-10 p-8 bg-white rounded shadow">
-    <h1 class="text-2xl font-bold mb-6">Mon profil</h1>
+    <h1 class="text-2xl font-bold mb-6 text-green-700">Mon profil</h1>
     <div class="flex items-center mb-6">
       <img :src="profilePictureUrl" alt="Photo de profil" class="w-20 h-20 rounded-full object-cover border mr-4 cursor-pointer" @click="goToProfile" />
       <input type="file" accept="image/*" @change="onFileChange" class="block" />
@@ -8,36 +8,36 @@
     </div>
     <form @submit.prevent="updateProfile">
       <div class="mb-4">
-        <label class="block font-semibold mb-1">Nom</label>
-        <input v-model="name" type="text" class="w-full px-3 py-2 border rounded" />
+        <label class="block font-bold mb-1 text-gray-900">Nom</label>
+        <input v-model="name" type="text" class="w-full px-3 py-2 border rounded text-gray-900 bg-gray-100 focus:bg-white focus:border-green-600" />
       </div>
       <div class="mb-4">
-        <label class="block font-semibold mb-1">Email</label>
-        <input :value="user.email" type="email" class="w-full px-3 py-2 border rounded bg-gray-100" disabled />
+        <label class="block font-bold mb-1 text-gray-900">Email</label>
+        <input :value="user.email" type="email" class="w-full px-3 py-2 border rounded bg-gray-100 text-gray-900" disabled />
       </div>
       <div class="mb-4">
-        <label class="block font-semibold mb-1">Rôle</label>
-        <input :value="user.role" type="text" class="w-full px-3 py-2 border rounded bg-gray-100" disabled />
+        <label class="block font-bold mb-1 text-gray-900">Rôle</label>
+        <input :value="user.role" type="text" class="w-full px-3 py-2 border rounded bg-gray-100 text-gray-900" disabled />
       </div>
-      <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded font-semibold hover:bg-green-700">Mettre à jour</button>
-      <div v-if="success" class="mt-4 text-green-600">Profil mis à jour !</div>
-      <div v-if="error" class="mt-4 text-red-600">{{ error }}</div>
+      <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded font-bold hover:bg-green-700">Mettre à jour</button>
+      <div v-if="success" class="mt-4 text-green-600 font-bold">Profil mis à jour !</div>
+      <div v-if="error" class="mt-4 text-red-600 font-bold">{{ error }}</div>
     </form>
 
     <hr class="my-8" />
-    <h2 class="text-xl font-bold mb-4">Changer le mot de passe</h2>
+    <h2 class="text-xl font-bold mb-4 text-green-800">Changer le mot de passe</h2>
     <form @submit.prevent="updatePassword">
       <div class="mb-4">
-        <label class="block font-semibold mb-1">Nouveau mot de passe</label>
-        <input v-model="password" type="password" class="w-full px-3 py-2 border rounded" />
+        <label class="block font-bold mb-1 text-gray-900">Nouveau mot de passe</label>
+        <input v-model="password" type="password" class="w-full px-3 py-2 border rounded text-gray-900 bg-gray-100 focus:bg-white focus:border-green-600" />
       </div>
       <div class="mb-4">
-        <label class="block font-semibold mb-1">Confirmer le mot de passe</label>
-        <input v-model="password_confirmation" type="password" class="w-full px-3 py-2 border rounded" />
+        <label class="block font-bold mb-1 text-gray-900">Confirmer le mot de passe</label>
+        <input v-model="password_confirmation" type="password" class="w-full px-3 py-2 border rounded text-gray-900 bg-gray-100 focus:bg-white focus:border-green-600" />
       </div>
-      <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded font-semibold hover:bg-blue-700">Changer le mot de passe</button>
-      <div v-if="successPwd" class="mt-4 text-green-600">Mot de passe mis à jour !</div>
-      <div v-if="errorPwd" class="mt-4 text-red-600">{{ errorPwd }}</div>
+      <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">Changer le mot de passe</button>
+      <div v-if="successPwd" class="mt-4 text-green-600 font-bold">Mot de passe mis à jour !</div>
+      <div v-if="errorPwd" class="mt-4 text-red-600 font-bold">{{ errorPwd }}</div>
     </form>
   </div>
 </template>
