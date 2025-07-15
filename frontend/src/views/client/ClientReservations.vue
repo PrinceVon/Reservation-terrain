@@ -10,6 +10,7 @@
           <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Date</th>
           <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Heure</th>
           <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Statut</th>
+          <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -25,30 +26,95 @@
           <td class="py-3 px-4 text-center">
             <span :class="statusClass(r.status)"> {{ r.status }} </span>
           </td>
+          <td class="py-3 px-4 text-center">
+            <template v-if="r.status === 'approuvée'">
+              <v-btn color="warning" class="text-white font-bold" @click="openPayment(r)">
+                Payer par TMoney
+              </v-btn>
+            </template>
+            <template v-else-if="r.status === 'payée'">
+              <span class="text-blue-700 font-bold">Payée</span>
+            </template>
+          </td>
         </tr>
       </tbody>
     </table>
+
+    <!-- Modal Vuetify pour le paiement TMoney -->
+    <v-dialog v-model="showPaymentModal" max-width="400">
+      <v-card>
+        <v-card-title class="text-lg font-bold text-green-700">Paiement TMoney</v-card-title>
+        <v-card-text>
+          <div class="mb-4">
+            <v-text-field
+              label="Numéro TMoney"
+              v-model="tmoneyNumber"
+              type="text"
+              required
+              outlined
+              dense
+            />
+          </div>
+          <v-alert type="info" class="mb-2 border-l-4 border-blue-400">
+            Montant à payer : <strong>{{ selectedReservation?.price }} FCFA</strong>
+          </v-alert>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="grey" text @click="closePaymentModal">Annuler</v-btn>
+          <v-btn color="success" class="text-white font-bold" @click="payTmoney" :disabled="!tmoneyNumber">Valider le paiement</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 
+const userStore = useUserStore();
 const reservations = ref([]);
 const loading = ref(true);
+const showPaymentModal = ref(false);
+const selectedReservation = ref(null);
+const tmoneyNumber = ref('');
 
 onMounted(async () => {
+  await fetchReservations();
+});
+
+async function fetchReservations() {
   loading.value = true;
   try {
-    const res = await api.get('/reservations');
+    const res = await api.get('/reservations', { params: { user_id: userStore.user?.id } });
     reservations.value = res.data;
   } catch (e) {
     reservations.value = [];
   } finally {
     loading.value = false;
   }
-});
+}
+
+function openPayment(reservation) {
+  showPaymentModal.value = true;
+  selectedReservation.value = reservation;
+  tmoneyNumber.value = '';
+}
+
+function closePaymentModal() {
+  showPaymentModal.value = false;
+  selectedReservation.value = null;
+  tmoneyNumber.value = '';
+}
+
+async function payTmoney() {
+  if (!tmoneyNumber.value || !selectedReservation.value) return;
+  await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
+  closePaymentModal();
+  await fetchReservations();
+}
 
 function formatDate(dateStr) {
   if (!dateStr) return '-';
@@ -61,6 +127,7 @@ function formatTime(timeStr) {
 }
 function statusClass(status) {
   if (!status) return 'text-gray-500';
+  if (status === 'payée') return 'text-blue-700 font-bold';
   if (status === 'approuvée' || status === 'confirmée' || status === 'à venir') return 'text-green-700 font-semibold';
   if (status === 'en attente') return 'text-yellow-600 font-semibold';
   if (status === 'rejetée' || status === 'annulée') return 'text-red-600 font-semibold';

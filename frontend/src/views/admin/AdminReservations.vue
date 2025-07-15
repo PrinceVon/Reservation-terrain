@@ -1,0 +1,101 @@
+<template>
+  <div class="max-w-3xl mx-auto p-6">
+    <h2 class="text-2xl font-bold mb-4 text-green-800">Réservations à approuver</h2>
+    <div v-if="loading" class="text-gray-900 text-base">Chargement...</div>
+    <div v-else>
+      <div v-if="reservations.length === 0" class="text-gray-700 text-base">Aucune réservation en attente.</div>
+      <div v-for="reservation in reservations" :key="reservation.id" class="mb-4 p-4 border rounded bg-white shadow">
+        <div class="font-bold text-lg text-gray-900 mb-1">Terrain : <span class="font-semibold">{{ reservation.terrain?.name }}</span></div>
+        <div class="text-gray-900 text-base">Date : <span class="font-semibold">{{ reservation.date }}</span></div>
+        <div class="text-gray-900 text-base">Heure : <span class="font-semibold">{{ reservation.start_time }} - {{ reservation.end_time }}</span></div>
+        <div class="text-gray-900 text-base font-bold">Client : <span class="text-green-700 font-extrabold">{{ reservation.user?.name || 'N/A' }}</span></div>
+        <div class="mt-2">
+          <button
+            class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 disabled:opacity-50"
+            :disabled="reservation.status !== 'en attente' || approvingId === reservation.id"
+            @click="approveReservation(reservation.id)"
+          >
+            Approuver
+          </button>
+          <span v-if="approvingId === reservation.id" class="ml-2 text-gray-500">Approbation...</span>
+        </div>
+        <div v-if="reservation.status !== 'en attente'" class="mt-2 text-sm text-blue-700 font-semibold">
+          Statut : {{ reservation.status }}
+        </div>
+      </div>
+    </div>
+
+    <h2 class="text-2xl font-bold mt-8 mb-4 text-blue-800">Notifications</h2>
+    <div v-if="notifLoading" class="text-gray-900 text-base">Chargement des notifications...</div>
+    <div v-else>
+      <div v-if="notifications.length === 0" class="text-gray-700 text-base">Aucune notification.</div>
+      <ul>
+        <li v-for="notif in notifications" :key="notif.id" class="mb-2 p-3 bg-gray-100 rounded border text-gray-900 text-base">
+          <span class="font-semibold">{{ notif.data.message }}</span>
+          <span v-if="notif.data.terrain"> ({{ notif.data.terrain }})</span>
+          <span v-if="notif.data.date"> - {{ notif.data.date }} {{ notif.data.start_time }}-{{ notif.data.end_time }}</span>
+          <span v-if="notif.read_at" class="ml-2 text-xs text-gray-500">(lu)</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import { useUserStore } from '@/store/user';
+import api from '@/plugins/axios';
+
+const userStore = useUserStore();
+const reservations = ref([]);
+const loading = ref(true);
+const approvingId = ref(null);
+const notifications = ref([]);
+const notifLoading = ref(true);
+
+async function fetchReservations() {
+  loading.value = true;
+  try {
+    const res = await api.get('/reservations');
+    // On ne garde que les réservations en attente pour la localité de l'admin
+    const adminLocationId = userStore.user?.location_id;
+    reservations.value = res.data.filter(r =>
+      r.status === 'en attente' &&
+      r.terrain?.location_id === adminLocationId
+    );
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function approveReservation(id) {
+  approvingId.value = id;
+  try {
+    await api.post(`/reservations/${id}/approve`);
+    await fetchReservations();
+    await fetchNotifications();
+    // Optionnel : afficher un toast de succès
+  } catch (e) {
+    // Optionnel : afficher un toast d'erreur
+    await fetchReservations();
+    await fetchNotifications();
+  } finally {
+    approvingId.value = null;
+  }
+}
+
+async function fetchNotifications() {
+  notifLoading.value = true;
+  try {
+    const res = await api.get('/notifications');
+    notifications.value = res.data.data || res.data; // selon la structure Laravel
+  } finally {
+    notifLoading.value = false;
+  }
+}
+
+onMounted(() => {
+  fetchReservations();
+  fetchNotifications();
+});
+</script> 

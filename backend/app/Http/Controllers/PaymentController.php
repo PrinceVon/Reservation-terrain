@@ -35,4 +35,17 @@ class PaymentController extends Controller
         // (Optionnel) Enregistrer le numéro TMoney dans une table de transactions si besoin
         return response()->json(['message' => 'Paiement simulé avec succès.', 'reservation' => $reservation]);
     }
+
+    public function payTmoney(Request $request, $reservationId)
+    {
+        $reservation = Reservation::findOrFail($reservationId);
+        // Vérifier que la réservation appartient à l'utilisateur connecté et est approuvée
+        if ($reservation->user_id !== Auth::id() || $reservation->status !== 'approuvée') {
+            return response()->json(['message' => 'Paiement non autorisé.'], 403);
+        }
+        // Simuler le paiement : on passe le statut à 'payée'
+        $reservation->status = 'payée';
+        $reservation->save();
+        return response()->json(['message' => 'Paiement TMoney simulé avec succès.', 'reservation' => $reservation]);
+    }
 }

@@ -53,4 +53,9 @@ class User extends Authenticatable
     {
         $this->notify(new \App\Notifications\CustomVerifyEmail);
     }
+
+    public function location()
+    {
+        return $this->belongsTo(Location::class);
+    }
 }

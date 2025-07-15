@@ -48,6 +48,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto']);
 });
 
+// Route pour l'approbation d'une réservation par un admin
+Route::middleware('auth:sanctum')->post('/reservations/{id}/approve', [App\Http\Controllers\ReservationController::class, 'approve']);
+Route::middleware('auth:sanctum')->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
+
 // Vérification d'email (API)
 FacadesRoute::middleware(['auth:sanctum'])->get('/email/verify', function (Request $request) {
     return $request->user()->hasVerifiedEmail()

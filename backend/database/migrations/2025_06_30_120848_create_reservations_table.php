@@ -19,7 +19,7 @@ return new class extends Migration
             $table->time('start_time');
             $table->time('end_time');
             $table->integer('price');
-            $table->enum('status', ['en attente', 'approuvée', 'rejetée', 'terminée'])->default('en attente');
+            $table->enum('status', ['en attente', 'approuvée', 'payée', 'rejetée', 'terminée'])->default('en attente');
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');

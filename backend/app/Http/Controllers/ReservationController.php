@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use App\Notifications\NewReservationNotification;
+use App\Notifications\ReservationAlreadyApprovedNotification;
+use App\Models\User;
 
 class ReservationController extends Controller
 {
@@ -16,7 +19,7 @@ class ReservationController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Reservation::with('terrain');
+        $query = Reservation::with(['terrain', 'user']);
         if ($request->has('user_id')) {
             $query->where('user_id', $request->user_id);
         }
@@ -93,6 +96,13 @@ class ReservationController extends Controller
             'status' => 'en attente',
         ]);
 
+        // Notifier tous les admins de la localité du terrain
+        $terrain = $reservation->terrain()->with('location')->first();
+        $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new NewReservationNotification($reservation));
+        }
+
         return response()->json($reservation->load('terrain'), 201);
     }
 
@@ -130,5 +140,43 @@ class ReservationController extends Controller
         $reservation = Reservation::findOrFail($id);
         $reservation->delete();
         return response()->json(['message' => 'Réservation supprimée avec succès.']);
+    }
+
+    /**
+     * Approve a reservation by an admin.
+     */
+    public function approve(Request $request, $id)
+    {
+        $reservation = Reservation::with('terrain')->findOrFail($id);
+        // Vérifier que la réservation est encore en attente
+        if ($reservation->status !== 'en attente') {
+            // Notifier l'admin qui tente d'approuver que c'est déjà fait
+            $admin = Auth::user();
+            $terrain = $reservation->terrain()->with('location')->first();
+            $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
+            foreach ($admins as $otherAdmin) {
+                if ($otherAdmin->id !== $reservation->admin_id) {
+                    $otherAdmin->notify(new ReservationAlreadyApprovedNotification($reservation, $reservation->admin ? $reservation->admin->name : 'un autre admin'));
+                }
+            }
+            return response()->json(['message' => 'Cette réservation a déjà été traitée.'], 409);
+        }
+        $admin = Auth::user();
+        // Vérifier que l'utilisateur est bien admin et de la même localité que le terrain
+        if ($admin->role !== 'admin' || $admin->location_id !== $reservation->terrain->location->id) {
+            return response()->json(['message' => 'Vous n\'êtes pas autorisé à approuver cette réservation.'], 403);
+        }
+        $reservation->status = 'approuvée';
+        $reservation->admin_id = $admin->id;
+        $reservation->save();
+        // Notifier les autres admins que la réservation a été approuvée
+        $terrain = $reservation->terrain()->with('location')->first();
+        $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
+        foreach ($admins as $otherAdmin) {
+            if ($otherAdmin->id !== $admin->id) {
+                $otherAdmin->notify(new ReservationAlreadyApprovedNotification($reservation, $admin->name));
+            }
+        }
+        return response()->json($reservation->load('terrain'));
     }
 }
