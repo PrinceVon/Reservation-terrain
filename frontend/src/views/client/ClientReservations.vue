@@ -9,6 +9,7 @@
           <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Terrain</th>
           <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Date</th>
           <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Heure</th>
+          <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Montant</th>
           <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Statut</th>
           <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Action</th>
         </tr>
@@ -23,6 +24,7 @@
           <td class="py-3 px-4 text-gray-900">{{ r.terrain?.name || '-' }}</td>
           <td class="py-3 px-4 text-gray-900">{{ formatDate(r.date) }}</td>
           <td class="py-3 px-4 text-gray-900">{{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}</td>
+          <td class="py-3 px-4 text-gray-900">{{ r.price }} FCFA</td>
           <td class="py-3 px-4 text-center">
             <span :class="statusClass(r.status)"> {{ r.status }} </span>
           </td>
