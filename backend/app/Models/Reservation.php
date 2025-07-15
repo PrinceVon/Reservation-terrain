@@ -31,4 +31,14 @@ class Reservation extends Model
     {
         return $this->belongsTo(User::class, 'admin_id');
     }
+
+    // Si tu utilises une constante pour les statuts, ajoute 'en négociation'
+    public const STATUSES = [
+        'en attente',
+        'en négociation',
+        'approuvée',
+        'payée',
+        'rejetée',
+        'terminée',
+    ];
 }

@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-lg mx-auto bg-white rounded shadow p-6">
+  <div class="w-full bg-white rounded shadow p-6">
     
     <h2 class="text-2xl font-bold mb-4 text-green-800">Réserver un terrain</h2>
     <form @submit.prevent="submitReservation">
@@ -62,13 +62,55 @@
         {{ priceError }}
       </div>
       <br>
-      <button
-        type="submit"
-        :disabled="slotConflict || loading"
-        class="bg-green-600 text-white px-6 py-2 rounded font-bold text-lg hover:bg-green-700 disabled:opacity-50"
-      >
-        Réserver
-      </button>
+      <div class="flex gap-4 mt-4">
+        <button
+          type="submit"
+          :disabled="slotConflict || loading"
+          class="bg-green-600 text-white px-6 py-2 rounded font-bold text-lg hover:bg-green-700 disabled:opacity-50"
+        >
+          Réserver
+        </button>
+        <button
+          type="button"
+          :disabled="slotConflict || loading"
+          class="bg-yellow-500 text-white px-6 py-2 rounded font-bold text-lg hover:bg-yellow-600 disabled:opacity-50"
+          @click="openNegotiationModal"
+        >
+          Négocier
+        </button>
+      </div>
+
+      <v-dialog v-model="showNegotiationModal" max-width="500">
+        <v-card>
+          <v-card-title class="text-lg font-bold text-yellow-700">Négocier le prix</v-card-title>
+          <v-card-text>
+            <v-text-field
+              label="Prix proposé (FCFA)"
+              v-model="negotiationPrice"
+              type="number"
+              min="0"
+              required
+              outlined
+              dense
+            />
+            <v-textarea
+              label="Message à l'admin"
+              v-model="negotiationMessage"
+              required
+              outlined
+              dense
+              class="mt-4"
+            />
+            <div v-if="negotiationError" class="mt-2 text-red-600 font-bold">{{ negotiationError }}</div>
+            <div v-if="negotiationSuccess" class="mt-2 text-green-600 font-bold">Proposition envoyée !</div>
+          </v-card-text>
+          <v-card-actions>
+            <v-spacer />
+            <v-btn color="grey" text @click="closeNegotiationModal">Annuler</v-btn>
+            <v-btn color="yellow darken-2" class="text-white font-bold" @click="submitNegotiation" :disabled="!negotiationPrice || !negotiationMessage">Envoyer</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
 
       <div v-if="success" class="mt-4 text-green-600 font-bold">Réservation enregistrée !</div>
       <div v-if="error" class="mt-4 text-red-600 font-bold">{{ error }}</div>
@@ -100,6 +142,12 @@ const error = ref('');
 const calculatedPrice = ref(null);
 const pricePreview = ref(null);
 const priceError = ref('');
+
+const showNegotiationModal = ref(false);
+const negotiationPrice = ref(null);
+const negotiationMessage = ref('');
+const negotiationError = ref('');
+const negotiationSuccess = ref(false);
 
 const today = computed(() => new Date().toISOString().split('T')[0]);
 
@@ -254,6 +302,44 @@ async function submitReservation() {
     error.value = e.response?.data?.message || 'Erreur lors de la réservation.';
   } finally {
     loading.value = false;
+  }
+}
+
+function openNegotiationModal() {
+  negotiationPrice.value = pricePreview.value || calculatedPrice.value || '';
+  negotiationMessage.value = '';
+  negotiationError.value = '';
+  negotiationSuccess.value = false;
+  showNegotiationModal.value = true;
+}
+function closeNegotiationModal() {
+  showNegotiationModal.value = false;
+}
+async function submitNegotiation() {
+  negotiationError.value = '';
+  negotiationSuccess.value = false;
+  const terrainIdToUse = props.terrainId || selectedTerrainId.value || (props.terrain && props.terrain.id);
+  if (!terrainIdToUse || !date.value || !startTime.value || !endTime.value) {
+    negotiationError.value = 'Veuillez remplir tous les champs.';
+    return;
+  }
+  try {
+    const res = await api.post('/reservations/negociate', {
+      terrain_id: terrainIdToUse,
+      date: date.value,
+      start_time: startTime.value,
+      end_time: endTime.value,
+      proposed_price: negotiationPrice.value,
+      message: negotiationMessage.value,
+    });
+    negotiationSuccess.value = true;
+    // Optionnel : émettre un événement ou rediriger vers la messagerie de négociation
+    setTimeout(() => {
+      showNegotiationModal.value = false;
+      // emit('negotiationStarted', res.data); // à utiliser si besoin
+    }, 1200);
+  } catch (e) {
+    negotiationError.value = e.response?.data?.message || 'Erreur lors de la négociation.';
   }
 }
 </script>

@@ -62,13 +62,13 @@ function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full flex flex-col bg-gray-50">
-    <nav class="w-full flex items-center justify-between px-8 py-4 bg-white shadow-md relative">
-      <div class="flex items-center gap-6 w-full">
+  <div class="min-h-screen w-screen flex flex-col bg-white overflow-x-hidden pr-15">
+    <nav class="w-full flex items-center justify-between py-4 bg-white shadow-md relative">
+      <div class="flex items-center gap-6">
         <RouterLink to="/" class="text-2xl font-bold text-green-700 tracking-tight">FootReserve</RouterLink>
         <RouterLink to="/about" class="text-gray-700 hover:text-green-600">À propos</RouterLink>
       </div>
-      <div class="flex items-center gap-4 w-full justify-end">
+      <div class="flex items-center gap-4 justify-end">
         <template v-if="!isLoggedIn">
           <RouterLink to="/login" class="text-gray-700 hover:text-green-600">Connexion</RouterLink>
           <RouterLink to="/register" class="bg-green-600 text-white px-4 py-2 rounded font-semibold hover:bg-green-700 transition">Inscription</RouterLink>
@@ -117,8 +117,9 @@ function handleLogout() {
   </div>
 </template>
 
-<style scoped>
+<style>
 body {
-  background: #f9fafb;
+  background: #fff;
+  overflow-x: hidden;
 }
 </style>

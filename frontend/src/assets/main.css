@@ -9,6 +9,7 @@ body {
   background: var(--color-background);
   color: var(--color-text);
   font-weight: normal;
+  overflow-x: hidden;
 }
 
 /* Titres (sans !important) */

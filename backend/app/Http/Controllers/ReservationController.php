@@ -179,4 +179,89 @@ class ReservationController extends Controller
         }
         return response()->json($reservation->load('terrain'));
     }
+
+    /**
+     * Initier une négociation de réservation.
+     */
+    public function startNegotiation(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'terrain_id' => 'required|exists:terrains,id',
+            'date' => 'required|date|after_or_equal:today',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
+            'proposed_price' => 'required|integer|min:0',
+            'message' => 'required|string',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        // Créer la réservation en négociation
+        $reservation = Reservation::create([
+            'user_id' => Auth::id(),
+            'terrain_id' => $request->terrain_id,
+            'date' => $request->date,
+            'start_time' => $request->start_time,
+            'end_time' => $request->end_time,
+            'price' => $request->proposed_price,
+            'status' => 'en négociation',
+        ]);
+        // Enregistrer le premier message de négociation
+        \App\Models\Message::create([
+            'reservation_id' => $reservation->id,
+            'user_id' => Auth::id(),
+            'content' => $request->message,
+        ]);
+        // Historique du prix
+        \App\Models\PriceHistory::create([
+            'reservation_id' => $reservation->id,
+            'old_price' => null,
+            'new_price' => $request->proposed_price,
+        ]);
+        // Notifier tous les admins de la localité du terrain
+        $terrain = $reservation->terrain()->with('location')->first();
+        $admins = \App\Models\User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new \App\Notifications\NewReservationNotification($reservation));
+        }
+        return response()->json($reservation->load('terrain'), 201);
+    }
+
+    /**
+     * Accepter une négociation (client ou admin).
+     */
+    public function acceptNegotiation(Request $request, $id)
+    {
+        $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        // Seul le client ou l'admin de la localité peut accepter
+        if ($user->id !== $reservation->user_id &&
+            !($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id) &&
+            $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        $reservation->status = 'approuvée';
+        $reservation->save();
+        // (Optionnel) Notifier l'autre partie
+        return response()->json($reservation->load('terrain'));
+    }
+
+    /**
+     * Refuser une négociation (client ou admin).
+     */
+    public function refuseNegotiation(Request $request, $id)
+    {
+        $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        // Seul le client ou l'admin de la localité peut refuser
+        if ($user->id !== $reservation->user_id &&
+            !($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id) &&
+            $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        $reservation->status = 'rejetée';
+        $reservation->save();
+        // (Optionnel) Notifier l'autre partie
+        return response()->json($reservation->load('terrain'));
+    }
 }

@@ -66,6 +66,50 @@ class MessageController extends Controller
     }
 
     /**
+     * Envoyer un message de négociation (et éventuellement une proposition de prix).
+     */
+    public function negotiate(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'reservation_id' => 'required|exists:reservations,id',
+            'content' => 'required|string',
+            'proposed_price' => 'nullable|integer|min:0',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        $reservation = \App\Models\Reservation::findOrFail($request->reservation_id);
+        $user = Auth::user();
+        // Contrôle d'accès : client ou admin de la localité
+        if ($user->id !== $reservation->user_id &&
+            !($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id) &&
+            $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        $message = Message::create([
+            'reservation_id' => $reservation->id,
+            'user_id' => $user->id,
+            'content' => $request->content,
+        ]);
+        // Si une proposition de prix est faite, l'enregistrer dans price_histories et mettre à jour le prix
+        if ($request->filled('proposed_price')) {
+            \App\Models\PriceHistory::create([
+                'reservation_id' => $reservation->id,
+                'old_price' => $reservation->price,
+                'new_price' => $request->proposed_price,
+            ]);
+            $reservation->price = $request->proposed_price;
+            $reservation->save();
+        }
+        // Si c'est un admin qui répond et qu'aucun admin n'est encore attribué, l'attribuer
+        if ($user->role === 'admin' && $reservation->admin_id === null) {
+            $reservation->admin_id = $user->id;
+            $reservation->save();
+        }
+        return response()->json($message->load('user'), 201);
+    }
+
+    /**
      * Display the specified resource.
      */
     public function show(string $id)

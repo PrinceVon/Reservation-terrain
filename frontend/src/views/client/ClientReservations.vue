@@ -1,5 +1,5 @@
 <template>
-  <div class="p-8">
+  <div class="w-full p-8">
     <h1 class="text-2xl font-bold mb-6 text-green-700">Mes réservations</h1>
     <div v-if="loading" class="text-center py-8 text-gray-900 text-lg font-semibold">Chargement...</div>
     <div v-else-if="reservations.length === 0" class="text-gray-700 text-lg font-semibold">Aucune réservation trouvée.</div>
@@ -37,6 +37,11 @@
             <template v-else-if="r.status === 'payée'">
               <span class="text-blue-700 font-bold">Payée</span>
             </template>
+            <template v-else-if="r.status === 'en négociation'">
+              <v-btn color="yellow darken-2" class="text-white font-bold" @click="openNegotiationChat(r)">
+                Messagerie
+              </v-btn>
+            </template>
           </td>
         </tr>
       </tbody>
@@ -68,6 +73,10 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-dialog v-model="showNegotiationChat" max-width="700">
+      <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" />
+    </v-dialog>
   </div>
 </template>
 
@@ -75,6 +84,7 @@
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
+import NegotiationChat from '@/components/NegotiationChat.vue';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -82,6 +92,8 @@ const loading = ref(true);
 const showPaymentModal = ref(false);
 const selectedReservation = ref(null);
 const tmoneyNumber = ref('');
+const showNegotiationChat = ref(false);
+const selectedNegotiation = ref(null);
 
 onMounted(async () => {
   await fetchReservations();
@@ -116,6 +128,11 @@ async function payTmoney() {
   await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
   closePaymentModal();
   await fetchReservations();
+}
+
+function openNegotiationChat(reservation) {
+  selectedNegotiation.value = reservation;
+  showNegotiationChat.value = true;
 }
 
 function formatDate(dateStr) {

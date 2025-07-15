@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-3xl mx-auto py-10 px-4">
+  <div class="w-full py-10 px-0">
     <div v-if="loading" class="text-center py-10 text-gray-900 text-lg font-semibold">Chargement...</div>
     <div v-else-if="!terrain" class="text-center py-10 text-gray-500 text-lg font-semibold">Terrain introuvable.</div>
     <div v-else>

@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-3xl mx-auto p-6">
+  <div class="w-full p-6">
     <h2 class="text-2xl font-bold mb-4 text-green-800">Réservations à approuver</h2>
     <div v-if="loading" class="text-gray-900 text-base">Chargement...</div>
     <div v-else>
@@ -25,6 +25,28 @@
       </div>
     </div>
 
+    <h2 class="text-2xl font-bold mt-8 mb-4 text-yellow-700">Négociations en cours</h2>
+    <div v-if="negotiationsLoading" class="text-gray-900 text-base">Chargement des négociations...</div>
+    <div v-else>
+      <div v-if="negotiations.length === 0" class="text-gray-700 text-base">Aucune négociation en cours.</div>
+      <div v-for="neg in negotiations" :key="neg.id" class="mb-4 p-4 border rounded bg-yellow-50 shadow">
+        <div class="font-bold text-lg text-gray-900 mb-1">Terrain : <span class="font-semibold">{{ neg.terrain?.name }}</span></div>
+        <div class="text-gray-900 text-base">Date : <span class="font-semibold">{{ neg.date }}</span></div>
+        <div class="text-gray-900 text-base">Heure : <span class="font-semibold">{{ neg.start_time }} - {{ neg.end_time }}</span></div>
+        <div class="text-gray-900 text-base font-bold">Client : <span class="text-green-700 font-extrabold">{{ neg.user?.name || 'N/A' }}</span></div>
+        <div class="mt-2">
+          <v-btn color="yellow darken-2" class="text-white font-bold" @click="openNegotiationChat(neg)">Messagerie</v-btn>
+        </div>
+        <div class="mt-2 text-sm text-yellow-700 font-semibold">
+          Statut : {{ neg.status }}
+        </div>
+      </div>
+    </div>
+
+    <v-dialog v-model="showNegotiationChat" max-width="700">
+      <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" />
+    </v-dialog>
+
     <h2 class="text-2xl font-bold mt-8 mb-4 text-blue-800">Notifications</h2>
     <div v-if="notifLoading" class="text-gray-900 text-base">Chargement des notifications...</div>
     <div v-else>
@@ -45,6 +67,7 @@
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
+import NegotiationChat from '@/components/NegotiationChat.vue';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -52,6 +75,10 @@ const loading = ref(true);
 const approvingId = ref(null);
 const notifications = ref([]);
 const notifLoading = ref(true);
+const negotiations = ref([]);
+const negotiationsLoading = ref(true);
+const showNegotiationChat = ref(false);
+const selectedNegotiation = ref(null);
 
 async function fetchReservations() {
   loading.value = true;
@@ -94,8 +121,27 @@ async function fetchNotifications() {
   }
 }
 
+async function fetchNegotiations() {
+  negotiationsLoading.value = true;
+  try {
+    const res = await api.get('/reservations');
+    const adminLocationId = userStore.user?.location_id;
+    negotiations.value = res.data.filter(r =>
+      r.status === 'en négociation' &&
+      r.terrain?.location_id === adminLocationId
+    );
+  } finally {
+    negotiationsLoading.value = false;
+  }
+}
+function openNegotiationChat(reservation) {
+  selectedNegotiation.value = reservation;
+  showNegotiationChat.value = true;
+}
+
 onMounted(() => {
   fetchReservations();
+  fetchNegotiations();
   fetchNotifications();
 });
 </script> 
