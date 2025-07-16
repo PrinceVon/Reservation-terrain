@@ -215,7 +215,7 @@ class ReservationController extends Controller
         // Historique du prix
         \App\Models\PriceHistory::create([
             'reservation_id' => $reservation->id,
-            'old_price' => null,
+            'old_price' => $reservation->terrain->price, // Prix de base du terrain
             'new_price' => $request->proposed_price,
         ]);
         // Notifier tous les admins de la localité du terrain

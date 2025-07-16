@@ -65,7 +65,7 @@ function handleLogout() {
   <div class="min-h-screen w-screen flex flex-col bg-white overflow-x-hidden pr-15">
     <nav class="w-full flex items-center justify-between py-4 bg-white shadow-md relative">
       <div class="flex items-center gap-6">
-        <RouterLink to="/" class="text-2xl font-bold text-green-700 tracking-tight">FootReserve</RouterLink>
+        <RouterLink to="/" class="text-2xl font-bold text-green-700 tracking-tight">FIVE CITY SPORTS</RouterLink>
         <RouterLink to="/about" class="text-gray-700 hover:text-green-600">À propos</RouterLink>
       </div>
       <div class="flex items-center gap-4 justify-end">

@@ -5,12 +5,16 @@
     <div v-else>
       <div class="mb-4">
         <h3 class="font-bold text-gray-900 mb-2">Historique des prix proposés</h3>
+        <div v-if="basePrice !== null" class="mb-2 text-gray-700 text-base">
+          <span class="font-semibold">Prix de base :</span>
+          <span class="text-blue-700 font-bold">{{ basePrice }} FCFA</span>
+        </div>
         <ul class="text-gray-800 text-base">
           <li v-for="ph in priceHistories" :key="ph.id">
-            <span class="font-semibold">{{ formatDate(ph.created_at) }} :</span>
             <span v-if="ph.old_price !== null">{{ ph.old_price }} FCFA → </span>
             <span class="text-green-700 font-bold">{{ ph.new_price }} FCFA</span>
           </li>
+          <li v-if="!priceHistories.length" class="text-gray-500">Aucune proposition de prix pour l'instant.</li>
         </ul>
       </div>
       <div class="mb-4">
@@ -71,6 +75,7 @@ const userId = userStore.user?.id;
 const reservation = ref({});
 const messages = ref([]);
 const priceHistories = ref([]);
+const basePrice = ref(null);
 const loading = ref(true);
 const newMessage = ref('');
 const newPrice = ref('');
@@ -86,10 +91,12 @@ async function fetchAll() {
   try {
     const res = await api.get(`/reservations/${props.reservationId}`);
     reservation.value = res.data;
+    const resPH = await api.get('/price-histories', { params: { reservation_id: props.reservationId } });
+    // Nouvelle structure : { base_price, histories }
+    basePrice.value = resPH.data.base_price;
+    priceHistories.value = resPH.data.histories;
     const resMsg = await api.get('/messages', { params: { reservation_id: props.reservationId } });
     messages.value = resMsg.data;
-    const resPH = await api.get('/price-histories', { params: { reservation_id: props.reservationId } });
-    priceHistories.value = resPH.data;
   } catch (e) {
     error.value = 'Erreur de chargement.';
   } finally {

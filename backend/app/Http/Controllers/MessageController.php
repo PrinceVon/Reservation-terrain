@@ -93,9 +93,20 @@ class MessageController extends Controller
         ]);
         // Si une proposition de prix est faite, l'enregistrer dans price_histories et mettre à jour le prix
         if ($request->filled('proposed_price')) {
+            // Vérifier s'il y a déjà des price_histories pour cette réservation
+            $existingHistories = \App\Models\PriceHistory::where('reservation_id', $reservation->id)->count();
+            
+            if ($existingHistories === 0) {
+                // Première proposition : old_price = prix de base du terrain
+                $oldPrice = $reservation->terrain->price;
+            } else {
+                // Proposition suivante : old_price = prix actuel de la réservation
+                $oldPrice = $reservation->price;
+            }
+            
             \App\Models\PriceHistory::create([
                 'reservation_id' => $reservation->id,
-                'old_price' => $reservation->price,
+                'old_price' => $oldPrice,
                 'new_price' => $request->proposed_price,
             ]);
             $reservation->price = $request->proposed_price;

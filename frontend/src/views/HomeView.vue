@@ -84,6 +84,7 @@ onMounted(async () => {
     </section>
 
     <!-- Sports populaires -->
+     <!--
     <section class="py-12 bg-gradient-to-r from-green-100 to-blue-50 w-full px-0">
       <h2 class="text-2xl font-bold text-center mb-10 text-gray-800">Nos sports populaires</h2>
       <div class="flex flex-wrap justify-center gap-8 w-full px-4 md:px-12">
@@ -105,6 +106,7 @@ onMounted(async () => {
         </div>
       </div>
     </section>
+    -->
 
     <!-- Témoignages -->
     <section class="bg-white py-12 w-full px-0">
@@ -123,7 +125,7 @@ onMounted(async () => {
 
     <!-- Footer -->
     <footer class="py-6 text-center text-gray-600 bg-gradient-to-r from-blue-50 to-green-100 mt-auto w-full">
-      © 2024 FIVE CITY SPORTS — Réservation de terrains au Togo
+      © 2025 FIVE CITY SPORTS — Réservation de terrains au Togo
     </footer>
   </div>
 </template>
