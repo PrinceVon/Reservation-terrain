@@ -44,7 +44,10 @@
     </div>
 
     <v-dialog v-model="showNegotiationChat" max-width="700">
-      <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" />
+      <v-card class="flex flex-col h-[90vh] max-h-[90vh]">
+        <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" class="flex-1 min-h-0" />
+        <div style="height: 24px;"></div>
+      </v-card>
     </v-dialog>
 
     <h2 class="text-2xl font-bold mt-8 mb-4 text-blue-800">Notifications</h2>

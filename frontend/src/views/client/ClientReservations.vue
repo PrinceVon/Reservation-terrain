@@ -16,7 +16,7 @@
       </thead>
       <tbody>
         <tr
-          v-for="(r, i) in reservations"
+          v-for="(r, i) in sortedReservations"
           :key="r.id"
           :class="i % 2 === 0 ? 'bg-white' : 'bg-gray-50'"
           class="border-b border-gray-300 text-gray-900 text-lg"
@@ -75,13 +75,16 @@
     </v-dialog>
 
     <v-dialog v-model="showNegotiationChat" max-width="700">
-      <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" />
+      <v-card class="flex flex-col h-[90vh] max-h-[90vh]">
+        <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" class="flex-1 min-h-0" />
+        <div style="height: 24px;"></div>
+      </v-card>
     </v-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
@@ -89,6 +92,10 @@ import NegotiationChat from '@/components/NegotiationChat.vue';
 const userStore = useUserStore();
 const reservations = ref([]);
 const loading = ref(true);
+// Ajout d'une propriété calculée pour trier les réservations par date décroissante
+const sortedReservations = computed(() => {
+  return [...reservations.value].sort((a, b) => new Date(b.date) - new Date(a.date));
+});
 const showPaymentModal = ref(false);
 const selectedReservation = ref(null);
 const tmoneyNumber = ref('');

@@ -120,6 +120,5 @@ function handleLogout() {
 <style>
 body {
   background: #fff;
-  overflow-x: hidden;
 }
 </style>

@@ -46,7 +46,7 @@
           dense
           class="mb-2"
         />
-        <div class="flex gap-2">
+        <div class="flex gap-2 mb-6">
           <v-btn color="yellow darken-2" class="text-white font-bold" @click="sendMessage" :disabled="!newMessage && !newPrice">Envoyer</v-btn>
           <v-btn color="success" class="text-white font-bold" @click="acceptNegotiation">Accepter la dernière proposition</v-btn>
           <v-btn color="red" class="text-white font-bold" @click="refuseNegotiation">Refuser</v-btn>
