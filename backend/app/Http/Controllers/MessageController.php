@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use App\Events\NewMessageEvent;
 
 class MessageController extends Controller
 {
@@ -62,6 +63,10 @@ class MessageController extends Controller
             'user_id' => $user->id,
             'content' => $request->content,
         ]);
+        
+        // Diffuser l'événement en temps réel
+        event(new NewMessageEvent($message, $reservation));
+        
         return response()->json($message->load('user'), 201);
     }
 
@@ -117,6 +122,10 @@ class MessageController extends Controller
             $reservation->admin_id = $user->id;
             $reservation->save();
         }
+        
+        // Diffuser l'événement en temps réel
+        event(new NewMessageEvent($message, $reservation));
+        
         return response()->json($message->load('user'), 201);
     }
 

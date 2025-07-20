@@ -67,10 +67,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
+import Echo from '@/plugins/echo.js';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -146,5 +147,49 @@ onMounted(() => {
   fetchReservations();
   fetchNegotiations();
   fetchNotifications();
+  setupEchoListeners();
 });
+
+onUnmounted(() => {
+  // Nettoyer les listeners Echo
+  if (window.Echo) {
+    window.Echo.leaveChannel('reservations');
+    window.Echo.leaveChannel(`admin.${userStore.user?.location_id}`);
+    negotiations.value.forEach(neg => {
+      window.Echo.leaveChannel(`reservation.${neg.id}`);
+    });
+  }
+});
+
+function setupEchoListeners() {
+  if (!window.Echo || !userStore.user) return;
+
+  // Écouter les nouvelles réservations pour les admins
+  window.Echo.channel('reservations')
+    .listen('NewReservationEvent', (e) => {
+      console.log('Nouvelle réservation reçue (admin):', e);
+      // Rafraîchir si c'est pour la localité de l'admin
+      if (e.reservation.terrain?.location_id === userStore.user.location_id) {
+        fetchReservations();
+        fetchNotifications();
+      }
+    });
+
+  // Écouter les canaux privés pour les admins
+  window.Echo.private(`admin.${userStore.user.location_id}`)
+    .listen('NewReservationEvent', (e) => {
+      console.log('Nouvelle réservation privée reçue (admin):', e);
+      fetchReservations();
+      fetchNotifications();
+    });
+
+  // Écouter les messages de négociation
+  negotiations.value.forEach(neg => {
+    window.Echo.private(`reservation.${neg.id}`)
+      .listen('NewMessageEvent', (e) => {
+        console.log('Nouveau message de négociation reçu (admin):', e);
+        fetchNegotiations();
+      });
+  });
+}
 </script> 

@@ -62,9 +62,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, watch, onUnmounted } from 'vue';
 import api from '@/plugins/axios';
 import { useUserStore } from '@/store/user';
+import Echo from '@/plugins/echo.js';
 
 const props = defineProps({
   reservationId: { type: Number, required: true },
@@ -82,8 +83,34 @@ const newPrice = ref('');
 const error = ref('');
 const success = ref(false);
 
-onMounted(fetchAll);
-watch(() => props.reservationId, fetchAll);
+onMounted(() => {
+  fetchAll();
+  setupEchoListener();
+});
+
+onUnmounted(() => {
+  // Nettoyer le listener Echo
+  if (window.Echo) {
+    window.Echo.leaveChannel(`reservation.${props.reservationId}`);
+  }
+});
+
+watch(() => props.reservationId, () => {
+  fetchAll();
+  setupEchoListener();
+});
+
+function setupEchoListener() {
+  if (!window.Echo || !props.reservationId) return;
+
+  // Écouter les nouveaux messages pour cette réservation
+  window.Echo.private(`reservation.${props.reservationId}`)
+    .listen('NewMessageEvent', (e) => {
+      console.log('Nouveau message reçu dans le chat:', e);
+      // Rafraîchir les messages
+      fetchAll();
+    });
+}
 
 async function fetchAll() {
   loading.value = true;

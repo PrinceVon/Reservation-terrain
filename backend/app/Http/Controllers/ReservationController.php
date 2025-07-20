@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use App\Notifications\NewReservationNotification;
 use App\Notifications\ReservationAlreadyApprovedNotification;
 use App\Models\User;
+use App\Events\NewReservationEvent;
 
 class ReservationController extends Controller
 {
@@ -101,6 +102,15 @@ class ReservationController extends Controller
         $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
         foreach ($admins as $admin) {
             $admin->notify(new NewReservationNotification($reservation));
+        }
+
+        // Diffuser l'événement en temps réel
+        \Log::info('Tentative de diffusion d\'événement pour la réservation: ' . $reservation->id);
+        try {
+            event(new NewReservationEvent($reservation, 'Nouvelle réservation en attente d\'approbation'));
+            \Log::info('Événement diffusé avec succès');
+        } catch (\Exception $e) {
+            \Log::error('Erreur lors de la diffusion d\'événement: ' . $e->getMessage());
         }
 
         return response()->json($reservation->load('terrain'), 201);

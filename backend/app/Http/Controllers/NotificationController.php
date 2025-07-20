@@ -32,4 +32,12 @@ class NotificationController extends Controller
         $notification->markAsRead();
         return response()->json(['message' => 'Notification marquée comme lue.']);
     }
+
+    // Marquer toutes les notifications comme lues
+    public function markAllAsRead()
+    {
+        $user = Auth::user();
+        $user->unreadNotifications->markAsRead();
+        return response()->json(['message' => 'Toutes les notifications marquées comme lues.']);
+    }
 }

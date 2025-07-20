@@ -23,9 +23,9 @@
 ## Phase 4 : Espace Client
 - [x] Dashboard client (vue d'ensemble, stats dynamiques)
 - [x] Mes réservations (liste, statut, annulation, paiement)
-- [ ] Réserver un terrain (formulaire, calendrier, créneaux)
+- [x] Réserver un terrain (formulaire, calendrier, créneaux)
 - [ ] Messagerie de négociation (par réservation)
-- [ ] Paiement simulé (TMoney)
+- [x] Paiement simulé (TMoney)
 - [ ] Avis (laisser un avis, voir ses avis)
 - [x] Profil client (modification infos, photo de profil, suppression photo)
 - [x] Notifications (cloche, badge, menu, suppression, marquage comme lu)

@@ -84,10 +84,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, onUnmounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
+import Echo from '@/plugins/echo.js';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -104,7 +105,42 @@ const selectedNegotiation = ref(null);
 
 onMounted(async () => {
   await fetchReservations();
+  setupEchoListeners();
 });
+
+onUnmounted(() => {
+  // Nettoyer les listeners Echo
+  if (window.Echo) {
+    window.Echo.leaveChannel('reservations');
+    window.Echo.leaveChannel(`reservation.${selectedNegotiation.value?.id}`);
+  }
+});
+
+function setupEchoListeners() {
+  if (!window.Echo || !userStore.user) return;
+
+  // Écouter les nouvelles réservations
+  window.Echo.channel('reservations')
+    .listen('NewReservationEvent', (e) => {
+      console.log('Nouvelle réservation reçue:', e);
+      // Rafraîchir les réservations si c'est une réservation de l'utilisateur actuel
+      if (e.reservation.user_id === userStore.user.id) {
+        fetchReservations();
+      }
+    });
+
+  // Écouter les messages de négociation pour les réservations de l'utilisateur
+  reservations.value.forEach(reservation => {
+    if (reservation.status === 'en négociation') {
+      window.Echo.private(`reservation.${reservation.id}`)
+        .listen('NewMessageEvent', (e) => {
+          console.log('Nouveau message reçu:', e);
+          // Rafraîchir les réservations pour mettre à jour l'interface
+          fetchReservations();
+        });
+    }
+  });
+}
 
 async function fetchReservations() {
   loading.value = true;
