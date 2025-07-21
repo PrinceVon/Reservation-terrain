@@ -1,16 +1,17 @@
 <template>
-  <div class="w-full bg-white rounded shadow p-6">
+  <div class="w-full bg-white rounded shadow p-6 pb-8">
     <h2 class="text-xl font-bold mb-4 text-yellow-700">Négociation de réservation</h2>
     <div v-if="loading" class="text-center text-gray-900 font-semibold">Chargement...</div>
     <div v-else>
       <div class="mb-4">
         <h3 class="font-bold text-gray-900 mb-2">Historique des prix proposés</h3>
-        <div v-if="basePrice !== null" class="mb-2 text-gray-700 text-base">
-          <span class="font-semibold">Prix de base :</span>
-          <span class="text-blue-700 font-bold">{{ basePrice }} FCFA</span>
+        <div v-if="basePrice !== null" class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded">
+          <span class="font-bold text-gray-900">Prix de base :</span>
+          <span class="text-blue-700 font-bold text-lg ml-2">{{ basePrice }} FCFA</span>
+          <div class="text-sm text-gray-600 mt-1">(Prix normal sans négociation)</div>
         </div>
         <ul class="text-gray-800 text-base">
-          <li v-for="ph in priceHistories" :key="ph.id">
+          <li v-for="ph in priceHistories" :key="ph.id" class="mb-1">
             <span v-if="ph.old_price !== null">{{ ph.old_price }} FCFA → </span>
             <span class="text-green-700 font-bold">{{ ph.new_price }} FCFA</span>
           </li>
@@ -51,6 +52,7 @@
           <v-btn color="success" class="text-white font-bold" @click="acceptNegotiation">Accepter la dernière proposition</v-btn>
           <v-btn color="red" class="text-white font-bold" @click="refuseNegotiation">Refuser</v-btn>
         </div>
+        <div style="height: 32px;"></div>
         <div v-if="error" class="mt-2 text-red-600 font-bold">{{ error }}</div>
         <div v-if="success" class="mt-2 text-green-600 font-bold">Message envoyé !</div>
       </div>
@@ -119,12 +121,14 @@ async function fetchAll() {
     const res = await api.get(`/reservations/${props.reservationId}`);
     reservation.value = res.data;
     const resPH = await api.get('/price-histories', { params: { reservation_id: props.reservationId } });
+    console.log('Prix de base reçu:', resPH.data);
     // Nouvelle structure : { base_price, histories }
     basePrice.value = resPH.data.base_price;
     priceHistories.value = resPH.data.histories;
     const resMsg = await api.get('/messages', { params: { reservation_id: props.reservationId } });
     messages.value = resMsg.data;
   } catch (e) {
+    console.error('Erreur lors du chargement:', e);
     error.value = 'Erreur de chargement.';
   } finally {
     loading.value = false;

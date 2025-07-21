@@ -99,27 +99,20 @@ class ReservationController extends Controller
 
         // Notifier tous les admins de la localité du terrain
         $terrain = $reservation->terrain()->with('location')->first();
-        \Log::info('Terrain trouvé:', ['terrain_id' => $terrain->id, 'location_id' => $terrain->location_id]);
-        
         $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
-        \Log::info('Admins trouvés pour la localité ' . $terrain->location_id . ':', ['count' => $admins->count(), 'admins' => $admins->pluck('id', 'name')]);
-        
         foreach ($admins as $admin) {
             try {
                 $admin->notify(new NewReservationNotification($reservation));
-                \Log::info('Notification envoyée à l\'admin:', ['admin_id' => $admin->id, 'admin_name' => $admin->name]);
             } catch (\Exception $e) {
-                \Log::error('Erreur lors de l\'envoi de notification à l\'admin ' . $admin->id . ':', ['error' => $e->getMessage()]);
+                // Optionnel : gérer l'erreur
             }
         }
 
         // Diffuser l'événement en temps réel
-        \Log::info('Tentative de diffusion d\'événement pour la réservation: ' . $reservation->id);
         try {
             event(new NewReservationEvent($reservation, 'Nouvelle réservation en attente d\'approbation'));
-            \Log::info('Événement diffusé avec succès');
         } catch (\Exception $e) {
-            \Log::error('Erreur lors de la diffusion d\'événement: ' . $e->getMessage());
+            // Optionnel : gérer l'erreur
         }
 
         return response()->json($reservation->load('terrain'), 201);
@@ -188,6 +181,10 @@ class ReservationController extends Controller
         $reservation->status = 'approuvée';
         $reservation->admin_id = $admin->id;
         $reservation->save();
+        
+        // Notifier le client que sa réservation a été approuvée
+        $reservation->user->notify(new \App\Notifications\ReservationApprovedNotification($reservation));
+        
         // Notifier les autres admins que la réservation a été approuvée
         $terrain = $reservation->terrain()->with('location')->first();
         $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
@@ -196,6 +193,31 @@ class ReservationController extends Controller
                 $otherAdmin->notify(new ReservationAlreadyApprovedNotification($reservation, $admin->name));
             }
         }
+        return response()->json($reservation->load('terrain'));
+    }
+
+    /**
+     * Reject a reservation by an admin.
+     */
+    public function reject(Request $request, $id)
+    {
+        $reservation = Reservation::with('terrain')->findOrFail($id);
+        // Vérifier que la réservation est encore en attente
+        if ($reservation->status !== 'en attente') {
+            return response()->json(['message' => 'Cette réservation a déjà été traitée.'], 409);
+        }
+        $admin = Auth::user();
+        // Vérifier que l'utilisateur est bien admin et de la même localité que le terrain
+        if ($admin->role !== 'admin' || $admin->location_id !== $reservation->terrain->location->id) {
+            return response()->json(['message' => 'Vous n\'êtes pas autorisé à rejeter cette réservation.'], 403);
+        }
+        $reservation->status = 'rejetée';
+        $reservation->admin_id = $admin->id;
+        $reservation->save();
+        
+        // Notifier le client que sa réservation a été rejetée
+        $reservation->user->notify(new \App\Notifications\ReservationRejectedNotification($reservation));
+        
         return response()->json($reservation->load('terrain'));
     }
 
@@ -241,7 +263,7 @@ class ReservationController extends Controller
         $terrain = $reservation->terrain()->with('location')->first();
         $admins = \App\Models\User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
         foreach ($admins as $admin) {
-            $admin->notify(new \App\Notifications\NewReservationNotification($reservation));
+            $admin->notify(new \App\Notifications\NewNegotiationRequestNotification($reservation));
         }
         return response()->json($reservation->load('terrain'), 201);
     }

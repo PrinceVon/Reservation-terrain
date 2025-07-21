@@ -11,11 +11,7 @@ class NotificationController extends Controller
     public function index()
     {
         $user = Auth::user();
-        \Log::info('Récupération des notifications pour l\'utilisateur:', ['user_id' => $user->id, 'user_role' => $user->role]);
-        
         $notifications = $user->notifications()->orderByDesc('created_at')->get();
-        \Log::info('Notifications trouvées:', ['count' => $notifications->count()]);
-        
         return response()->json($notifications);
     }
 

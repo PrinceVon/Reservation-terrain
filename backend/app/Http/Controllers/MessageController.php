@@ -123,6 +123,11 @@ class MessageController extends Controller
             $reservation->save();
         }
         
+        // Si c'est un admin qui répond, notifier le client
+        if ($user->role === 'admin') {
+            $reservation->user->notify(new \App\Notifications\NegotiationResponseNotification($reservation, $message));
+        }
+        
         // Diffuser l'événement en temps réel
         event(new NewMessageEvent($message, $reservation));
         

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\PriceHistory;
+use Carbon\Carbon;
 
 class PriceHistoryController extends Controller
 {
@@ -20,8 +21,21 @@ class PriceHistoryController extends Controller
             return response()->json(['message' => 'Réservation non trouvée.'], 404);
         }
         
-        // Le vrai prix de base est celui du terrain, pas celui de la réservation
-        $basePrice = $reservation->terrain->price;
+        // Calcul dynamique du prix de base (comme dans ReservationController@store)
+        $terrain = $reservation->terrain;
+        $start = Carbon::createFromFormat('H:i:s', $reservation->start_time);
+        $end = Carbon::createFromFormat('H:i:s', $reservation->end_time);
+        $basePrice = 0;
+        $current = $start->copy();
+        while ($current < $end) {
+            $hour = (int)$current->format('H');
+            if ($hour >= 6 && $hour < 18) {
+                $basePrice += $terrain->day_price;
+            } else {
+                $basePrice += $terrain->night_price;
+            }
+            $current->addHour();
+        }
         
         $histories = PriceHistory::where('reservation_id', $reservationId)->orderBy('created_at')->get();
         

@@ -9,7 +9,7 @@
         <div class="text-gray-900 text-base">Date : <span class="font-semibold">{{ reservation.date }}</span></div>
         <div class="text-gray-900 text-base">Heure : <span class="font-semibold">{{ reservation.start_time }} - {{ reservation.end_time }}</span></div>
         <div class="text-gray-900 text-base font-bold">Client : <span class="text-green-700 font-extrabold">{{ reservation.user?.name || 'N/A' }}</span></div>
-        <div class="mt-2">
+        <div class="mt-2 flex gap-2">
           <button
             class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 disabled:opacity-50"
             :disabled="reservation.status !== 'en attente' || approvingId === reservation.id"
@@ -17,7 +17,14 @@
           >
             Approuver
           </button>
-          <span v-if="approvingId === reservation.id" class="ml-2 text-gray-500">Approbation...</span>
+          <button
+            class="bg-red-600 text-white px-4 py-2 rounded font-bold hover:bg-red-700 disabled:opacity-50"
+            :disabled="reservation.status !== 'en attente' || approvingId === reservation.id"
+            @click="rejectReservation(reservation.id)"
+          >
+            Rejeter
+          </button>
+          <span v-if="approvingId === reservation.id" class="ml-2 text-gray-500">Traitement...</span>
         </div>
         <div v-if="reservation.status !== 'en attente'" class="mt-2 text-sm text-blue-700 font-semibold">
           Statut : {{ reservation.status }}
@@ -103,6 +110,22 @@ async function approveReservation(id) {
   approvingId.value = id;
   try {
     await api.post(`/reservations/${id}/approve`);
+    await fetchReservations();
+    await fetchNotifications();
+    // Optionnel : afficher un toast de succès
+  } catch (e) {
+    // Optionnel : afficher un toast d'erreur
+    await fetchReservations();
+    await fetchNotifications();
+  } finally {
+    approvingId.value = null;
+  }
+}
+
+async function rejectReservation(id) {
+  approvingId.value = id;
+  try {
+    await api.post(`/reservations/${id}/reject`);
     await fetchReservations();
     await fetchNotifications();
     // Optionnel : afficher un toast de succès

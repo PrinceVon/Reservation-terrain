@@ -1,9 +1,8 @@
 <template>
   <div class="relative" ref="notificationContainer">
     <button @click="toggleNotifications" class="relative p-2 text-gray-700 hover:text-green-700">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM10.5 3.75a6 6 0 0 1 6 6v3.75l1.5 1.5H3l1.5-1.5V9.75a6 6 0 0 1 6-6z" />
-      </svg>
+      <!-- Icône joviale -->
+      <span style="font-size: 28px; line-height: 1;">🔔</span>
       <span v-if="unreadCount > 0" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
         {{ unreadCount > 9 ? '9+' : unreadCount }}
       </span>
@@ -55,6 +54,18 @@ onMounted(() => {
   fetchNotifications();
   setupEchoListener();
   setupClickOutside();
+  
+  // Polling pour les notifications en temps réel (toutes les 10 secondes)
+  const notificationInterval = setInterval(() => {
+    if (userStore.user) {
+      fetchNotifications();
+    }
+  }, 10000);
+  
+  // Nettoyer l'intervalle au démontage
+  onUnmounted(() => {
+    clearInterval(notificationInterval);
+  });
 });
 
 onUnmounted(() => {
@@ -76,51 +87,25 @@ function setupEchoListener() {
   // Écouter les nouvelles réservations
   window.Echo.channel('reservations')
     .listen('NewReservationEvent', (e) => {
-      console.log('Nouvelle notification reçue:', e);
-      // Ajouter une notification temporaire
-      addTemporaryNotification(e.message || 'Nouvelle réservation');
+       fetchNotifications();
     });
 
   // Pour les admins, écouter aussi les canaux privés
   if (userStore.user.role === 'admin') {
     window.Echo.private(`admin.${userStore.user.location_id}`)
       .listen('NewReservationEvent', (e) => {
-        console.log('Nouvelle notification admin reçue:', e);
-        addTemporaryNotification(e.message || 'Nouvelle réservation à approuver');
+        fetchNotifications();
       });
   }
 }
 
-function addTemporaryNotification(message) {
-  const tempNotification = {
-    id: Date.now(),
-    data: { message },
-    created_at: new Date().toISOString(),
-    read_at: null
-  };
-  notifications.value.unshift(tempNotification);
-  unreadCount.value++;
-  
-  // Supprimer la notification temporaire après 5 secondes
-  setTimeout(() => {
-    const index = notifications.value.findIndex(n => n.id === tempNotification.id);
-    if (index > -1) {
-      notifications.value.splice(index, 1);
-      if (!tempNotification.read_at) {
-        unreadCount.value = Math.max(0, unreadCount.value - 1);
-      }
-    }
-  }, 5000);
-}
+
 
 async function fetchNotifications() {
   try {
     const response = await api.get('/notifications');
-    console.log('Notifications reçues:', response.data);
     notifications.value = response.data;
-    unreadCount.value = notifications.value.filter(n => !n.read_at).length;
-    console.log('Notifications chargées:', notifications.value.length);
-    console.log('Notifications non lues:', unreadCount.value);
+    unreadCount.value = notifications.value.filter(n => !n.read_at).length;   
   } catch (error) {
     console.error('Erreur lors du chargement des notifications:', error);
   }
@@ -145,14 +130,20 @@ async function markAsRead(notificationId) {
 
 async function markAllAsRead() {
   try {
-    await api.post('/notifications/mark-all-as-read');
-    notifications.value.forEach(n => {
-      if (!n.read_at) {
-        n.read_at = new Date().toISOString();
+    // Supprimer toutes les notifications
+    for (const notification of notifications.value) {
+      try {
+        await api.delete(`/notifications/${notification.id}`);
+      } catch (error) {
+        console.error('Erreur lors de la suppression de la notification:', error);
       }
-    });
+    }
+    
+    // Vider la liste locale
+    notifications.value = [];
     unreadCount.value = 0;
-    // Fermer la boîte de notification après avoir marqué tout comme lu
+    
+    // Fermer la boîte de notification
     showNotifications.value = false;
   } catch (error) {
     console.error('Erreur lors du marquage de tout comme lu:', error);
@@ -182,21 +173,34 @@ function setupClickOutside() {
   document.addEventListener('click', clickOutsideHandler);
 }
 
-function handleNotificationClick(notification) {
-  // Marquer comme lu
-  markAsRead(notification.id);
-  
-  // Rediriger selon le type de notification
-  if (notification.data?.reservation_id) {
-    // Rediriger vers la page des réservations
-    if (userStore.user?.role === 'admin') {
-      window.location.href = '/admin/dashboard';
-    } else {
-      window.location.href = '/client/dashboard';
+async function handleNotificationClick(notification) {
+  try {
+    // Supprimer la notification
+    await api.delete(`/notifications/${notification.id}`);
+    
+    // Retirer de la liste locale
+    const index = notifications.value.findIndex(n => n.id === notification.id);
+    if (index > -1) {
+      notifications.value.splice(index, 1);
+      if (!notification.read_at) {
+        unreadCount.value = Math.max(0, unreadCount.value - 1);
+      }
     }
+    
+    // Rediriger selon le type de notification
+    if (notification.data?.reservation_id) {
+      // Rediriger vers la page des réservations
+      if (userStore.user?.role === 'admin') {
+        window.location.href = '/admin/dashboard';
+      } else {
+        window.location.href = '/client/dashboard';
+      }
+    }
+    
+    // Fermer la boîte de notification
+    showNotifications.value = false;
+  } catch (error) {
+    console.error('Erreur lors de la suppression de la notification:', error);
   }
-  
-  // Fermer la boîte de notification
-  showNotifications.value = false;
 }
 </script> 
