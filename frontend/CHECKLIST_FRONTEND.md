@@ -24,7 +24,7 @@
 - [x] Dashboard client (vue d'ensemble, stats dynamiques)
 - [x] Mes réservations (liste, statut, annulation, paiement)
 - [x] Réserver un terrain (formulaire, calendrier, créneaux)
-- [ ] Messagerie de négociation (par réservation)
+- [x] Messagerie de négociation (par réservation)
 - [x] Paiement simulé (TMoney)
 - [ ] Avis (laisser un avis, voir ses avis)
 - [x] Profil client (modification infos, photo de profil, suppression photo)
@@ -35,7 +35,7 @@
 - [ ] Dashboard admin local (statistiques, alertes)
 - [ ] Gestion des terrains (CRUD, photos, tarifs)
 - [ ] Gestion des réservations (filtrage, modification statut)
-- [ ] Gestion des messages (réponse, historique)
+- [x] Gestion des messages (réponse, historique)
 - [ ] Gestion des avis (modération)
 - [ ] Profil admin local
 

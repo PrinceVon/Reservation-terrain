@@ -23,4 +23,9 @@ class Terrain extends Model
     {
         return $this->belongsTo(Location::class);
     }
+
+    public function reservations()
+    {
+        return $this->hasMany(\App\Models\Reservation::class);
+    }
 }

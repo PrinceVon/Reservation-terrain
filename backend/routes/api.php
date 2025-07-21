@@ -34,6 +34,7 @@ Route::middleware('auth:sanctum')->apiResource('reviews', ReviewController::clas
 Route::middleware('auth:sanctum')->get('/dashboard/client', [DashboardController::class, 'client']);
 Route::middleware('auth:sanctum')->get('/dashboard/admin', [DashboardController::class, 'admin']);
 Route::middleware('auth:sanctum')->get('/dashboard/superadmin', [DashboardController::class, 'superadmin']);
+Route::middleware('auth:sanctum')->get('/dashboard/admin/stats', [DashboardController::class, 'adminStats']);
 Route::middleware('auth:sanctum')->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
 
 Route::middleware('auth:sanctum')->group(function () {

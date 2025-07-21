@@ -9,6 +9,7 @@ use App\Models\Review;
 use App\Models\Terrain;
 use App\Models\Location;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -91,6 +92,52 @@ class DashboardController extends Controller
             ],
             'admins' => $admins,
             'localites' => $locations,
+        ]);
+    }
+
+    public function adminStats()
+    {
+        $admin = auth()->user();
+        $locationId = $admin->location_id;
+
+        // Réservations de la localité
+        $reservations = \App\Models\Reservation::whereHas('terrain', function($q) use ($locationId) {
+            $q->where('location_id', $locationId);
+        });
+
+        $totalReservations = $reservations->count();
+        $totalCA = $reservations->sum('price');
+
+        // Réservations par terrain (top 5)
+        $byTerrain = \App\Models\Terrain::where('location_id', $locationId)
+            ->withCount(['reservations' => function($q) {
+                $q->whereIn('status', ['en attente', 'approuvée', 'terminée']);
+            }])
+            ->orderByDesc('reservations_count')
+            ->take(5)
+            ->get(['id', 'name', 'reservations_count']);
+
+        // Réservations par mois (12 derniers mois)
+        $byMonth = $reservations->selectRaw("TO_CHAR(date, 'YYYY-MM') as month, COUNT(*) as count")
+            ->groupBy(DB::raw("TO_CHAR(date, 'YYYY-MM')"))
+            ->orderBy(DB::raw("TO_CHAR(date, 'YYYY-MM')"))
+            ->get();
+
+        // Négociations
+        $negociations = $reservations->where('status', 'en négociation')->count();
+        $negociationsAcceptees = $reservations->where('status', 'approuvée')->count();
+        $negociationsRefusees = $reservations->where('status', 'rejetée')->count();
+        $tauxAcceptation = $negociations ? round($negociationsAcceptees / $negociations * 100, 1) : 0;
+        $tauxRefus = $negociations ? round($negociationsRefusees / $negociations * 100, 1) : 0;
+
+        return response()->json([
+            'total_reservations' => $totalReservations,
+            'total_ca' => $totalCA,
+            'by_terrain' => $byTerrain,
+            'by_month' => $byMonth,
+            'negociations' => $negociations,
+            'taux_acceptation' => $tauxAcceptation,
+            'taux_refus' => $tauxRefus,
         ]);
     }
 }
