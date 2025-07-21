@@ -1,5 +1,5 @@
 <template>
-  <div class="relative">
+  <div class="relative" ref="notificationContainer">
     <button @click="toggleNotifications" class="relative p-2 text-gray-700 hover:text-green-700">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM10.5 3.75a6 6 0 0 1 6 6v3.75l1.5 1.5H3l1.5-1.5V9.75a6 6 0 0 1 6-6z" />
@@ -20,7 +20,7 @@
       <div v-else>
         <div v-for="notification in notifications" :key="notification.id" 
              class="p-4 border-b hover:bg-gray-50 cursor-pointer"
-             @click="markAsRead(notification.id)">
+             @click="handleNotificationClick(notification)">
           <div class="flex items-start">
             <div class="flex-1">
               <p class="text-sm text-gray-900 font-medium">{{ notification.data.message }}</p>
@@ -49,10 +49,12 @@ const userStore = useUserStore();
 const notifications = ref([]);
 const unreadCount = ref(0);
 const showNotifications = ref(false);
+const notificationContainer = ref(null);
 
 onMounted(() => {
   fetchNotifications();
   setupEchoListener();
+  setupClickOutside();
 });
 
 onUnmounted(() => {
@@ -61,6 +63,10 @@ onUnmounted(() => {
     if (userStore.user?.role === 'admin') {
       window.Echo.leaveChannel(`admin.${userStore.user.location_id}`);
     }
+  }
+  // Nettoyer l'event listener
+  if (clickOutsideHandler) {
+    document.removeEventListener('click', clickOutsideHandler);
   }
 });
 
@@ -110,8 +116,11 @@ function addTemporaryNotification(message) {
 async function fetchNotifications() {
   try {
     const response = await api.get('/notifications');
-    notifications.value = response.data.data || response.data;
+    console.log('Notifications reçues:', response.data);
+    notifications.value = response.data;
     unreadCount.value = notifications.value.filter(n => !n.read_at).length;
+    console.log('Notifications chargées:', notifications.value.length);
+    console.log('Notifications non lues:', unreadCount.value);
   } catch (error) {
     console.error('Erreur lors du chargement des notifications:', error);
   }
@@ -143,6 +152,8 @@ async function markAllAsRead() {
       }
     });
     unreadCount.value = 0;
+    // Fermer la boîte de notification après avoir marqué tout comme lu
+    showNotifications.value = false;
   } catch (error) {
     console.error('Erreur lors du marquage de tout comme lu:', error);
   }
@@ -158,5 +169,34 @@ function formatDate(dateString) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+let clickOutsideHandler = null;
+
+function setupClickOutside() {
+  clickOutsideHandler = (event) => {
+    if (notificationContainer.value && !notificationContainer.value.contains(event.target)) {
+      showNotifications.value = false;
+    }
+  };
+  document.addEventListener('click', clickOutsideHandler);
+}
+
+function handleNotificationClick(notification) {
+  // Marquer comme lu
+  markAsRead(notification.id);
+  
+  // Rediriger selon le type de notification
+  if (notification.data?.reservation_id) {
+    // Rediriger vers la page des réservations
+    if (userStore.user?.role === 'admin') {
+      window.location.href = '/admin/dashboard';
+    } else {
+      window.location.href = '/client/dashboard';
+    }
+  }
+  
+  // Fermer la boîte de notification
+  showNotifications.value = false;
 }
 </script> 

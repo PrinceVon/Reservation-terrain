@@ -99,9 +99,18 @@ class ReservationController extends Controller
 
         // Notifier tous les admins de la localité du terrain
         $terrain = $reservation->terrain()->with('location')->first();
+        \Log::info('Terrain trouvé:', ['terrain_id' => $terrain->id, 'location_id' => $terrain->location_id]);
+        
         $admins = User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
+        \Log::info('Admins trouvés pour la localité ' . $terrain->location_id . ':', ['count' => $admins->count(), 'admins' => $admins->pluck('id', 'name')]);
+        
         foreach ($admins as $admin) {
-            $admin->notify(new NewReservationNotification($reservation));
+            try {
+                $admin->notify(new NewReservationNotification($reservation));
+                \Log::info('Notification envoyée à l\'admin:', ['admin_id' => $admin->id, 'admin_name' => $admin->name]);
+            } catch (\Exception $e) {
+                \Log::error('Erreur lors de l\'envoi de notification à l\'admin ' . $admin->id . ':', ['error' => $e->getMessage()]);
+            }
         }
 
         // Diffuser l'événement en temps réel

@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use App\Models\Reservation;
 
-class NewReservationNotification extends Notification implements ShouldQueue
+class NewReservationNotification extends Notification
 {
     use Queueable;
 
