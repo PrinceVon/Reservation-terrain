@@ -55,21 +55,7 @@
         <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" class="flex-1 min-h-0" />
         <div style="height: 24px;"></div>
       </v-card>
-    </v-dialog>
-
-    <h2 class="text-2xl font-bold mt-8 mb-4 text-blue-800">Notifications</h2>
-    <div v-if="notifLoading" class="text-gray-900 text-base">Chargement des notifications...</div>
-    <div v-else>
-      <div v-if="notifications.length === 0" class="text-gray-700 text-base">Aucune notification.</div>
-      <ul>
-        <li v-for="notif in notifications" :key="notif.id" class="mb-2 p-3 bg-gray-100 rounded border text-gray-900 text-base">
-          <span class="font-semibold">{{ notif.data.message }}</span>
-          <span v-if="notif.data.terrain"> ({{ notif.data.terrain }})</span>
-          <span v-if="notif.data.date"> - {{ notif.data.date }} {{ notif.data.start_time }}-{{ notif.data.end_time }}</span>
-          <span v-if="notif.read_at" class="ml-2 text-xs text-gray-500">(lu)</span>
-        </li>
-      </ul>
-    </div>
+    </v-dialog>    
   </div>
 </template>
 

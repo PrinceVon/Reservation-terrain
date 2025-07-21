@@ -3,11 +3,6 @@ import Pusher from 'pusher-js';
 
 window.Pusher = Pusher;
 
-console.log('Configuration Echo:', {
-    key: import.meta.env.VITE_PUSHER_APP_KEY,
-    cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER,
-    env: import.meta.env
-});
 
 window.Echo = new Echo({
     broadcaster: 'pusher',
@@ -23,7 +18,5 @@ window.Echo = new Echo({
         }
     }
 });
-
-console.log('Echo initialisé:', window.Echo);
 
 export default window.Echo; 

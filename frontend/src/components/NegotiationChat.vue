@@ -107,9 +107,7 @@ function setupEchoListener() {
 
   // Écouter les nouveaux messages pour cette réservation
   window.Echo.private(`reservation.${props.reservationId}`)
-    .listen('NewMessageEvent', (e) => {
-      console.log('Nouveau message reçu dans le chat:', e);
-      // Rafraîchir les messages
+    .listen('NewMessageEvent', (e) => {      
       fetchAll();
     });
 }
@@ -121,8 +119,6 @@ async function fetchAll() {
     const res = await api.get(`/reservations/${props.reservationId}`);
     reservation.value = res.data;
     const resPH = await api.get('/price-histories', { params: { reservation_id: props.reservationId } });
-    console.log('Prix de base reçu:', resPH.data);
-    // Nouvelle structure : { base_price, histories }
     basePrice.value = resPH.data.base_price;
     priceHistories.value = resPH.data.histories;
     const resMsg = await api.get('/messages', { params: { reservation_id: props.reservationId } });

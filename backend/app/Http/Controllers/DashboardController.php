@@ -101,15 +101,30 @@ class DashboardController extends Controller
         $locationId = $admin->location_id;
 
         // Réservations de la localité
-        $reservations = \App\Models\Reservation::whereHas('terrain', function($q) use ($locationId) {
+        $reservations = Reservation::whereHas('terrain', function($q) use ($locationId) {
             $q->where('location_id', $locationId);
         });
 
+        // Nombre total de réservations (tous statuts confondus)
         $totalReservations = $reservations->count();
         $totalCA = $reservations->sum('price');
+        
+        
+        // Nombre de réservations acceptées (approuvée, payée, terminée)
+        $accepted = (clone $reservations)->whereIn('status', ['approuvée', 'payée', 'terminée'])->count();
+        // Nombre de réservations refusées
+        $rejected = (clone $reservations)->where('status', 'rejetée')->count();
+
+        // Debug : afficher les nombres pour vérification
+        $accepted_count = $accepted;
+        $rejected_count = $rejected;
+
+        // Calcul des taux sur le TOTAL des réservations
+        $tauxAcceptation = round(($accepted / ($rejected + $accepted)) * 100, 1);
+        $tauxRefus = round(($rejected / ($rejected + $accepted)) * 100, 1);
 
         // Réservations par terrain (top 5)
-        $byTerrain = \App\Models\Terrain::where('location_id', $locationId)
+        $byTerrain = Terrain::where('location_id', $locationId)
             ->withCount(['reservations' => function($q) {
                 $q->whereIn('status', ['en attente', 'approuvée', 'terminée']);
             }])
@@ -124,20 +139,24 @@ class DashboardController extends Controller
             ->get();
 
         // Négociations
-        $negociations = $reservations->where('status', 'en négociation')->count();
-        $negociationsAcceptees = $reservations->where('status', 'approuvée')->count();
-        $negociationsRefusees = $reservations->where('status', 'rejetée')->count();
-        $tauxAcceptation = $negociations ? round($negociationsAcceptees / $negociations * 100, 1) : 0;
-        $tauxRefus = $negociations ? round($negociationsRefusees / $negociations * 100, 1) : 0;
+        $baseQuery = \App\Models\Reservation::whereHas('terrain', function($q) use ($locationId) {
+            $q->where('location_id', $locationId);
+        });
+
+        $negociations = $baseQuery->where('status', 'en négociation')->count();
+        
 
         return response()->json([
+            'taux_acceptation' => $tauxAcceptation,
+            'taux_refus' => $tauxRefus,
+            'accepted_count' => $accepted_count,
+            'rejected_count' => $rejected_count,
             'total_reservations' => $totalReservations,
             'total_ca' => $totalCA,
             'by_terrain' => $byTerrain,
             'by_month' => $byMonth,
             'negociations' => $negociations,
-            'taux_acceptation' => $tauxAcceptation,
-            'taux_refus' => $tauxRefus,
+            
         ]);
     }
 }
