@@ -13,19 +13,16 @@ class TerrainController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index()
     {
-        $query = Terrain::with('images', 'location');
-
-        if ($request->has('location_id')) {
-            $query->where('location_id', $request->location_id);
+        $terrains = \App\Models\Terrain::with(['images', 'location'])->get();
+        // Ajoute un champ images_urls pour chaque terrain
+        foreach ($terrains as $terrain) {
+            $terrain->images_urls = $terrain->images->map(function($img) {
+                return url('storage/' . ltrim($img->path, '/'));
+            });
         }
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where('name', 'like', "%$search%");
-        }
-        $terrains = $query->get();
-        return response()->json($terrains);
+        return $terrains;
     }
 
     /**
@@ -33,41 +30,15 @@ class TerrainController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'location_id' => 'required|exists:locations,id',
-            'description' => 'nullable|string',
-            'day_price' => 'required|integer',
-            'night_price' => 'required|integer',
-            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-        ], [
-            'name.required' => 'Le nom du terrain est obligatoire.',
-            'location_id.required' => 'La localité est obligatoire.',
-            'location_id.exists' => 'La localité sélectionnée est invalide.',
-            'day_price.required' => 'Le tarif jour est obligatoire.',
-            'night_price.required' => 'Le tarif nuit est obligatoire.',
-            'images.*.image' => 'Chaque fichier doit être une image.',
-            'images.*.mimes' => 'Les images doivent être au format jpeg, png, jpg, gif ou webp.',
-            'images.*.max' => 'Chaque image ne doit pas dépasser 2 Mo.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $terrain = Terrain::create($request->only(['name', 'location_id', 'description', 'day_price', 'night_price']));
-
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $image) {
-                $path = $image->store('terrains', 'public');
-                Image::create([
-                    'terrain_id' => $terrain->id,
-                    'path' => $path,
-                ]);
+        $terrain = Terrain::create($request->only(['name', 'description', 'location_id', 'day_price', 'night_price']));
+        // Ajout d'images
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $path = $file->store('images', 'public');
+                $terrain->images()->create(['path' => $path]);
             }
         }
-
-        return response()->json($terrain->load('images'), 201);
+        return $terrain->load('images', 'location');
     }
 
     /**
@@ -85,33 +56,15 @@ class TerrainController extends Controller
     public function update(Request $request, $id)
     {
         $terrain = Terrain::findOrFail($id);
-
-        $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|required|string|max:255',
-            'location_id' => 'sometimes|required|exists:locations,id',
-            'description' => 'nullable|string',
-            'day_price' => 'sometimes|required|integer',
-            'night_price' => 'sometimes|required|integer',
-            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        $terrain->update($request->only(['name', 'location_id', 'description', 'day_price', 'night_price']));
-
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $image) {
-                $path = $image->store('terrains', 'public');
-                Image::create([
-                    'terrain_id' => $terrain->id,
-                    'path' => $path,
-                ]);
+        $terrain->update($request->only(['name', 'description', 'location_id', 'day_price', 'night_price']));
+        // Ajout d'images
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $path = $file->store('images', 'public');
+                $terrain->images()->create(['path' => $path]);
             }
         }
-
-        return response()->json($terrain->load('images'));
+        return $terrain->load('images', 'location');
     }
 
     /**

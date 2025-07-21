@@ -58,6 +58,7 @@ class ReservationController extends Controller
         // Vérifier la disponibilité du créneau
         $exists = Reservation::where('terrain_id', $request->terrain_id)
             ->where('date', $request->date)
+            ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
             ->where(function($q) use ($request) {
                 $q->whereBetween('start_time', [$request->start_time, $request->end_time])
                   ->orWhereBetween('end_time', [$request->start_time, $request->end_time])

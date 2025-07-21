@@ -2,22 +2,7 @@
   <div class="p-8">
     <h1 class="text-2xl font-bold mb-4 text-green-700">Dashboard Client</h1>
     <div v-if="loading" class="text-center py-8 text-gray-900 text-lg font-semibold">Chargement...</div>
-    <div v-else>
-      <!-- Notifications -->
-      <div class="mb-8">
-        <h2 class="text-xl font-semibold mb-4 text-gray-900">Notifications</h2>
-        <div v-if="notifications.length === 0" class="text-gray-700">Aucune notification reçue.</div>
-        <ul v-else class="space-y-2">
-          <li v-for="n in notifications" :key="n.id" class="bg-white rounded shadow p-4 flex items-center justify-between">
-            <div>
-              <div class="font-semibold text-gray-900">{{ n.data?.title || n.type }}</div>
-              <div class="text-sm text-gray-700">{{ n.data?.message || n.data?.body || '' }}</div>
-              <div class="text-xs text-gray-500">{{ formatDate(n.created_at) }}</div>
-            </div>
-            <button @click="deleteNotification(n.id)" class="ml-4 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">Supprimer</button>
-          </li>
-        </ul>
-      </div>
+    <div v-else>      
       <div class="mb-8 grid grid-cols-1 md:grid-cols-5 gap-6">
         <div class="bg-white rounded shadow p-6 flex flex-col items-center">
           <div class="text-3xl font-bold text-blue-700">{{ reservations.length }}</div>

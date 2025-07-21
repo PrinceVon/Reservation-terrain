@@ -159,4 +159,80 @@ class DashboardController extends Controller
             
         ]);
     }
+
+    public function superadminStats()
+    {
+        // Réservations
+        $totalReservations = \App\Models\Reservation::count();
+        $reservationsByStatus = \App\Models\Reservation::select('status', \DB::raw('count(*) as count'))
+            ->groupBy('status')->pluck('count', 'status');
+        $totalCA = \App\Models\Reservation::sum('price');
+        $reservationsByMonth = \App\Models\Reservation::selectRaw("TO_CHAR(date, 'YYYY-MM') as month, COUNT(*) as count")
+            ->groupBy(\DB::raw("TO_CHAR(date, 'YYYY-MM')"))
+            ->orderBy(\DB::raw("TO_CHAR(date, 'YYYY-MM')"))
+            ->get();
+        $topTerrains = \App\Models\Terrain::withCount('reservations')
+            ->orderByDesc('reservations_count')->take(5)->get(['id', 'name', 'reservations_count']);
+        $topLocations = \App\Models\Location::withCount('terrains')
+            ->orderByDesc('terrains_count')->take(5)->get(['id', 'name', 'terrains_count']);
+        $clients = \App\Models\User::where('role', 'client')->count();
+        $admins = \App\Models\User::where('role', 'admin')->count();
+        $superadmins = \App\Models\User::where('role', 'superadmin')->count();
+        $terrains = \App\Models\Terrain::count();
+        $locations = \App\Models\Location::count();
+        // Négociations
+        $negociations = \App\Models\Reservation::where('status', 'en négociation')->count();
+        $accepted = \App\Models\Reservation::whereIn('status', ['approuvée', 'payée', 'terminée'])->count();
+        $rejected = \App\Models\Reservation::where('status', 'rejetée')->count();
+        $tauxAcceptation = ($accepted + $rejected) > 0 ? round($accepted / ($accepted + $rejected) * 100, 1) : 0;
+        $tauxRefus = ($accepted + $rejected) > 0 ? round($rejected / ($accepted + $rejected) * 100, 1) : 0;
+        return response()->json([
+            'total_reservations' => $totalReservations,
+            'reservations_by_status' => $reservationsByStatus,
+            'total_ca' => $totalCA,
+            'reservations_by_month' => $reservationsByMonth,
+            'top_terrains' => $topTerrains,
+            'top_locations' => $topLocations,
+            'clients' => $clients,
+            'admins' => $admins,
+            'superadmins' => $superadmins,
+            'terrains' => $terrains,
+            'locations' => $locations,
+            'negociations' => $negociations,
+            'taux_acceptation' => $tauxAcceptation,
+            'taux_refus' => $tauxRefus,
+        ]);
+    }
+
+    public function superadminCalendar()
+    {
+        $reservations = \App\Models\Reservation::with(['terrain', 'user'])
+            ->whereIn('status', ['en attente', 'approuvée', 'payée'])
+            ->get();
+        // Générer une couleur unique par terrain
+        $terrainColors = [];
+        $colorPalette = ['#22c55e', '#3b82f6', '#f59e42', '#eab308', '#ef4444', '#a21caf', '#0ea5e9', '#f43f5e', '#14b8a6', '#facc15'];
+        $colorIdx = 0;
+        foreach ($reservations as $res) {
+            $tid = $res->terrain->id;
+            if (!isset($terrainColors[$tid])) {
+                $terrainColors[$tid] = $colorPalette[$colorIdx % count($colorPalette)];
+                $colorIdx++;
+            }
+        }
+        $events = $reservations->map(function($res) use ($terrainColors) {
+            return [
+                'id' => $res->id,
+                'title' => $res->terrain->name . ' - ' . $res->user->name,
+                'start' => $res->date . 'T' . $res->start_time,
+                'end' => $res->date . 'T' . $res->end_time,
+                'terrain_id' => $res->terrain->id,
+                'terrain' => $res->terrain->name,
+                'client' => $res->user->name,
+                'status' => $res->status,
+                'color' => $terrainColors[$res->terrain->id],
+            ];
+        });
+        return response()->json($events);
+    }
 }

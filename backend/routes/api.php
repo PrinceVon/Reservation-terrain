@@ -35,12 +35,16 @@ Route::middleware('auth:sanctum')->get('/dashboard/client', [DashboardController
 Route::middleware('auth:sanctum')->get('/dashboard/admin', [DashboardController::class, 'admin']);
 Route::middleware('auth:sanctum')->get('/dashboard/superadmin', [DashboardController::class, 'superadmin']);
 Route::middleware('auth:sanctum')->get('/dashboard/admin/stats', [DashboardController::class, 'adminStats']);
+Route::middleware('auth:sanctum')->get('/dashboard/superadmin/stats', [\App\Http\Controllers\DashboardController::class, 'superadminStats']);
+Route::middleware('auth:sanctum')->get('/dashboard/superadmin/calendar', [\App\Http\Controllers\DashboardController::class, 'superadminCalendar']);
 Route::middleware('auth:sanctum')->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
+Route::get('/locations', [\App\Http\Controllers\AdminManagementController::class, 'index'])->name('locations.index');
+
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('superadmin')->group(function () {
         Route::apiResource('admins', \App\Http\Controllers\AdminManagementController::class)->except(['show']);
-        Route::apiResource('locations', \App\Http\Controllers\AdminManagementController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::apiResource('locations', \App\Http\Controllers\AdminManagementController::class)->only(['store', 'update', 'destroy']);
         Route::get('/rapports', [\App\Http\Controllers\ReportController::class, 'index']);
     });
     Route::get('/notifications', [NotificationController::class, 'index']);

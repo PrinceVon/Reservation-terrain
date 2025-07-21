@@ -104,7 +104,6 @@ onMounted(async () => {
     donutSeries.value = stats.value.by_terrain.map(t => t.reservations_count);
     
   } catch (e) {
-    // Optionnel : gestion d'erreur
     console.error('Erreur stats admin:', e);
   } finally {
     loading.value = false;

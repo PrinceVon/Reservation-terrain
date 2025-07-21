@@ -1,0 +1,250 @@
+<template>
+  <div class="p-4 md:p-8">
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold text-green-700">Gestion des terrains</h1>
+      <button @click="openForm()" class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 transition">Ajouter un terrain</button>
+    </div>
+    <div v-if="loading" class="text-center py-8 text-gray-900 text-lg font-semibold">Chargement...</div>
+    <div v-else>
+      <div v-if="terrains.length === 0" class="text-gray-700">Aucun terrain pour l'instant.</div>
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div v-for="terrain in terrains" :key="terrain.id" class="bg-white rounded shadow p-4 flex flex-col">
+          <Carousel v-if="terrain.photos && terrain.photos.length" :items-to-show="1" :wrap-around="true" class="mb-2">
+            <Slide v-for="(photo, idx) in terrain.photos" :key="idx">
+              <div class="relative group">
+                <img :src="photo" alt="Photo terrain" class="w-full h-40 object-cover rounded cursor-pointer" @click="openImageModal(photo, terrain.photos)" />
+                <button @click.stop="deleteImage(terrain.id, photo)" class="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1 opacity-80 hover:opacity-100 group-hover:block hidden">
+                  &times;
+                </button>
+              </div>
+            </Slide>
+          </Carousel>
+          <div class="font-bold text-lg text-gray-900 mb-1">{{ terrain.name }}</div>
+          <div class="text-gray-700 mb-1">{{ terrain.description }}</div>
+          <div class="text-sm text-gray-500 mb-1">Localité : {{ terrain.location?.name }}</div>
+          <div class="text-sm text-gray-500 mb-1">Tarif jour : <span class="text-green-700 font-bold">{{ terrain.day_price }} FCFA</span></div>
+          <div class="text-sm text-gray-500 mb-1">Tarif nuit : <span class="text-blue-700 font-bold">{{ terrain.night_price }} FCFA</span></div>
+          <div class="mt-auto flex gap-2">
+            <button @click="openForm(terrain)" class="bg-yellow-500 text-white px-3 py-1 rounded font-bold hover:bg-yellow-600 transition">Éditer</button>
+            <button @click="confirmDeleteTerrain(terrain.id)" class="bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700 transition">Supprimer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal formulaire -->
+    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+      <div class="bg-white rounded shadow-lg w-full max-w-lg p-6 relative">
+        <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
+        <h2 class="text-xl font-bold mb-4 text-green-700">{{ editingTerrain ? 'Éditer le terrain' : 'Ajouter un terrain' }}</h2>
+        <form @submit.prevent="submitForm">
+          <div class="mb-3">
+            <label class="block font-semibold mb-1">Nom</label>
+            <input v-model="form.name" type="text" class="w-full border rounded px-3 py-2" required />
+          </div>
+          <div class="mb-3">
+            <label class="block font-semibold mb-1">Description</label>
+            <textarea v-model="form.description" class="w-full border rounded px-3 py-2" required></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="block font-semibold mb-1">Localité</label>
+            <select v-model="form.location_id" class="w-full border rounded px-3 py-2" required>
+              <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
+            </select>
+          </div>
+          <div class="mb-3 flex gap-4">
+            <div class="flex-1">
+              <label class="block font-semibold mb-1">Tarif jour (FCFA)</label>
+              <input v-model.number="form.day_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+            </div>
+            <div class="flex-1">
+              <label class="block font-semibold mb-1">Tarif nuit (FCFA)</label>
+              <input v-model.number="form.night_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="block font-semibold mb-1">Ajouter des photos</label>
+            <input type="file" multiple @change="handlePhotoUpload" class="w-full" />
+            <div class="flex gap-2 mt-2">
+              <img v-for="(photo, idx) in form.photosPreview" :key="idx" :src="photo" class="w-16 h-16 object-cover rounded" />
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end gap-2">
+            <button type="button" @click="closeForm" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
+            <button type="submit" class="px-4 py-2 rounded bg-green-600 text-white font-bold hover:bg-green-700">{{ editingTerrain ? 'Enregistrer' : 'Ajouter' }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- Modal image agrandie -->
+    <div v-if="showImageModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
+      <div class="relative max-w-2xl w-full">
+        <button @click="closeImageModal" class="absolute top-2 right-2 text-white text-3xl">&times;</button>
+        <Carousel :items-to-show="1" :wrap-around="true" v-model="imageModalIndex">
+          <Slide v-for="(img, idx) in imageModalList" :key="idx">
+            <img :src="img" class="w-full h-96 object-contain rounded" />
+          </Slide>
+        </Carousel>
+        <div class="flex justify-between mt-2">
+          <button @click="prevImage" class="text-white text-2xl">&#8592;</button>
+          <button @click="nextImage" class="text-white text-2xl">&#8594;</button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal confirmation suppression -->
+    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+      <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
+        <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
+        <p class="mb-6">Voulez-vous vraiment supprimer ce terrain ? Cette action est irréversible.</p>
+        <div class="flex justify-end gap-2">
+          <button @click="showDeleteModal = false" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
+          <button @click="deleteTerrain(deleteTerrainId)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue';
+import api from '@/plugins/axios';
+import { Carousel, Slide } from 'vue3-carousel';
+import 'vue3-carousel/dist/carousel.css';
+
+const terrains = ref([]);
+const locations = ref([]);
+const loading = ref(true);
+const showForm = ref(false);
+const editingTerrain = ref(null);
+const form = reactive({
+  name: '',
+  description: '',
+  location_id: '',
+  day_price: 0,
+  night_price: 0,
+  photos: [],
+  photosPreview: [],
+});
+
+const showDeleteModal = ref(false);
+const deleteTerrainId = ref(null);
+
+const showImageModal = ref(false);
+const imageModalList = ref([]);
+const imageModalIndex = ref(0);
+
+function openImageModal(photo, allPhotos) {
+  imageModalList.value = allPhotos;
+  imageModalIndex.value = allPhotos.indexOf(photo);
+  showImageModal.value = true;
+}
+function closeImageModal() {
+  showImageModal.value = false;
+}
+function prevImage() {
+  if (imageModalIndex.value > 0) imageModalIndex.value--;
+  else imageModalIndex.value = imageModalList.value.length - 1;
+}
+function nextImage() {
+  if (imageModalIndex.value < imageModalList.value.length - 1) imageModalIndex.value++;
+  else imageModalIndex.value = 0;
+}
+
+function resetForm() {
+  form.name = '';
+  form.description = '';
+  form.location_id = '';
+  form.day_price = 0;
+  form.night_price = 0;
+  form.photos = [];
+  form.photosPreview = [];
+  editingTerrain.value = null;
+}
+
+function openForm(terrain = null) {
+  showForm.value = true;
+  fetchLocations();
+  if (terrain) {
+    editingTerrain.value = terrain;
+    form.name = terrain.name;
+    form.description = terrain.description;
+    form.location_id = terrain.location_id;
+    form.day_price = terrain.day_price;
+    form.night_price = terrain.night_price;
+    form.photos = [];
+    form.photosPreview = terrain.photos || [];
+  } else {
+    resetForm();
+  }
+}
+function closeForm() {
+  showForm.value = false;
+  resetForm();
+}
+
+function handlePhotoUpload(e) {
+  const files = Array.from(e.target.files);
+  form.photos = files;
+  form.photosPreview = files.map(f => URL.createObjectURL(f));
+}
+
+async function fetchTerrains() {
+  loading.value = true;
+  try {
+    const res = await api.get('/terrains');
+    terrains.value = res.data;
+  } finally {
+    loading.value = false;
+  }
+}
+async function fetchLocations() {
+  const res = await api.get('/locations');
+  locations.value = res.data;
+}
+
+async function submitForm() {
+  const data = new FormData();
+  data.append('name', form.name);
+  data.append('description', form.description);
+  data.append('location_id', form.location_id);
+  data.append('day_price', form.day_price);
+  data.append('night_price', form.night_price);
+  form.photos.forEach((file, idx) => data.append('photos[]', file));
+  try {
+    if (editingTerrain.value) {
+      data.append('_method', 'PUT');
+      await api.post(`/terrains/${editingTerrain.value.id}`, data);
+    } else {
+      await api.post('/terrains', data);
+    }
+    closeForm();
+    fetchTerrains();
+  } catch (e) {
+    // Optionnel : gestion d'erreur
+  }
+}
+
+function confirmDeleteTerrain(id) {
+  deleteTerrainId.value = id;
+  showDeleteModal.value = true;
+}
+async function deleteTerrain(id) {
+  try {
+    await api.delete(`/terrains/${id}`);
+    fetchTerrains();
+  } finally {
+    showDeleteModal.value = false;
+    deleteTerrainId.value = null;
+  }
+}
+async function deleteImage(terrainId, photoUrl) {
+  try {
+    await api.delete(`/terrains/${terrainId}/photos`, { data: { url: photoUrl } });
+    fetchTerrains();
+  } catch (e) {}
+}
+
+onMounted(() => {
+  fetchTerrains();
+  fetchLocations();
+});
+</script> 

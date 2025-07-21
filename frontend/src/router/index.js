@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { useUserStore } from '@/store/user';
 import { storeToRefs } from 'pinia';
+import AdminLayout from '@/layouts/AdminLayout.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -49,16 +50,36 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['client'] }
     },
     {
-      path: '/admin/dashboard',
-      name: 'admin-dashboard',
-      component: () => import('../views/admin/AdminDashboard.vue'),
+      path: '/admin',
+      component: AdminLayout,
       meta: { requiresAuth: true, roles: ['admin'] },
-    },
-    {
-      path: '/admin/profile',
-      name: 'admin-profile',
-      component: () => import('../views/admin/AdminProfile.vue'),
-      meta: { requiresAuth: true, roles: ['admin'] },
+      children: [
+        {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: () => import('../views/admin/AdminDashboard.vue'),
+        },
+        {
+          path: 'statistics',
+          name: 'admin-statistics',
+          component: () => import('../views/admin/AdminDashboard.vue'), // ou une vue dédiée si tu veux
+        },
+        {
+          path: 'terrains',
+          name: 'admin-terrains',
+          component: () => import('../views/admin/AdminTerrains.vue'),
+        },
+        {
+          path: 'reservations',
+          name: 'admin-reservations',
+          component: () => import('../views/admin/AdminReservations.vue'),
+        },
+        {
+          path: 'profile',
+          name: 'admin-profile',
+          component: () => import('../views/admin/AdminProfile.vue'),
+        },
+      ]
     },
     {
       path: '/superadmin/dashboard',
@@ -71,6 +92,12 @@ const router = createRouter({
       name: 'superadmin-profile',
       component: () => import('../views/superadmin/SuperadminProfile.vue'),
       meta: { requiresAuth: true, roles: ['superadmin'] },
+    },
+    {
+      path: '/superadmin/calendar',
+      name: 'superadmin-calendar',
+      component: () => import('@/views/superadmin/SuperadminCalendar.vue'),
+      meta: { requiresAuth: true, roles: ['superadmin'] }
     },
     {
       path: '/profile',

@@ -16,7 +16,7 @@ class Terrain extends Model
 
     public function images()
     {
-        return $this->hasMany(Image::class);
+        return $this->hasMany(\App\Models\Image::class);
     }
 
     public function location()
@@ -27,5 +27,15 @@ class Terrain extends Model
     public function reservations()
     {
         return $this->hasMany(\App\Models\Reservation::class);
+    }
+
+    public function getPhotosAttribute($value)
+    {
+        if (!$value) return [];
+        $photos = json_decode($value, true);
+        return array_map(function($photo) {
+            if (str_starts_with($photo, 'http')) return $photo;
+            return url('storage/' . ltrim($photo, '/'));
+        }, $photos);
     }
 }
