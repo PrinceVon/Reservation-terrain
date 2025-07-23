@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Location extends Model
 {
+    protected $fillable = ['name'];
+
     public function terrains()
     {
         return $this->hasMany(Terrain::class);

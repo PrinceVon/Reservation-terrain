@@ -117,6 +117,11 @@ const router = createRouter({
           name: 'superadmin-admins',
           component: () => import('@/views/superadmin/SuperadminAdmins.vue'),
         },
+        {
+          path: 'rapports',
+          name: 'superadmin-rapports',
+          component: () => import('@/views/superadmin/SuperadminRapports.vue'),
+        },
       ]
     },
     {

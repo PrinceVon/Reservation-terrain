@@ -23,6 +23,11 @@
           </router-link>
         </li>
         <li>
+          <router-link to="/superadmin/rapports" class="sidebar-link" active-class="sidebar-link-active">
+            <span class="mr-3">📑</span> Rapports
+          </router-link>
+        </li>
+        <li>
           <router-link to="/superadmin/calendar" class="sidebar-link" active-class="sidebar-link-active">
             <span class="mr-3">📅</span> Calendrier
           </router-link>

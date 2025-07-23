@@ -44,7 +44,7 @@ Route::get('/locations', [\App\Http\Controllers\AdminManagementController::class
 Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('superadmin')->group(function () {
         Route::apiResource('admins', \App\Http\Controllers\AdminManagementController::class)->except(['show']);
-        Route::apiResource('locations', \App\Http\Controllers\AdminManagementController::class)->only(['store', 'update', 'destroy']);
+        Route::apiResource('locations', \App\Http\Controllers\LocationController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/rapports', [\App\Http\Controllers\ReportController::class, 'index']);
     });
     Route::get('/notifications', [NotificationController::class, 'index']);
