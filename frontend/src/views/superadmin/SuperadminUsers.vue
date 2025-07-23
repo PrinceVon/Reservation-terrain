@@ -37,8 +37,8 @@
               <span v-else class="text-green-700 font-semibold">Actif</span>
             </td>
             <td class="p-3 flex gap-2">
-              <button v-if="!user.deleted_at && user.is_active" @click="deactivateUser(user.id)" class="px-3 py-1 rounded bg-yellow-100 text-yellow-800 font-medium hover:bg-yellow-200 border border-yellow-200 transition">Désactiver</button>
-              <button v-if="!user.deleted_at && !user.is_active" @click="activateUser(user.id)" class="px-3 py-1 rounded bg-green-100 text-green-800 font-medium hover:bg-green-200 border border-green-200 transition">Réactiver</button>
+              <button v-if="!user.deleted_at && user.is_active" @click="openConfirm('deactivate', user)" class="px-3 py-1 rounded bg-yellow-100 text-yellow-800 font-medium hover:bg-yellow-200 border border-yellow-200 transition">Désactiver</button>
+              <button v-if="!user.deleted_at && !user.is_active" @click="openConfirm('activate', user)" class="px-3 py-1 rounded bg-green-100 text-green-800 font-medium hover:bg-green-200 border border-green-200 transition">Réactiver</button>
               <button v-if="!user.deleted_at" @click="deleteUser(user.id)" class="px-3 py-1 rounded bg-red-100 text-red-800 font-medium hover:bg-red-200 border border-red-200 transition">Supprimer</button>
               <button v-if="user.deleted_at" @click="restoreUser(user.id)" class="px-3 py-1 rounded bg-blue-100 text-blue-800 font-medium hover:bg-blue-200 border border-blue-200 transition">Restaurer</button>
             </td>
@@ -50,17 +50,68 @@
       </table>
     </div>
     <div v-if="error" class="text-red-600 mt-4">{{ error }}</div>
+
+    <!-- Modale de confirmation -->
+    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+      <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
+        <h2 class="text-lg font-bold mb-4 text-purple-700">Confirmation</h2>
+        <p class="mb-6">
+          {{ modalAction === 'activate' ? 'Voulez-vous vraiment réactiver ce compte ?' : 'Voulez-vous vraiment désactiver ce compte ?' }}<br>
+          <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span>
+        </p>
+        <div class="flex justify-end gap-3">
+          <button @click="closeModal" class="px-4 py-2 rounded bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 border border-gray-200 transition">Annuler</button>
+          <button @click="confirmAction" :class="modalAction === 'activate' ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-white'" class="px-4 py-2 rounded font-medium border transition">
+            {{ modalAction === 'activate' ? 'Réactiver' : 'Désactiver' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '@/plugins/axios';
+import { useToast } from 'vue-toastification';
 
 const users = ref([]);
 const role = ref('');
 const search = ref('');
 const error = ref('');
+
+const showModal = ref(false);
+const modalAction = ref('');
+const modalUser = ref(null);
+const toast = useToast();
+
+const openConfirm = (action, user) => {
+  modalAction.value = action;
+  modalUser.value = user;
+  showModal.value = true;
+};
+const closeModal = () => {
+  showModal.value = false;
+  modalAction.value = '';
+  modalUser.value = null;
+};
+const confirmAction = async () => {
+  if (!modalUser.value) return;
+  try {
+    if (modalAction.value === 'activate') {
+      await api.patch(`/users/${modalUser.value.id}/activate`);
+      toast.success('Compte réactivé avec succès !');
+    } else if (modalAction.value === 'deactivate') {
+      await api.patch(`/users/${modalUser.value.id}/deactivate`);
+      toast.success('Compte désactivé avec succès !');
+    }
+    fetchUsers();
+    closeModal();
+  } catch (e) {
+    error.value = e.response?.data?.message || 'Erreur lors de l’action.';
+    closeModal();
+  }
+};
 
 const fetchUsers = async () => {
   try {
@@ -70,26 +121,6 @@ const fetchUsers = async () => {
     users.value = res.data;
   } catch (e) {
     error.value = e.response?.data?.message || "Erreur lors du chargement des utilisateurs.";
-  }
-};
-
-const deactivateUser = async (id) => {
-  if (!confirm('Désactiver ce compte ?')) return;
-  try {
-    await api.patch(`/users/${id}/deactivate`);
-    fetchUsers();
-  } catch (e) {
-    error.value = e.response?.data?.message || "Erreur lors de la désactivation.";
-  }
-};
-
-const activateUser = async (id) => {
-  if (!confirm('Réactiver ce compte ?')) return;
-  try {
-    await api.patch(`/users/${id}/activate`);
-    fetchUsers();
-  } catch (e) {
-    error.value = e.response?.data?.message || "Erreur lors de la réactivation.";
   }
 };
 
@@ -123,4 +154,14 @@ const filteredUsers = computed(() => {
 });
 
 onMounted(fetchUsers);
-</script> 
+</script>
+
+<style scoped>
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease;
+}
+</style> 
