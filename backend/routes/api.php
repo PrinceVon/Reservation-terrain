@@ -18,34 +18,40 @@ use Illuminate\Support\Facades\Hash;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+Route::middleware(['auth:sanctum', 'active'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
 Route::get('/terrains', [TerrainController::class, 'index']);
 Route::get('/terrains/{id}', [TerrainController::class, 'show']);
-Route::middleware('auth:sanctum')->apiResource('terrains', TerrainController::class)->except(['index', 'show']);
-Route::middleware('auth:sanctum')->apiResource('reservations', ReservationController::class);
-Route::middleware('auth:sanctum')->apiResource('messages', MessageController::class)->only(['index', 'store']);
-Route::middleware('auth:sanctum')->post('/paiements/{reservation}', [PaymentController::class, 'simulate']);
+Route::middleware(['auth:sanctum', 'active'])->apiResource('terrains', TerrainController::class)->except(['index', 'show']);
+Route::middleware(['auth:sanctum', 'active'])->apiResource('reservations', ReservationController::class);
+Route::middleware(['auth:sanctum', 'active'])->apiResource('messages', MessageController::class)->only(['index', 'store']);
+Route::middleware(['auth:sanctum', 'active'])->post('/paiements/{reservation}', [PaymentController::class, 'simulate']);
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::get('/reviews/{id}', [ReviewController::class, 'show']);
-Route::middleware('auth:sanctum')->apiResource('reviews', ReviewController::class)->only(['store', 'update', 'destroy']);
-Route::middleware('auth:sanctum')->get('/dashboard/client', [DashboardController::class, 'client']);
-Route::middleware('auth:sanctum')->get('/dashboard/admin', [DashboardController::class, 'admin']);
-Route::middleware('auth:sanctum')->get('/dashboard/superadmin', [DashboardController::class, 'superadmin']);
-Route::middleware('auth:sanctum')->get('/dashboard/admin/stats', [DashboardController::class, 'adminStats']);
-Route::middleware('auth:sanctum')->get('/dashboard/superadmin/stats', [\App\Http\Controllers\DashboardController::class, 'superadminStats']);
-Route::middleware('auth:sanctum')->get('/dashboard/superadmin/calendar', [\App\Http\Controllers\DashboardController::class, 'superadminCalendar']);
-Route::middleware('auth:sanctum')->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
+Route::middleware(['auth:sanctum', 'active'])->apiResource('reviews', ReviewController::class)->only(['store', 'update', 'destroy']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/client', [DashboardController::class, 'client']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin', [DashboardController::class, 'admin']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin', [DashboardController::class, 'superadmin']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin/stats', [DashboardController::class, 'adminStats']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/stats', [\App\Http\Controllers\DashboardController::class, 'superadminStats']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/calendar', [\App\Http\Controllers\DashboardController::class, 'superadminCalendar']);
+Route::middleware(['auth:sanctum', 'active'])->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
 Route::get('/locations', [\App\Http\Controllers\AdminManagementController::class, 'index'])->name('locations.index');
 
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::middleware('superadmin')->group(function () {
         Route::apiResource('admins', \App\Http\Controllers\AdminManagementController::class)->except(['show']);
         Route::apiResource('locations', \App\Http\Controllers\LocationController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('/rapports', [\App\Http\Controllers\ReportController::class, 'index']);
+        // Gestion globale des utilisateurs
+        Route::get('/users', [\App\Http\Controllers\SuperadminUserController::class, 'index']);
+        Route::patch('/users/{id}/deactivate', [\App\Http\Controllers\SuperadminUserController::class, 'deactivate']);
+        Route::patch('/users/{id}/activate', [\App\Http\Controllers\SuperadminUserController::class, 'activate']);
+        Route::delete('/users/{id}', [\App\Http\Controllers\SuperadminUserController::class, 'destroy']);
+        Route::patch('/users/{id}/restore', [\App\Http\Controllers\SuperadminUserController::class, 'restore']);
     });
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
@@ -56,13 +62,13 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // Route pour l'approbation d'une réservation par un admin
-Route::middleware('auth:sanctum')->post('/reservations/{id}/approve', [App\Http\Controllers\ReservationController::class, 'approve']);
-Route::middleware('auth:sanctum')->post('/reservations/{id}/reject', [App\Http\Controllers\ReservationController::class, 'reject']);
-Route::middleware('auth:sanctum')->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
-Route::middleware('auth:sanctum')->post('/reservations/negociate', [App\Http\Controllers\ReservationController::class, 'startNegotiation']);
-Route::middleware('auth:sanctum')->post('/negotiations/message', [App\Http\Controllers\MessageController::class, 'negotiate']);
-Route::middleware('auth:sanctum')->patch('/reservations/{id}/accept-negotiation', [App\Http\Controllers\ReservationController::class, 'acceptNegotiation']);
-Route::middleware('auth:sanctum')->patch('/reservations/{id}/refuse-negotiation', [App\Http\Controllers\ReservationController::class, 'refuseNegotiation']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/approve', [App\Http\Controllers\ReservationController::class, 'approve']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/reject', [App\Http\Controllers\ReservationController::class, 'reject']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/negociate', [App\Http\Controllers\ReservationController::class, 'startNegotiation']);
+Route::middleware(['auth:sanctum', 'active'])->post('/negotiations/message', [App\Http\Controllers\MessageController::class, 'negotiate']);
+Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/accept-negotiation', [App\Http\Controllers\ReservationController::class, 'acceptNegotiation']);
+Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/refuse-negotiation', [App\Http\Controllers\ReservationController::class, 'refuseNegotiation']);
 
 // Vérification d'email (API)
 FacadesRoute::middleware(['auth:sanctum'])->get('/email/verify', function (Request $request) {

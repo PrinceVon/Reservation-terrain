@@ -24,6 +24,11 @@ api.interceptors.response.use(
         window.location.href = '/login';
       }
     }
+    if (error.response?.status === 403 && error.response?.data?.message?.includes('désactivé')) {
+      localStorage.removeItem('access_token');
+      localStorage.setItem('account_deactivated', '1');
+      window.location.href = '/login';
+    }
     return Promise.reject(error);
   }
 );

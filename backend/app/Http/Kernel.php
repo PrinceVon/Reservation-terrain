@@ -16,6 +16,7 @@ class Kernel extends HttpKernel
     protected $routeMiddleware = [
         // ... existing middleware ...
         'superadmin' => \App\Http\Middleware\SuperadminMiddleware::class,
+        'active' => \App\Http\Middleware\CheckActiveUser::class,
         // ... existing middleware ...
     ];
 } 

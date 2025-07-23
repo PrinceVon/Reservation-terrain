@@ -47,6 +47,11 @@
             <span class="mr-3">👤</span> Admins
           </router-link>
         </li>
+        <li>
+          <router-link to="/superadmin/users" class="sidebar-link" active-class="sidebar-link-active">
+            <span class="mr-3">👥</span> Utilisateurs
+          </router-link>
+        </li>
       </ul>
       <div class="px-6 py-4 border-t flex items-center gap-2">
         <button @click="$emit('logout')" class="ml-auto text-red-600 hover:underline">Déconnexion</button>

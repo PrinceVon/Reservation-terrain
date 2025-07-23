@@ -72,6 +72,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'Identifiants invalides.'], 401);
         }
 
+        if (!$user->is_active) {
+            return response()->json(['message' => 'Votre compte est désactivé.'], 403);
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
