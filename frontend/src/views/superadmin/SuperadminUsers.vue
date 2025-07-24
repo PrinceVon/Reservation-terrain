@@ -39,8 +39,8 @@
             <td class="p-3 flex gap-2">
               <button v-if="!user.deleted_at && user.is_active" @click="openConfirm('deactivate', user)" class="px-3 py-1 rounded bg-yellow-100 text-yellow-800 font-medium hover:bg-yellow-200 border border-yellow-200 transition">Désactiver</button>
               <button v-if="!user.deleted_at && !user.is_active" @click="openConfirm('activate', user)" class="px-3 py-1 rounded bg-green-100 text-green-800 font-medium hover:bg-green-200 border border-green-200 transition">Réactiver</button>
-              <button v-if="!user.deleted_at" @click="deleteUser(user.id)" class="px-3 py-1 rounded bg-red-100 text-red-800 font-medium hover:bg-red-200 border border-red-200 transition">Supprimer</button>
-              <button v-if="user.deleted_at" @click="restoreUser(user.id)" class="px-3 py-1 rounded bg-blue-100 text-blue-800 font-medium hover:bg-blue-200 border border-blue-200 transition">Restaurer</button>
+              <button v-if="!user.deleted_at" @click="openConfirm('delete', user)" class="px-3 py-1 rounded bg-red-100 text-red-800 font-medium hover:bg-red-200 border border-red-200 transition">Supprimer</button>
+              <button v-if="user.deleted_at" @click="openConfirm('restore', user)" class="px-3 py-1 rounded bg-blue-100 text-blue-800 font-medium hover:bg-blue-200 border border-blue-200 transition">Restaurer</button>
             </td>
           </tr>
           <tr v-if="filteredUsers.length === 0">
@@ -56,13 +56,23 @@
       <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
         <h2 class="text-lg font-bold mb-4 text-purple-700">Confirmation</h2>
         <p class="mb-6">
-          {{ modalAction === 'activate' ? 'Voulez-vous vraiment réactiver ce compte ?' : 'Voulez-vous vraiment désactiver ce compte ?' }}<br>
-          <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span>
+          <template v-if="modalAction === 'activate'">
+            Voulez-vous vraiment réactiver le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ?
+          </template>
+          <template v-else-if="modalAction === 'deactivate'">
+            Voulez-vous vraiment désactiver le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ?
+          </template>
+          <template v-else-if="modalAction === 'delete'">
+            Voulez-vous vraiment supprimer le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ? Cette action est irréversible.
+          </template>
+          <template v-else-if="modalAction === 'restore'">
+            Voulez-vous vraiment restaurer le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ?
+          </template>
         </p>
         <div class="flex justify-end gap-3">
           <button @click="closeModal" class="px-4 py-2 rounded bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 border border-gray-200 transition">Annuler</button>
-          <button @click="confirmAction" :class="modalAction === 'activate' ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-white'" class="px-4 py-2 rounded font-medium border transition">
-            {{ modalAction === 'activate' ? 'Réactiver' : 'Désactiver' }}
+          <button @click="confirmAction" :class="confirmBtnClass" class="px-4 py-2 rounded font-medium border transition">
+            {{ confirmBtnText }}
           </button>
         </div>
       </div>
@@ -95,6 +105,24 @@ const closeModal = () => {
   modalAction.value = '';
   modalUser.value = null;
 };
+const confirmBtnText = computed(() => {
+  switch (modalAction.value) {
+    case 'activate': return 'Réactiver';
+    case 'deactivate': return 'Désactiver';
+    case 'delete': return 'Supprimer';
+    case 'restore': return 'Restaurer';
+    default: return '';
+  }
+});
+const confirmBtnClass = computed(() => {
+  switch (modalAction.value) {
+    case 'activate': return 'bg-green-600 hover:bg-green-700 text-white';
+    case 'deactivate': return 'bg-yellow-500 hover:bg-yellow-600 text-white';
+    case 'delete': return 'bg-red-600 hover:bg-red-700 text-white';
+    case 'restore': return 'bg-blue-600 hover:bg-blue-700 text-white';
+    default: return '';
+  }
+});
 const confirmAction = async () => {
   if (!modalUser.value) return;
   try {
@@ -104,11 +132,18 @@ const confirmAction = async () => {
     } else if (modalAction.value === 'deactivate') {
       await api.patch(`/users/${modalUser.value.id}/deactivate`);
       toast.success('Compte désactivé avec succès !');
+    } else if (modalAction.value === 'delete') {
+      await api.delete(`/users/${modalUser.value.id}`);
+      toast.success('Compte supprimé avec succès !');
+    } else if (modalAction.value === 'restore') {
+      await api.patch(`/users/${modalUser.value.id}/restore`);
+      toast.success('Compte restauré avec succès !');
     }
     fetchUsers();
     closeModal();
   } catch (e) {
     error.value = e.response?.data?.message || 'Erreur lors de l’action.';
+    toast.error(error.value);
     closeModal();
   }
 };
@@ -121,26 +156,6 @@ const fetchUsers = async () => {
     users.value = res.data;
   } catch (e) {
     error.value = e.response?.data?.message || "Erreur lors du chargement des utilisateurs.";
-  }
-};
-
-const deleteUser = async (id) => {
-  if (!confirm('Supprimer ce compte ?')) return;
-  try {
-    await api.delete(`/users/${id}`);
-    fetchUsers();
-  } catch (e) {
-    error.value = e.response?.data?.message || "Erreur lors de la suppression.";
-  }
-};
-
-const restoreUser = async (id) => {
-  if (!confirm('Restaurer ce compte ?')) return;
-  try {
-    await api.patch(`/users/${id}/restore`);
-    fetchUsers();
-  } catch (e) {
-    error.value = e.response?.data?.message || "Erreur lors de la restauration.";
   }
 };
 

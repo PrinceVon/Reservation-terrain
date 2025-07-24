@@ -62,7 +62,7 @@ const userStore = useUserStore();
 const router = useRouter();
 
 if (typeof window !== 'undefined' && localStorage.getItem('account_deactivated')) {
-  error.value = 'Votre compte est désactivé. Veuillez contacter l’administrateur.';
+  error.value = 'Votre compte est désactivé. Veuillez contacter l\'administrateur.';
   localStorage.removeItem('account_deactivated');
 }
 

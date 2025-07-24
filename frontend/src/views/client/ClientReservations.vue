@@ -36,6 +36,9 @@
             </template>
             <template v-else-if="r.status === 'payée'">
               <span class="text-blue-700 font-bold">Payée</span>
+              <v-btn color="info" class="ml-2 text-white font-bold" @click="openReceipt(r)">
+                Voir le reçu
+              </v-btn>
             </template>
             <template v-else-if="r.status === 'en négociation'">
               <v-btn color="yellow darken-2" class="text-white font-bold" @click="openNegotiationChat(r)">
@@ -80,6 +83,29 @@
         <div style="height: 24px;"></div>
       </v-card>
     </v-dialog>
+
+    <v-dialog v-model="showReceiptModal" max-width="500">
+      <v-card>
+        <v-card-title class="text-lg font-bold text-green-700">Reçu de paiement</v-card-title>
+        <v-card-text v-if="receiptReservation">
+          <div class="mb-2"><span class="font-semibold">Réservation n° :</span> {{ receiptReservation.id }}</div>
+          <div class="mb-2"><span class="font-semibold">Terrain :</span> {{ receiptReservation.terrain?.name }}</div>
+          <div class="mb-2"><span class="font-semibold">Localité :</span> {{ receiptReservation.terrain?.location?.name }}</div>
+          <div class="mb-2"><span class="font-semibold">Date :</span> {{ formatDate(receiptReservation.date) }}</div>
+          <div class="mb-2"><span class="font-semibold">Heure :</span> {{ formatTime(receiptReservation.start_time) }} - {{ formatTime(receiptReservation.end_time) }}</div>
+          <div class="mb-2"><span class="font-semibold">Montant payé :</span> {{ receiptReservation.price }} FCFA</div>
+          <div class="mb-2"><span class="font-semibold">Numéro TMoney :</span> {{ receiptReservation.tmoney_number || '-' }}</div>
+          <div class="mb-2"><span class="font-semibold">Statut :</span> <span :class="statusClass(receiptReservation.status)">{{ receiptReservation.status }}</span></div>
+          <div class="mb-2"><span class="font-semibold">Client :</span> {{ userStore.user?.name }}</div>
+          <div class="mb-2"><span class="font-semibold">Date du paiement :</span> {{ new Date().toLocaleString('fr-FR') }}</div>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn color="primary" class="text-white font-bold" @click="downloadReceiptPDF">Télécharger PDF</v-btn>
+          <v-spacer />
+          <v-btn color="grey" text @click="closeReceiptModal">Fermer</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -89,6 +115,7 @@ import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
 import Echo from '@/plugins/echo.js';
+import jsPDF from 'jspdf';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -102,6 +129,8 @@ const selectedReservation = ref(null);
 const tmoneyNumber = ref('');
 const showNegotiationChat = ref(false);
 const selectedNegotiation = ref(null);
+const showReceiptModal = ref(false);
+const receiptReservation = ref(null);
 
 onMounted(async () => {
   await fetchReservations();
@@ -169,13 +198,50 @@ function closePaymentModal() {
 async function payTmoney() {
   if (!tmoneyNumber.value || !selectedReservation.value) return;
   await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
-  closePaymentModal();
+  // Récupère la réservation complète avant de réinitialiser selectedReservation
+  const res = await api.get(`/reservations/${selectedReservation.value.id}`);
+  receiptReservation.value = res.data;
+  showReceiptModal.value = true;
+  closePaymentModal(); // selectedReservation.value = null ici, après
   await fetchReservations();
 }
 
 function openNegotiationChat(reservation) {
   selectedNegotiation.value = reservation;
   showNegotiationChat.value = true;
+}
+
+function openReceipt(reservation) {
+  // Récupère la réservation complète pour avoir terrain/localité à jour
+  api.get(`/reservations/${reservation.id}`).then(res => {
+    receiptReservation.value = res.data;
+    showReceiptModal.value = true;
+  });
+}
+function closeReceiptModal() {
+  showReceiptModal.value = false;
+  receiptReservation.value = null;
+}
+
+function downloadReceiptPDF() {
+  if (!receiptReservation.value) return;
+  const r = receiptReservation.value;
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text('Reçu de paiement - FIVE CITY SPORTS', 14, 18);
+  doc.setFontSize(12);
+  let y = 32;
+  doc.text(`Réservation n° : ${r.id}`, 14, y); y += 8;
+  doc.text(`Terrain : ${r.terrain?.name || '-'}`, 14, y); y += 8;
+  doc.text(`Localité : ${r.terrain?.location?.name || '-'}`, 14, y); y += 8;
+  doc.text(`Date : ${formatDate(r.date)}`, 14, y); y += 8;
+  doc.text(`Heure : ${formatTime(r.start_time)} - ${formatTime(r.end_time)}`, 14, y); y += 8;
+  doc.text(`Montant payé : ${r.price} FCFA`, 14, y); y += 8;
+  doc.text(`Numéro TMoney : ${r.tmoney_number || '-'}`, 14, y); y += 8;
+  doc.text(`Statut : ${r.status}`, 14, y); y += 8;
+  doc.text(`Client : ${userStore.user?.name || '-'}`, 14, y); y += 8;
+  doc.text(`Date du paiement : ${new Date().toLocaleString('fr-FR')}`, 14, y);
+  doc.save(`recu_reservation_${r.id}.pdf`);
 }
 
 function formatDate(dateStr) {

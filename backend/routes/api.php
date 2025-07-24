@@ -115,4 +115,6 @@ FacadesRoute::post('/password/reset', function (Request $request) {
     return $status === Password::PASSWORD_RESET
                 ? response()->json(['message' => __($status)])
                 : response()->json(['message' => __($status)], 400);
-}); 
+});
+
+Route::middleware(['auth:sanctum', 'active'])->delete('/terrains/images/{id}', [App\Http\Controllers\TerrainController::class, 'destroyImage']); 

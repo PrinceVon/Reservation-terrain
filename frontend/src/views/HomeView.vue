@@ -1,18 +1,39 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '@/plugins/axios';
+import { Carousel, Slide, Pagination, Navigation } from 'vue3-carousel';
+import 'vue3-carousel/dist/carousel.css';
 
 const terrains = ref([]);
 const loading = ref(true);
 const defaultImage = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80';
 
+// Lightbox state
+const showLightbox = ref(false);
+const lightboxImages = ref([]);
+const lightboxIndex = ref(0);
+
+function openLightbox(images, idx) {
+  lightboxImages.value = images;
+  lightboxIndex.value = idx;
+  showLightbox.value = true;
+}
+function closeLightbox() {
+  showLightbox.value = false;
+}
+function prevImage() {
+  if (lightboxIndex.value > 0) lightboxIndex.value--;
+  else lightboxIndex.value = lightboxImages.value.length - 1;
+}
+function nextImage() {
+  if (lightboxIndex.value < lightboxImages.value.length - 1) lightboxIndex.value++;
+  else lightboxIndex.value = 0;
+}
+
 onMounted(async () => {
   try {
     const res = await api.get('/terrains');
     terrains.value = res.data.data || res.data;
-    terrains.value.forEach(t => {
-      t.image = t.images?.[0]?.path || defaultImage;
-    });
   } catch (e) {
     terrains.value = [];
   } finally {
@@ -41,7 +62,17 @@ onMounted(async () => {
         <div v-else-if="terrains.length === 0" class="text-center py-10 text-gray-500 text-lg">Aucun terrain trouvé.</div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div v-for="terrain in terrains" :key="terrain.id" class="bg-gray-50 rounded shadow p-6 flex flex-col">
-            <img :src="terrain.image || defaultImage" alt="Photo du terrain" class="rounded-lg mb-4 h-40 object-cover w-full" />
+            <Carousel v-if="terrain.images_urls && terrain.images_urls.length" :items-to-show="1" :wrap-around="true" :mouse-drag="true" class="mb-2" :pagination-enabled="true" :navigation-enabled="true">
+              <Slide v-for="(photo, idx) in terrain.images_urls" :key="idx">
+                <img :src="photo" :alt="'Photo du terrain ' + terrain.name" class="w-full h-48 object-cover rounded mb-2 cursor-pointer" loading="lazy" @click="openLightbox(terrain.images_urls, idx)" />
+              </Slide>
+              <template #addons>
+                <Navigation />
+                <Pagination />
+              </template>
+            </Carousel>
+            <img v-else :src="defaultImage" alt="Aucune image" class="w-full h-48 object-cover rounded mb-2 opacity-70" loading="lazy" />
+            <div v-if="terrain.images_urls && terrain.images_urls.length > 1" class="text-xs text-gray-500 mb-1">{{ terrain.images_urls.length }} photos</div>
             <h3 class="text-xl font-bold mb-2 text-gray-900">{{ terrain.name }}</h3>
             <div class="text-gray-700 mb-1 font-semibold">{{ terrain.location?.name }}</div>
             <div class="text-gray-800 mb-2">{{ terrain.description }}</div>
@@ -54,6 +85,14 @@ onMounted(async () => {
         </div>
       </div>
     </section>
+
+    <!-- Lightbox -->
+    <div v-if="showLightbox" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80">
+      <button @click="closeLightbox" class="absolute top-4 right-4 text-white text-3xl font-bold">&times;</button>
+      <button @click="prevImage" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold bg-black bg-opacity-30 rounded-full w-12 h-12 flex items-center justify-center hover:bg-opacity-60">&#8592;</button>
+      <img :src="lightboxImages[lightboxIndex]" class="max-h-[80vh] max-w-[90vw] rounded shadow-lg border-4 border-white" />
+      <button @click="nextImage" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold bg-black bg-opacity-30 rounded-full w-12 h-12 flex items-center justify-center hover:bg-opacity-60">&#8594;</button>
+    </div>
 
     <!-- Comment ça marche -->
     <section class="bg-white py-12 w-full px-0">
@@ -83,31 +122,6 @@ onMounted(async () => {
       </div>
     </section>
 
-    <!-- Sports populaires -->
-     <!--
-    <section class="py-12 bg-gradient-to-r from-green-100 to-blue-50 w-full px-0">
-      <h2 class="text-2xl font-bold text-center mb-10 text-gray-800">Nos sports populaires</h2>
-      <div class="flex flex-wrap justify-center gap-8 w-full px-4 md:px-12">
-        <div class="flex flex-col items-center">
-          <img src="https://cdn-icons-png.flaticon.com/512/861/861512.png" alt="Football" class="w-16 h-16 mb-2" />
-          <span class="font-semibold">Football</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <img src="https://cdn-icons-png.flaticon.com/512/861/861511.png" alt="Basket" class="w-16 h-16 mb-2" />
-          <span class="font-semibold">Basket</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <img src="https://cdn-icons-png.flaticon.com/512/861/861510.png" alt="Tennis" class="w-16 h-16 mb-2" />
-          <span class="font-semibold">Tennis</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <img src="https://cdn-icons-png.flaticon.com/512/861/861513.png" alt="Volley" class="w-16 h-16 mb-2" />
-          <span class="font-semibold">Volley</span>
-        </div>
-      </div>
-    </section>
-    -->
-
     <!-- Témoignages -->
     <section class="bg-white py-12 w-full px-0">
       <h2 class="text-2xl font-bold text-center mb-10 text-gray-800">Ils nous font confiance</h2>
@@ -129,3 +143,9 @@ onMounted(async () => {
     </footer>
   </div>
 </template>
+
+<style scoped>
+.fixed {
+  z-index: 1000;
+}
+</style>

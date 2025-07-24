@@ -4,7 +4,7 @@
     <div v-if="showDrawer" class="fixed inset-0 bg-black bg-opacity-40 z-40 md:hidden" @click="closeDrawer"></div>
     <!-- Sidebar -->
     <nav :class="[
-      'fixed top-0 left-0 h-full w-64 bg-white shadow-lg z-50 flex flex-col transition-transform duration-300',
+      'fixed top-0 left-0 h-full w-52 bg-white shadow-lg z-50 flex flex-col transition-transform duration-300',
       showDrawer ? 'translate-x-0' : '-translate-x-full',
       'md:translate-x-0 md:static md:shadow-none'
     ]">

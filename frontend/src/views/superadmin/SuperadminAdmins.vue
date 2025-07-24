@@ -24,7 +24,7 @@
               <td class="px-4 py-2">{{ admin.location?.name || '-' }}</td>
               <td class="px-4 py-2 flex gap-2">
                 <button @click="openForm(admin)" class="bg-yellow-500 text-white px-3 py-1 rounded font-bold hover:bg-yellow-600 transition">Éditer</button>
-                <button @click="confirmDeleteAdmin(admin.id)" class="bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700 transition">Supprimer</button>
+                <button @click="confirmDeleteAdmin(admin.id, admin)" class="bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700 transition">Supprimer</button>
               </td>
             </tr>
           </tbody>
@@ -70,7 +70,7 @@
     <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
-        <p class="mb-6">Voulez-vous vraiment supprimer cet admin ? Cette action est irréversible.</p>
+        <p class="mb-6">Voulez-vous vraiment supprimer l'admin <span class="font-semibold">{{ adminToDelete?.name }} ({{ adminToDelete?.email }})</span> ? Cette action est irréversible.</p>
         <div class="flex justify-end gap-2">
           <button @click="showDeleteModal = false" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
           <button @click="deleteAdmin(deleteAdminId)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
@@ -83,6 +83,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import api from '@/plugins/axios';
+import { useToast } from 'vue-toastification';
 
 const admins = ref([]);
 const locations = ref([]);
@@ -98,6 +99,8 @@ const form = reactive({
 
 const showDeleteModal = ref(false);
 const deleteAdminId = ref(null);
+const adminToDelete = ref(null);
+const toast = useToast();
 
 function resetForm() {
   form.name = '';
@@ -143,27 +146,32 @@ async function submitForm() {
   try {
     if (editingAdmin.value) {
       await api.put(`/admins/${editingAdmin.value.id}`, { ...form });
+      toast.success('Admin modifié avec succès !');
     } else {
       await api.post('/admins', { ...form, role: 'admin' });
+      toast.success('Admin ajouté avec succès !');
     }
     closeForm();
     fetchAdmins();
   } catch (e) {
-    // Optionnel : gestion d'erreur
+    toast.error(e.response?.data?.message || 'Erreur lors de la sauvegarde.');
   }
 }
 
-function confirmDeleteAdmin(id) {
+function confirmDeleteAdmin(id, admin) {
   deleteAdminId.value = id;
+  adminToDelete.value = admin;
   showDeleteModal.value = true;
 }
 async function deleteAdmin(id) {
   try {
     await api.delete(`/admins/${id}`);
+    toast.success('Admin supprimé avec succès !');
     fetchAdmins();
   } finally {
     showDeleteModal.value = false;
     deleteAdminId.value = null;
+    adminToDelete.value = null;
   }
 }
 

@@ -33,7 +33,7 @@
 
 ## Phase 5 : Espace Admin Local
 - [ ] Dashboard admin local (statistiques, alertes)
-- [ ] Gestion des terrains (CRUD, photos, tarifs)
+- [x] Gestion des terrains (CRUD, photos, tarifs)
 - [ ] Gestion des réservations (filtrage, modification statut)
 - [x] Gestion des messages (réponse, historique)
 - [ ] Gestion des avis (modération)

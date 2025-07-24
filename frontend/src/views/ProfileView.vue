@@ -2,9 +2,14 @@
   <div class="max-w-xl mx-auto mt-10 p-8 bg-white rounded shadow">
     <h1 class="text-2xl font-bold mb-6 text-green-700">Mon profil</h1>
     <div class="flex items-center mb-6">
-      <img :src="profilePictureUrl" alt="Photo de profil" class="w-20 h-20 rounded-full object-cover border mr-4 cursor-pointer" @click="goToProfile" />
+      <img :src="profilePictureUrl" alt="Photo de profil" class="w-20 h-20 rounded-full object-cover border mr-4 cursor-pointer" @click="showLightbox = true" />
       <input type="file" accept="image/*" @change="onFileChange" class="block" />
       <button v-if="user.profile_picture" @click="deletePhoto" class="ml-4 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600">Supprimer la photo</button>
+    </div>
+    <!-- Lightbox -->
+    <div v-if="showLightbox" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80">
+      <button @click="showLightbox = false" class="absolute top-4 right-4 text-white text-3xl font-bold">&times;</button>
+      <img :src="profilePictureUrl" class="max-h-[80vh] max-w-[90vw] rounded-full shadow-lg border-4 border-white" />
     </div>
     <form @submit.prevent="updateProfile">
       <div class="mb-4">
@@ -58,6 +63,7 @@ const error = ref('');
 const successPwd = ref(false);
 const errorPwd = ref('');
 const profilePicture = ref(null);
+const showLightbox = ref(false);
 
 const profilePictureUrl = computed(() => {
   if (profilePicture.value) {

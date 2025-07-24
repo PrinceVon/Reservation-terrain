@@ -124,7 +124,7 @@ class ReservationController extends Controller
      */
     public function show($id)
     {
-        $reservation = Reservation::with('terrain')->findOrFail($id);
+        $reservation = Reservation::with('terrain.location')->findOrFail($id);
         return response()->json($reservation);
     }
 

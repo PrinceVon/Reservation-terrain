@@ -81,4 +81,15 @@ class TerrainController extends Controller
         $terrain->delete();
         return response()->json(['message' => 'Terrain supprimé avec succès.']);
     }
+
+    /**
+     * Supprimer une image individuelle d'un terrain
+     */
+    public function destroyImage($id)
+    {
+        $image = \App\Models\Image::findOrFail($id);
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($image->path);
+        $image->delete();
+        return response()->json(['message' => 'Image supprimée avec succès.']);
+    }
 }

@@ -31,8 +31,8 @@ class PaymentController extends Controller
         }
         // Simuler le paiement (enregistrer le numéro fictif, marquer comme terminée)
         $reservation->status = 'terminée';
+        $reservation->tmoney_number = $request->tmoney_number;
         $reservation->save();
-        // (Optionnel) Enregistrer le numéro TMoney dans une table de transactions si besoin
         return response()->json(['message' => 'Paiement simulé avec succès.', 'reservation' => $reservation]);
     }
 
@@ -45,6 +45,7 @@ class PaymentController extends Controller
         }
         // Simuler le paiement : on passe le statut à 'payée'
         $reservation->status = 'payée';
+        $reservation->tmoney_number = $request->tmoney_number;
         $reservation->save();
         return response()->json(['message' => 'Paiement TMoney simulé avec succès.', 'reservation' => $reservation]);
     }
