@@ -69,6 +69,7 @@ Route::middleware(['auth:sanctum', 'active'])->post('/reservations/negociate', [
 Route::middleware(['auth:sanctum', 'active'])->post('/negotiations/message', [App\Http\Controllers\MessageController::class, 'negotiate']);
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/accept-negotiation', [App\Http\Controllers\ReservationController::class, 'acceptNegotiation']);
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/refuse-negotiation', [App\Http\Controllers\ReservationController::class, 'refuseNegotiation']);
+Route::patch('/reservations/{id}/mark-completed', [\App\Http\Controllers\ReservationController::class, 'markCompleted']);
 
 // Vérification d'email (API)
 FacadesRoute::middleware(['auth:sanctum'])->get('/email/verify', function (Request $request) {

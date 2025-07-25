@@ -80,6 +80,11 @@ const router = createRouter({
           name: 'admin-profile',
           component: () => import('../views/admin/AdminProfile.vue'),
         },
+        {
+          path: 'scan-qr',
+          name: 'admin-scan-qr',
+          component: () => import('@/views/admin/AdminScanQR.vue'),
+        },
       ]
     },
     {

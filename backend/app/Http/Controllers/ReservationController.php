@@ -306,4 +306,27 @@ class ReservationController extends Controller
         // (Optionnel) Notifier l'autre partie
         return response()->json($reservation->load('terrain'));
     }
+
+    /**
+     * Marquer une réservation comme terminée (après scan QR).
+     */
+    public function markCompleted(Request $request, $id)
+    {
+        $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        // Vérifier que l'utilisateur est admin de la localité ou superadmin
+        if (
+            !($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id) &&
+            $user->role !== 'superadmin'
+        ) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        // Vérifier que la réservation est payée
+        if ($reservation->status !== 'payée') {
+            return response()->json(['message' => 'La réservation n\'est pas à l\'état "payée".'], 409);
+        }
+        $reservation->status = 'terminée';
+        $reservation->save();
+        return response()->json($reservation->load('terrain'));
+    }
 }

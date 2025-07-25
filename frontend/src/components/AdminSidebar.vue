@@ -34,6 +34,12 @@
             Réservations
           </router-link>
         </li>
+        <li>
+          <router-link to="/admin/scan-qr" class="sidebar-link" active-class="sidebar-link-active">
+            <span class="mr-3"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6a2 2 0 012-2h2a2 2 0 012 2v6m-6 0h6" /></svg></span>
+            Scanner QR
+          </router-link>
+        </li>
       </ul>
       <div class="px-6 py-4 border-t flex items-center gap-2">
         <router-link to="/profile" class="flex items-center gap-2 text-gray-700 hover:text-green-700">

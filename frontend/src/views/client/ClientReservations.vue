@@ -98,6 +98,9 @@
           <div class="mb-2"><span class="font-semibold">Statut :</span> <span :class="statusClass(receiptReservation.status)">{{ receiptReservation.status }}</span></div>
           <div class="mb-2"><span class="font-semibold">Client :</span> {{ userStore.user?.name }}</div>
           <div class="mb-2"><span class="font-semibold">Date du paiement :</span> {{ new Date().toLocaleString('fr-FR') }}</div>
+          <div class="flex justify-center my-4">
+            <QrcodeVue :value="JSON.stringify({ id: receiptReservation.id })" :size="120" />
+          </div>
         </v-card-text>
         <v-card-actions>
           <v-btn color="primary" class="text-white font-bold" @click="downloadReceiptPDF">Télécharger PDF</v-btn>
@@ -116,6 +119,8 @@ import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
 import Echo from '@/plugins/echo.js';
 import jsPDF from 'jspdf';
+import QrcodeVue from 'qrcode.vue';
+import QRCode from 'qrcode';
 
 const userStore = useUserStore();
 const reservations = ref([]);
@@ -223,7 +228,7 @@ function closeReceiptModal() {
   receiptReservation.value = null;
 }
 
-function downloadReceiptPDF() {
+async function downloadReceiptPDF() {
   if (!receiptReservation.value) return;
   const r = receiptReservation.value;
   const doc = new jsPDF();
@@ -240,7 +245,13 @@ function downloadReceiptPDF() {
   doc.text(`Numéro TMoney : ${r.tmoney_number || '-'}`, 14, y); y += 8;
   doc.text(`Statut : ${r.status}`, 14, y); y += 8;
   doc.text(`Client : ${userStore.user?.name || '-'}`, 14, y); y += 8;
-  doc.text(`Date du paiement : ${new Date().toLocaleString('fr-FR')}`, 14, y);
+  doc.text(`Date du paiement : ${new Date().toLocaleString('fr-FR')}`, 14, y); y += 8;
+  // Génère le QR code en data URL et l'ajoute au PDF
+  const qrValue = JSON.stringify({ id: r.id });
+  try {
+    const qrDataUrl = await QRCode.toDataURL(qrValue);
+    doc.addImage(qrDataUrl, 'PNG', 140, 32, 40, 40);
+  } catch (e) {}
   doc.save(`recu_reservation_${r.id}.pdf`);
 }
 
