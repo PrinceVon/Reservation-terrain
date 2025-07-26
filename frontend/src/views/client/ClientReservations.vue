@@ -40,6 +40,18 @@
                 Voir le reçu
               </v-btn>
             </template>
+            <template v-else-if="r.status === 'terminée'">
+              <span class="text-gray-700 font-bold">Terminée</span>
+              <v-btn 
+                v-if="!r.has_review" 
+                color="success" 
+                class="ml-2 text-white font-bold" 
+                @click="openReviewModal(r)"
+              >
+                Laisser un avis
+              </v-btn>
+              <span v-else class="ml-2 text-green-600 font-semibold">✓ Avis déposé</span>
+            </template>
             <template v-else-if="r.status === 'en négociation'">
               <v-btn color="yellow darken-2" class="text-white font-bold" @click="openNegotiationChat(r)">
                 Messagerie
@@ -109,6 +121,69 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Modal pour les avis sur les réservations -->
+    <v-dialog v-model="showReviewModal" max-width="500">
+      <v-card>
+        <v-card-title class="text-lg font-bold text-green-700">Avis sur la réservation</v-card-title>
+        <v-card-text>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Note</label>
+            <div class="flex space-x-2">
+              <button
+                v-for="star in 5"
+                :key="star"
+                type="button"
+                @click="newReview.rating = star"
+                @mouseenter="hoverRating = star"
+                @mouseleave="hoverRating = 0"
+                class="text-3xl transition-colors cursor-pointer"
+                :style="{
+                  color: (hoverRating >= star || newReview.rating >= star) ? '#fbbf24' : '#9ca3af',
+                  'font-size': '2rem',
+                  'line-height': '1'
+                }"
+              >
+                ★
+              </button>
+            </div>
+            <p class="text-sm text-gray-500 mt-1">Cliquez sur les étoiles pour noter</p>
+          </div>
+
+          <div class="mb-4">
+            <v-textarea
+              v-model="newReview.comment"
+              label="Commentaire (optionnel)"
+              rows="4"
+              outlined
+              dense
+              placeholder="Partagez votre expérience avec ce terrain..."
+              maxlength="500"
+            />
+            <p class="text-sm text-gray-500 mt-1">{{ newReview.comment.length }}/500 caractères</p>
+          </div>
+
+          <div class="bg-gray-50 p-3 rounded">
+            <h4 class="font-semibold text-gray-900 mb-2">Détails de la réservation</h4>
+            <p class="text-sm text-gray-700">Terrain : {{ selectedReservation?.terrain?.name }}</p>
+            <p class="text-sm text-gray-700">Date : {{ selectedReservation ? formatDate(selectedReservation.date) : '' }}</p>
+            <p class="text-sm text-gray-700">Heure : {{ selectedReservation ? formatTime(selectedReservation.start_time) + ' - ' + formatTime(selectedReservation.end_time) : '' }}</p>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="grey" text @click="closeReviewModal">Annuler</v-btn>
+          <v-btn 
+            color="success" 
+            class="text-white font-bold" 
+            @click="submitReview" 
+            :disabled="!newReview.rating || isSubmittingReview"
+          >
+            {{ isSubmittingReview ? 'Envoi...' : 'Publier l\'avis' }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -136,6 +211,15 @@ const showNegotiationChat = ref(false);
 const selectedNegotiation = ref(null);
 const showReceiptModal = ref(false);
 const receiptReservation = ref(null);
+const showReviewModal = ref(false);
+const isSubmittingReview = ref(false);
+
+const newReview = ref({
+  rating: 0,
+  comment: ''
+});
+
+const hoverRating = ref(0);
 
 onMounted(async () => {
   await fetchReservations();
@@ -226,6 +310,46 @@ function openReceipt(reservation) {
 function closeReceiptModal() {
   showReceiptModal.value = false;
   receiptReservation.value = null;
+}
+
+function openReviewModal(reservation) {
+  selectedReservation.value = reservation;
+  newReview.value = { rating: 0, comment: '' };
+  showReviewModal.value = true;
+}
+
+function closeReviewModal() {
+  showReviewModal.value = false;
+  selectedReservation.value = null;
+  newReview.value = { rating: 0, comment: '' };
+}
+
+async function submitReview() {
+  if (!newReview.value.rating || !selectedReservation.value) return;
+
+  try {
+    isSubmittingReview.value = true;
+    await api.post('/reviews', {
+      reservation_id: selectedReservation.value.id,
+      rating: newReview.value.rating,
+      comment: newReview.value.comment
+    });
+    
+    // Marquer la réservation comme ayant un avis
+    selectedReservation.value.has_review = true;
+    
+    closeReviewModal();
+    await fetchReservations();
+  } catch (error) {
+    console.error('Erreur lors de la soumission de l\'avis:', error);
+    if (error.response?.data?.message) {
+      alert(error.response.data.message);
+    } else {
+      alert('Erreur lors de la soumission de l\'avis');
+    }
+  } finally {
+    isSubmittingReview.value = false;
+  }
 }
 
 async function downloadReceiptPDF() {

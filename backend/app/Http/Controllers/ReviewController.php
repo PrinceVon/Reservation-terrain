@@ -16,15 +16,30 @@ class ReviewController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Review::with('user', 'terrain');
+        $query = Review::with('user', 'terrain.location');
+        $user = Auth::user();
+        
         if ($request->has('terrain_id')) {
             $query->where('terrain_id', $request->terrain_id);
         }
-        // Si pas admin/superadmin, ne montrer que les avis approuvés
-        $user = Auth::user();
-        if (!$user || !in_array($user->role, ['admin', 'superadmin'])) {
+        
+        // Filtrage selon le rôle
+        if (!$user) {
+            // Visiteur : seulement les avis approuvés
+            $query->where('status', 'approuvé');
+        } elseif ($user->role === 'admin') {
+            // Admin : seulement les avis de sa localité
+            $query->whereHas('terrain', function($q) use ($user) {
+                $q->where('location_id', $user->location_id);
+            });
+        } elseif ($user->role === 'superadmin') {
+            // Superadmin : tous les avis
+            // Pas de filtre supplémentaire
+        } else {
+            // Client : seulement les avis approuvés
             $query->where('status', 'approuvé');
         }
+        
         $reviews = $query->orderByDesc('created_at')->get();
         return response()->json($reviews);
     }
@@ -67,6 +82,28 @@ class ReviewController extends Controller
             'comment' => $request->comment,
             'status' => 'en attente',
         ]);
+
+        // Notifier les admins de la localité du terrain
+        $terrain = $review->terrain()->with('location')->first();
+        $admins = \App\Models\User::where('role', 'admin')
+            ->where('location_id', $terrain->location_id)
+            ->get();
+        
+        foreach ($admins as $admin) {
+            try {
+                $admin->notify(new \App\Notifications\NewReviewNotification($review));
+            } catch (\Exception $e) {
+                // Optionnel : gérer l'erreur
+            }
+        }
+
+        // Diffuser l'événement en temps réel (seulement pour les admins de la localité)
+        try {
+            event(new \App\Events\NewReviewEvent($review, 'Nouvel avis soumis pour approbation'));
+        } catch (\Exception $e) {
+            // Optionnel : gérer l'erreur
+        }
+
         return response()->json($review->load('user', 'terrain'), 201);
     }
 

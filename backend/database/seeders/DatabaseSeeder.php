@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ReservationSeeder::class,
             MessageSeeder::class,
             ReviewSeeder::class,
+            AppReviewSeeder::class,
         ]);
     }
 }

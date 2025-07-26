@@ -28,6 +28,12 @@ class ReservationController extends Controller
             $query->where('terrain_id', $request->terrain_id);
         }
         $reservations = $query->get();
+        
+        // Ajouter l'information sur les avis existants pour cette réservation
+        foreach ($reservations as $reservation) {
+            $reservation->has_review = \App\Models\Review::where('reservation_id', $reservation->id)->exists();
+        }
+        
         return response()->json($reservations);
     }
 

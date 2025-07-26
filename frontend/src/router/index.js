@@ -22,6 +22,11 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
+      path: '/reviews',
+      name: 'app-reviews',
+      component: () => import('../views/AppReviewsView.vue'),
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('../views/LoginView.vue'),
@@ -85,6 +90,11 @@ const router = createRouter({
           name: 'admin-scan-qr',
           component: () => import('@/views/admin/AdminScanQR.vue'),
         },
+        {
+          path: 'reviews',
+          name: 'admin-reviews',
+          component: () => import('@/views/admin/AdminReviews.vue'),
+        },
       ]
     },
     {
@@ -131,6 +141,11 @@ const router = createRouter({
           path: 'users',
           name: 'superadmin-users',
           component: () => import('@/views/superadmin/SuperadminUsers.vue'),
+        },
+        {
+          path: 'app-reviews',
+          name: 'superadmin-app-reviews',
+          component: () => import('@/views/superadmin/SuperadminAppReviews.vue'),
         },
       ]
     },

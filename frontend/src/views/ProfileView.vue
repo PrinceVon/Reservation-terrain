@@ -30,6 +30,18 @@
     </form>
 
     <hr class="my-8" />
+    
+    <!-- Section pour les clients -->
+    <div v-if="user.role === 'client'" class="mb-8">
+      <h2 class="text-xl font-bold mb-4 text-green-800">Actions</h2>
+      <div class="flex flex-wrap gap-4">
+        <router-link to="/reviews" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition font-bold">
+          Laisser un avis sur l'application
+        </router-link>
+      </div>
+    </div>
+    
+    <hr class="my-8" />
     <h2 class="text-xl font-bold mb-4 text-green-800">Changer le mot de passe</h2>
     <form @submit.prevent="updatePassword">
       <div class="mb-4">

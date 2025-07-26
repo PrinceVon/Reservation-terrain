@@ -6,6 +6,8 @@ import 'vue3-carousel/dist/carousel.css';
 
 const terrains = ref([]);
 const loading = ref(true);
+const appReviews = ref([]);
+const appReviewsLoading = ref(true);
 const defaultImage = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80';
 
 // Lightbox state
@@ -30,14 +32,28 @@ function nextImage() {
   else lightboxIndex.value = 0;
 }
 
+const formatDate = (dateString) => {
+  return new Date(dateString).toLocaleDateString('fr-FR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+};
+
 onMounted(async () => {
   try {
-    const res = await api.get('/terrains');
-    terrains.value = res.data.data || res.data;
+    const [terrainsRes, reviewsRes] = await Promise.all([
+      api.get('/terrains'),
+      api.get('/app-reviews')
+    ]);
+    terrains.value = terrainsRes.data.data || terrainsRes.data;
+    appReviews.value = reviewsRes.data.data || reviewsRes.data;
   } catch (e) {
     terrains.value = [];
+    appReviews.value = [];
   } finally {
     loading.value = false;
+    appReviewsLoading.value = false;
   }
 });
 </script>
@@ -133,6 +149,58 @@ onMounted(async () => {
         <div class="bg-green-50 rounded-lg p-6 shadow flex flex-col items-center">
           <p class="text-gray-700 italic mb-4">“Tarifs clairs, paiement facile, je recommande à tous les sportifs.”</p>
           <span class="font-semibold text-green-700">— Afi, Kara</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avis sur l'application -->
+    <section class="bg-gray-50 py-12 w-full px-0">
+      <div class="max-w-6xl mx-auto px-4">
+        <h2 class="text-2xl font-bold text-center mb-10 text-gray-800">Avis de nos utilisateurs</h2>
+        
+        <div v-if="appReviewsLoading" class="text-center py-8">
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p class="text-gray-600 mt-2">Chargement des avis...</p>
+        </div>
+        
+        <div v-else-if="appReviews.length === 0" class="text-center py-8">
+          <p class="text-gray-600">Aucun avis pour le moment.</p>
+          <router-link to="/reviews" class="inline-block mt-4 px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+            Soyez le premier à laisser un avis
+          </router-link>
+        </div>
+        
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div v-for="review in appReviews.slice(0, 6)" :key="review.id" class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center space-x-3 mb-3">
+                  <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                    <span class="text-white font-semibold">
+                      {{ review.user?.name?.charAt(0).toUpperCase() || 'U' }}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 class="font-semibold text-gray-900">{{ review.user?.name || 'Utilisateur' }}</h3>
+                    <p class="text-sm text-gray-500">{{ formatDate(review.created_at) }}</p>
+                  </div>
+            </div>
+            
+            <div class="flex items-center space-x-1 mb-3">
+              <span v-for="star in 5" :key="star" class="text-lg">
+                <span v-if="star <= review.rating" class="text-yellow-400">★</span>
+                <span v-else class="text-gray-300">★</span>
+              </span>
+            </div>
+            
+            <div v-if="review.comment" class="text-gray-700">
+              <p class="italic">"{{ review.comment }}"</p>
+            </div>
+          </div>
+        </div>
+        
+        <div v-if="appReviews.length > 6" class="text-center mt-8">
+          <router-link to="/reviews" class="inline-block px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition">
+            Voir tous les avis
+          </router-link>
         </div>
       </div>
     </section>

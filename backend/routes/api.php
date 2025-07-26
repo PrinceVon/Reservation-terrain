@@ -7,6 +7,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\AppReviewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -31,6 +32,11 @@ Route::middleware(['auth:sanctum', 'active'])->post('/paiements/{reservation}', 
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::get('/reviews/{id}', [ReviewController::class, 'show']);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('reviews', ReviewController::class)->only(['store', 'update', 'destroy']);
+
+// Routes pour les avis généraux sur l'application
+Route::get('/app-reviews', [AppReviewController::class, 'index']);
+Route::get('/app-reviews/stats', [AppReviewController::class, 'stats']);
+Route::middleware(['auth:sanctum', 'active'])->apiResource('app-reviews', AppReviewController::class)->only(['store', 'update', 'destroy', 'show']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/client', [DashboardController::class, 'client']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin', [DashboardController::class, 'admin']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin', [DashboardController::class, 'superadmin']);

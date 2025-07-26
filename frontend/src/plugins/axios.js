@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api', 
+  baseURL: '/api', 
 });
 
 // Ajouter le token d'authentification à chaque requête si présent

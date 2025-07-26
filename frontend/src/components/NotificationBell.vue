@@ -97,6 +97,14 @@ function setupEchoListener() {
         fetchNotifications();
       });
   }
+
+  // Pour les superadmins, écouter les notifications d'avis d'application (pas les avis de terrains)
+  if (userStore.user.role === 'superadmin') {
+    window.Echo.channel('app-reviews')
+      .listen('NewAppReviewEvent', (e) => {
+        fetchNotifications();
+      });
+  }
 }
 
 
@@ -188,7 +196,17 @@ async function handleNotificationClick(notification) {
     }
     
     // Rediriger selon le type de notification
-    if (notification.data?.reservation_id) {
+    if (notification.data?.type === 'new_review') {
+      // Rediriger vers la page de gestion des avis de terrains
+      if (userStore.user?.role === 'admin') {
+        window.location.href = '/admin/reviews';
+      }
+    } else if (notification.data?.type === 'new_app_review') {
+      // Rediriger vers la page de gestion des avis d'application
+      if (userStore.user?.role === 'superadmin') {
+        window.location.href = '/superadmin/app-reviews';
+      }
+    } else if (notification.data?.reservation_id) {
       // Rediriger vers la page des réservations
       if (userStore.user?.role === 'admin') {
         window.location.href = '/admin/dashboard';

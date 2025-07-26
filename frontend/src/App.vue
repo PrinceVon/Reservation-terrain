@@ -68,6 +68,7 @@ function handleLogout() {
       <div class="flex items-center gap-6">
         <RouterLink to="/" class="text-2xl font-bold text-green-700 tracking-tight">FIVE CITY SPORTS</RouterLink>
         <RouterLink to="/about" class="text-gray-700 hover:text-green-600">À propos</RouterLink>
+        <RouterLink to="/reviews" class="text-gray-700 hover:text-green-600">Avis</RouterLink>
       </div>
       <div class="flex items-center gap-4 justify-end">
         <template v-if="!isLoggedIn">
