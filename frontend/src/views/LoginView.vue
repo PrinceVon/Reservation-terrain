@@ -25,7 +25,9 @@
             </label>
             <router-link to="/forgot" class="text-green-700 text-sm hover:underline font-bold">Mot de passe oublié ?</router-link>
           </div>
-          <button type="submit" class="w-full py-2 mt-2 font-bold text-white bg-green-600 rounded hover:bg-green-700 text-lg shadow">Se connecter</button>
+          <button type="submit" :disabled="loading" class="w-full py-2 mt-2 font-bold text-white bg-green-600 rounded hover:bg-green-700 text-lg shadow disabled:opacity-50">
+            {{ loading ? 'Connexion...' : 'Se connecter' }}
+          </button>
           <div v-if="error" class="mt-4 text-red-600 text-center font-bold text-base">{{ error }}</div>
         </form>
         <div class="my-6 flex items-center justify-center">
@@ -33,9 +35,13 @@
           <span class="mx-2 text-gray-400">ou</span>
           <div class="border-t w-1/4"></div>
         </div>
-        <button class="w-full flex items-center justify-center gap-2 py-2 border rounded hover:bg-gray-50 mb-4 text-gray-900 font-bold text-base bg-white shadow">
+        <button 
+          @click="handleGoogleLogin" 
+          :disabled="loading"
+          class="w-full flex items-center justify-center gap-2 py-2 border rounded hover:bg-gray-50 mb-4 text-gray-900 font-bold text-base bg-white shadow disabled:opacity-50"
+        >
           <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
-          <span>Se connecter avec Google</span>
+          <span>{{ loading ? 'Connexion...' : 'Se connecter avec Google' }}</span>
         </button>
         <div class="text-center text-sm text-gray-900 font-semibold">
           Pas encore de compte ?
@@ -50,29 +56,72 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 
 const email = ref('');
 const password = ref('');
 const remember = ref(false);
 const error = ref('');
+const loading = ref(false);
 const userStore = useUserStore();
 const router = useRouter();
+const route = useRoute();
 
 if (typeof window !== 'undefined' && localStorage.getItem('account_deactivated')) {
   error.value = 'Votre compte est désactivé. Veuillez contacter l\'administrateur.';
   localStorage.removeItem('account_deactivated');
 }
 
+onMounted(async () => {
+  // Gestion du token Google dans l'URL
+  const token = route.query.token;
+  const errorParam = route.query.error;
+  if (token) {
+    // Stocker le token et récupérer l'utilisateur
+    localStorage.setItem('access_token', token);
+    userStore.token = token;
+    await userStore.fetchUser();
+    router.replace('/');
+    return;
+  }
+  if (errorParam) {
+    error.value = decodeURIComponent(errorParam);
+    router.replace({ query: {} });
+  }
+});
+
 const handleLogin = async () => {
   error.value = '';
+  loading.value = true;
+  
   try {
     await userStore.login(email.value, password.value);
     router.push('/');
   } catch (e) {
-    error.value = e.response?.data?.message || 'Échec de la connexion.';
+    if (e.response?.data?.errors) {
+      // Gérer les erreurs de validation
+      const errors = e.response.data.errors;
+      error.value = Object.values(errors).flat().join(', ');
+    } else {
+      error.value = e.response?.data?.message || 'Échec de la connexion.';
+    }
+  } finally {
+    loading.value = false;
+  }
+};
+
+const handleGoogleLogin = async () => {
+  error.value = '';
+  loading.value = true;
+  
+  try {
+    // Rediriger vers l'endpoint Google OAuth
+    window.location.href = 'http://localhost:8000/api/auth/google';
+  } catch (e) {
+    error.value = 'Erreur lors de la connexion avec Google.';
+    loading.value = false;
   }
 };
 </script> 

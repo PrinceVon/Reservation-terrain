@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+// use App\Http\Controllers\GoogleAuthController; // plus utilisé ici
 use Illuminate\Http\Request;
 use App\Http\Controllers\TerrainController;
 use App\Http\Controllers\ReservationController;
@@ -15,9 +16,23 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route as FacadesRoute;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Auth\Events\PasswordReset;
 
+// Routes d'authentification
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::middleware(['auth:sanctum'])->post('/logout', [AuthController::class, 'logout']);
+
+// (Google OAuth déplacé dans web.php)
+
+// Routes de vérification d'email
+Route::middleware(['auth:sanctum'])->get('/email/verify', [AuthController::class, 'checkEmailVerification']);
+Route::middleware(['auth:sanctum'])->post('/email/verification-notification', [AuthController::class, 'resendVerificationEmail']);
+Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+    $request->fulfill();
+    return redirect('http://localhost:5173/?email_verified=1');
+})->name('verification.verify');
 
 Route::middleware(['auth:sanctum', 'active'])->get('/user', function (Request $request) {
     return $request->user();
@@ -77,51 +92,42 @@ Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/accept-
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/refuse-negotiation', [App\Http\Controllers\ReservationController::class, 'refuseNegotiation']);
 Route::patch('/reservations/{id}/mark-completed', [\App\Http\Controllers\ReservationController::class, 'markCompleted']);
 
-// Vérification d'email (API)
-FacadesRoute::middleware(['auth:sanctum'])->get('/email/verify', function (Request $request) {
-    return $request->user()->hasVerifiedEmail()
-        ? response()->json(['verified' => true])
-        : response()->json(['verified' => false]);
-});
-FacadesRoute::middleware(['auth:sanctum'])->post('/email/verification-notification', function (Request $request) {
-    if ($request->user()->hasVerifiedEmail()) {
-        return response()->json(['message' => 'Email déjà vérifié.'], 400);
-    }
-    $request->user()->sendEmailVerificationNotification();
-    return response()->json(['message' => 'Lien de vérification envoyé.']);
-});
-FacadesRoute::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
-    $request->fulfill();
-    return redirect('http://localhost:5173/?email_verified=1');
-// })->middleware(['signed'])->name('verification.verify');
-})->name('verification.verify');
-
 // Réinitialisation de mot de passe (API)
 FacadesRoute::post('/password/email', function (Request $request) {
     $request->validate(['email' => 'required|email']);
+
     $status = Password::sendResetLink(
         $request->only('email')
     );
+
     return $status === Password::RESET_LINK_SENT
-                ? response()->json(['message' => __($status)])
-                : response()->json(['message' => __($status)], 400);
+        ? response()->json(['message' => __($status)])
+        : response()->json(['message' => __($status)], 400);
 });
+
 FacadesRoute::post('/password/reset', function (Request $request) {
     $request->validate([
         'token' => 'required',
         'email' => 'required|email',
-        'password' => 'required|min:6|confirmed',
+        'password' => 'required|min:8|confirmed',
     ]);
+
     $status = Password::reset(
         $request->only('email', 'password', 'password_confirmation', 'token'),
         function ($user, $password) {
-            $user->password = Hash::make($password);
+            $user->forceFill([
+                'password' => Hash::make($password)
+            ])->setRememberToken(Str::random(60));
+
             $user->save();
+
+            event(new PasswordReset($user));
         }
     );
+
     return $status === Password::PASSWORD_RESET
-                ? response()->json(['message' => __($status)])
-                : response()->json(['message' => __($status)], 400);
+        ? response()->json(['message' => __($status)])
+        : response()->json(['message' => __($status)], 400);
 });
 
 Route::middleware(['auth:sanctum', 'active'])->delete('/terrains/images/{id}', [App\Http\Controllers\TerrainController::class, 'destroyImage']); 

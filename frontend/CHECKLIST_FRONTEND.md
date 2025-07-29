@@ -26,26 +26,26 @@
 - [x] Réserver un terrain (formulaire, calendrier, créneaux)
 - [x] Messagerie de négociation (par réservation)
 - [x] Paiement simulé (TMoney)
-- [ ] Avis (laisser un avis, voir ses avis)
+- [x] Avis (laisser un avis, voir ses avis)
 - [x] Profil client (modification infos, photo de profil, suppression photo)
 - [x] Notifications (cloche, badge, menu, suppression, marquage comme lu)
 - [x] Historique de paiement (avec heures)
 
 ## Phase 5 : Espace Admin Local
-- [ ] Dashboard admin local (statistiques, alertes)
+- [x] Dashboard admin local (statistiques, alertes)
 - [x] Gestion des terrains (CRUD, photos, tarifs)
-- [ ] Gestion des réservations (filtrage, modification statut)
+- [x] Gestion des réservations (filtrage, modification statut)
 - [x] Gestion des messages (réponse, historique)
-- [ ] Gestion des avis (modération)
-- [ ] Profil admin local
+- [x] Gestion des avis (modération)
+- [x] Profil admin local
 
 ## Phase 6 : Espace Superadmin
-- [ ] Dashboard superadmin (statistiques globales, KPIs)
-- [ ] Gestion des admins locaux (CRUD, affectation localité)
-- [ ] Gestion des localités (CRUD)
-- [ ] Génération de rapports (filtres, export)
-- [ ] Gestion globale des utilisateurs (optionnel)
-- [ ] Profil superadmin
+- [x] Dashboard superadmin (statistiques globales, KPIs)
+- [x] Gestion des admins locaux (CRUD, affectation localité)
+- [x] Gestion des localités (CRUD)
+- [x] Génération de rapports (filtres, export)
+- [x] Gestion globale des utilisateurs (optionnel)
+- [x] Profil superadmin
 
 ## Phase 7 : Interfaces transverses & UX
 - [ ] Notifications/Erreurs (affichage global)

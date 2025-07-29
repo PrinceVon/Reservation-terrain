@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Auth\Events\Registered;
 
 class AuthController extends Controller
 {
@@ -37,7 +38,11 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role ?? 'client',
+            'is_active' => true,
         ]);
+
+        // Déclencher l'événement d'inscription pour envoyer l'email de vérification
+        event(new Registered($user));
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -45,6 +50,7 @@ class AuthController extends Controller
             'access_token' => $token,
             'token_type' => 'Bearer',
             'user' => $user,
+            'message' => 'Inscription réussie. Veuillez vérifier votre email.'
         ], 201);
     }
 
@@ -83,5 +89,38 @@ class AuthController extends Controller
             'token_type' => 'Bearer',
             'user' => $user,
         ]);
+    }
+
+    // Vérifier le statut de vérification d'email
+    public function checkEmailVerification(Request $request)
+    {
+        $user = $request->user();
+        
+        return response()->json([
+            'verified' => $user->hasVerifiedEmail(),
+            'email' => $user->email
+        ]);
+    }
+
+    // Renvoyer l'email de vérification
+    public function resendVerificationEmail(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Email déjà vérifié.'], 400);
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['message' => 'Lien de vérification envoyé.']);
+    }
+
+    // Déconnexion
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        
+        return response()->json(['message' => 'Déconnexion réussie.']);
     }
 }

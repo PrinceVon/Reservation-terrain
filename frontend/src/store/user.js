@@ -12,24 +12,26 @@ export const useUserStore = defineStore('user', {
       this.token = response.data.access_token;
       localStorage.setItem('access_token', this.token);
       this.user = response.data.user;
-      // if (!this.user.email_verified_at) {
-      //   window.location.href = '/verify-email';
-      // }
+      return response.data;
     },
     async register(payload) {
       const response = await api.post('/register', payload);
       this.token = response.data.access_token;
       localStorage.setItem('access_token', this.token);
       this.user = response.data.user;
-      // if (!this.user.email_verified_at) {
-      //   window.location.href = '/verify-email';
-      // }
+      return response.data;
     },
-    logout() {
-      this.token = null;
-      this.user = null;
-      localStorage.removeItem('access_token');
-      window.location.href = '/';
+    async logout() {
+      try {
+        await api.post('/logout');
+      } catch (error) {
+        console.error('Erreur lors de la déconnexion:', error);
+      } finally {
+        this.token = null;
+        this.user = null;
+        localStorage.removeItem('access_token');
+        window.location.href = '/';
+      }
     },
     setUser(user) {
       this.user = user;
@@ -62,6 +64,14 @@ export const useUserStore = defineStore('user', {
     async deleteProfilePhoto() {
       const response = await api.delete('/profile/photo');
       this.user = response.data.user;
+    },
+    async checkEmailVerification() {
+      const response = await api.get('/email/verify');
+      return response.data;
+    },
+    async resendVerificationEmail() {
+      const response = await api.post('/email/verification-notification');
+      return response.data;
     },
   },
 }); 

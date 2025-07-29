@@ -36,6 +36,12 @@ const router = createRouter({
       name: 'register',
       component: () => import('../views/RegisterView.vue'),
     },
+    {
+      path: '/verify-email',
+      name: 'verify-email',
+      component: () => import('../views/VerifyEmailView.vue'),
+      meta: { requiresAuth: true },
+    },
     // Dashboards et profils par rôle
     {
       path: '/client/dashboard',
