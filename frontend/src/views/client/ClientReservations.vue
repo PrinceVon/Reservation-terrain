@@ -196,8 +196,10 @@ import Echo from '@/plugins/echo.js';
 import jsPDF from 'jspdf';
 import QrcodeVue from 'qrcode.vue';
 import QRCode from 'qrcode';
+import { useToast } from 'vue-toastification';
 
 const userStore = useUserStore();
+const toast = useToast();
 const reservations = ref([]);
 const loading = ref(true);
 // Ajout d'une propriété calculée pour trier les réservations par date décroissante
@@ -286,13 +288,18 @@ function closePaymentModal() {
 
 async function payTmoney() {
   if (!tmoneyNumber.value || !selectedReservation.value) return;
-  await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
-  // Récupère la réservation complète avant de réinitialiser selectedReservation
-  const res = await api.get(`/reservations/${selectedReservation.value.id}`);
-  receiptReservation.value = res.data;
-  showReceiptModal.value = true;
-  closePaymentModal(); // selectedReservation.value = null ici, après
-  await fetchReservations();
+  try {
+    await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
+    // Récupère la réservation complète avant de réinitialiser selectedReservation
+    const res = await api.get(`/reservations/${selectedReservation.value.id}`);
+    receiptReservation.value = res.data;
+    showReceiptModal.value = true;
+    closePaymentModal(); // selectedReservation.value = null ici, après
+    await fetchReservations();
+    toast.success('Paiement effectué avec succès !');
+  } catch (error) {
+    toast.error('Erreur lors du paiement.');
+  }
 }
 
 function openNegotiationChat(reservation) {
@@ -340,13 +347,10 @@ async function submitReview() {
     
     closeReviewModal();
     await fetchReservations();
+    toast.success('Avis soumis avec succès !');
   } catch (error) {
     console.error('Erreur lors de la soumission de l\'avis:', error);
-    if (error.response?.data?.message) {
-      alert(error.response.data.message);
-    } else {
-      alert('Erreur lors de la soumission de l\'avis');
-    }
+    toast.error('Erreur lors de la soumission de l\'avis.');
   } finally {
     isSubmittingReview.value = false;
   }

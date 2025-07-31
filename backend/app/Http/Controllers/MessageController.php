@@ -64,6 +64,20 @@ class MessageController extends Controller
             'content' => $request->content,
         ]);
         
+        // Notifications selon le rôle de l'expéditeur
+        if ($user->role === 'admin') {
+            // Si c'est un admin qui envoie un message, notifier le client
+            $reservation->user->notify(new \App\Notifications\NewMessageNotification($reservation, $message));
+        } else if ($user->role === 'client') {
+            // Si c'est un client qui envoie un message, notifier les admins de la localité
+            $admins = User::where('role', 'admin')
+                         ->where('location_id', $reservation->terrain->location_id)
+                         ->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\NewMessageNotification($reservation, $message));
+            }
+        }
+        
         // Diffuser l'événement en temps réel
         event(new NewMessageEvent($message, $reservation));
         
@@ -123,9 +137,18 @@ class MessageController extends Controller
             $reservation->save();
         }
         
-        // Si c'est un admin qui répond, notifier le client
+        // Notifications selon le rôle de l'expéditeur
         if ($user->role === 'admin') {
-            $reservation->user->notify(new \App\Notifications\NegotiationResponseNotification($reservation, $message));
+            // Si c'est un admin qui répond, notifier le client
+            $reservation->user->notify(new \App\Notifications\NewMessageNotification($reservation, $message));
+        } else if ($user->role === 'client') {
+            // Si c'est un client qui envoie un message, notifier les admins de la localité
+            $admins = User::where('role', 'admin')
+                         ->where('location_id', $reservation->terrain->location_id)
+                         ->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\NewMessageNotification($reservation, $message));
+            }
         }
         
         // Diffuser l'événement en temps réel

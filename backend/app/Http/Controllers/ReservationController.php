@@ -66,12 +66,21 @@ class ReservationController extends Controller
             ->where('date', $request->date)
             ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
             ->where(function($q) use ($request) {
-                $q->whereBetween('start_time', [$request->start_time, $request->end_time])
-                  ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
-                  ->orWhere(function($q2) use ($request) {
-                      $q2->where('start_time', '<=', $request->start_time)
-                         ->where('end_time', '>=', $request->end_time);
-                  });
+                // Vérifier si la nouvelle réservation chevauche une réservation existante
+                // Une réservation peut commencer exactement quand une autre se termine
+                $q->where(function($q2) use ($request) {
+                    // La nouvelle réservation commence pendant qu'une autre est en cours
+                    $q2->where('start_time', '<', $request->start_time)
+                       ->where('end_time', '>', $request->start_time);
+                })->orWhere(function($q2) use ($request) {
+                    // La nouvelle réservation se termine pendant qu'une autre est en cours
+                    $q2->where('start_time', '<', $request->end_time)
+                       ->where('end_time', '>', $request->end_time);
+                })->orWhere(function($q2) use ($request) {
+                    // La nouvelle réservation englobe complètement une réservation existante
+                    $q2->where('start_time', '>=', $request->start_time)
+                       ->where('end_time', '<=', $request->end_time);
+                });
             })
             ->exists();
         if ($exists) {
@@ -290,7 +299,21 @@ class ReservationController extends Controller
         }
         $reservation->status = 'approuvée';
         $reservation->save();
-        // (Optionnel) Notifier l'autre partie
+        
+        // Notifier l'autre partie selon le rôle de l'accepteur
+        if ($user->role === 'admin') {
+            // Si c'est un admin qui accepte, notifier le client
+            $reservation->user->notify(new \App\Notifications\NegotiationAcceptedNotification($reservation, $user));
+        } else if ($user->role === 'client') {
+            // Si c'est un client qui accepte, notifier les admins de la localité
+            $admins = \App\Models\User::where('role', 'admin')
+                                     ->where('location_id', $reservation->terrain->location_id)
+                                     ->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\NegotiationAcceptedNotification($reservation, $user));
+            }
+        }
+        
         return response()->json($reservation->load('terrain'));
     }
 
@@ -309,7 +332,21 @@ class ReservationController extends Controller
         }
         $reservation->status = 'rejetée';
         $reservation->save();
-        // (Optionnel) Notifier l'autre partie
+        
+        // Notifier l'autre partie selon le rôle du refuseur
+        if ($user->role === 'admin') {
+            // Si c'est un admin qui refuse, notifier le client
+            $reservation->user->notify(new \App\Notifications\NegotiationRefusedNotification($reservation, $user));
+        } else if ($user->role === 'client') {
+            // Si c'est un client qui refuse, notifier les admins de la localité
+            $admins = \App\Models\User::where('role', 'admin')
+                                     ->where('location_id', $reservation->terrain->location_id)
+                                     ->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\NegotiationRefusedNotification($reservation, $user));
+            }
+        }
+        
         return response()->json($reservation->load('terrain'));
     }
 
@@ -333,6 +370,13 @@ class ReservationController extends Controller
         }
         $reservation->status = 'terminée';
         $reservation->save();
+        
+        // Notifier le client que sa réservation a été terminée
+        $reservation->user->notify(new \App\Notifications\ReservationCompletedNotification($reservation));
+        
+        // Déclencher l'événement pour la diffusion en temps réel
+        event(new \App\Events\ReservationCompletedEvent($reservation, 'Votre réservation a été terminée avec succès !'));
+        
         return response()->json($reservation->load('terrain'));
     }
 }

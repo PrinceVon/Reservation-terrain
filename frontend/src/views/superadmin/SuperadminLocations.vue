@@ -82,6 +82,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '@/plugins/axios';
+import { useToast } from 'vue-toastification';
 
 const locations = ref([]);
 const newLocation = ref('');
@@ -91,6 +92,7 @@ const error = ref('');
 const loadingAdd = ref(false);
 const showModal = ref(false);
 const locationToDelete = ref(null);
+const toast = useToast();
 
 const fetchLocations = async () => {
   try {
@@ -109,8 +111,10 @@ const addLocation = async () => {
     locations.value.push(res.data);
     newLocation.value = '';
     error.value = '';
+    toast.success('Localité ajoutée avec succès !');
   } catch (e) {
     error.value = e.response?.data?.message || "Erreur lors de l'ajout.";
+    toast.error('Erreur lors de l\'ajout de la localité.');
   } finally {
     loadingAdd.value = false;
   }
@@ -131,8 +135,10 @@ const saveEdit = async (id) => {
     editId.value = null;
     editName.value = '';
     error.value = '';
+    toast.success('Localité modifiée avec succès !');
   } catch (e) {
     error.value = e.response?.data?.message || "Erreur lors de la modification.";
+    toast.error('Erreur lors de la modification de la localité.');
   }
 };
 
@@ -154,10 +160,12 @@ const deleteLocation = async (id) => {
     error.value = '';
     showModal.value = false;
     locationToDelete.value = null;
+    toast.success('Localité supprimée avec succès !');
   } catch (e) {
     error.value = e.response?.data?.message || "Erreur lors de la suppression.";
     showModal.value = false;
     locationToDelete.value = null;
+    toast.error('Erreur lors de la suppression de la localité.');
   }
 };
 

@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum', 'active'])->get('/user', function (Request $r
 
 Route::get('/terrains', [TerrainController::class, 'index']);
 Route::get('/terrains/{id}', [TerrainController::class, 'show']);
+Route::get('/locations', [\App\Http\Controllers\LocationController::class, 'index']);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('terrains', TerrainController::class)->except(['index', 'show']);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('reservations', ReservationController::class);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('messages', MessageController::class)->only(['index', 'store']);
@@ -59,13 +60,11 @@ Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin/stats', [Da
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/stats', [\App\Http\Controllers\DashboardController::class, 'superadminStats']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/calendar', [\App\Http\Controllers\DashboardController::class, 'superadminCalendar']);
 Route::middleware(['auth:sanctum', 'active'])->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
-Route::get('/locations', [\App\Http\Controllers\AdminManagementController::class, 'index'])->name('locations.index');
-
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::middleware('superadmin')->group(function () {
         Route::apiResource('admins', \App\Http\Controllers\AdminManagementController::class)->except(['show']);
-        Route::apiResource('locations', \App\Http\Controllers\LocationController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::apiResource('locations', \App\Http\Controllers\LocationController::class)->only(['store', 'update', 'destroy']);
         Route::get('/rapports', [\App\Http\Controllers\ReportController::class, 'index']);
         // Gestion globale des utilisateurs
         Route::get('/users', [\App\Http\Controllers\SuperadminUserController::class, 'index']);

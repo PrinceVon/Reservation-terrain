@@ -138,21 +138,6 @@ onMounted(async () => {
       </div>
     </section>
 
-    <!-- Témoignages -->
-    <section class="bg-white py-12 w-full px-0">
-      <h2 class="text-2xl font-bold text-center mb-10 text-gray-800">Ils nous font confiance</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full px-4 md:px-12">
-        <div class="bg-blue-50 rounded-lg p-6 shadow flex flex-col items-center">
-          <p class="text-gray-700 italic mb-4">“Super pratique, j’ai réservé un terrain de foot en 2 minutes !”</p>
-          <span class="font-semibold text-blue-700">— Kossi, Lomé</span>
-        </div>
-        <div class="bg-green-50 rounded-lg p-6 shadow flex flex-col items-center">
-          <p class="text-gray-700 italic mb-4">“Tarifs clairs, paiement facile, je recommande à tous les sportifs.”</p>
-          <span class="font-semibold text-green-700">— Afi, Kara</span>
-        </div>
-      </div>
-    </section>
-
     <!-- Avis sur l'application -->
     <section class="bg-gray-50 py-12 w-full px-0">
       <div class="max-w-6xl mx-auto px-4">

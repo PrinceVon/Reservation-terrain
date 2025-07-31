@@ -11,12 +11,36 @@
           <div class="text-gray-700 mt-2">Réservations totales</div>
         </div>
         <div class="bg-white rounded shadow p-6 flex flex-col items-center">
-          <div class="text-3xl font-bold text-blue-700">{{ stats.total_ca.toLocaleString() }} FCFA</div>
-          <div class="text-gray-700 mt-2">Chiffre d'affaires</div>
+          <div class="text-3xl font-bold text-blue-700">{{ stats.total_ca?.toLocaleString() }} FCFA</div>
+          <div class="text-gray-700 mt-2">CA Total (sauf rejetées)</div>
         </div>
         <div class="bg-white rounded shadow p-6 flex flex-col items-center">
-          <div class="text-3xl font-bold text-yellow-600">{{ stats.negociations }}</div>
-          <div class="text-gray-700 mt-2">Négociations en cours</div>
+          <div class="text-3xl font-bold text-green-600">{{ stats.ca_paye?.toLocaleString() }} FCFA</div>
+          <div class="text-gray-700 mt-2">CA Payé</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-yellow-600">{{ stats.reservations_en_attente }}</div>
+          <div class="text-gray-700 mt-2">En attente</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-blue-600">{{ stats.reservations_approuvees }}</div>
+          <div class="text-gray-700 mt-2">Approuvées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-green-600">{{ stats.reservations_payees }}</div>
+          <div class="text-gray-700 mt-2">Payées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-red-600">{{ stats.reservations_rejetees }}</div>
+          <div class="text-gray-700 mt-2">Rejetées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-purple-600">{{ stats.reservations_negociation }}</div>
+          <div class="text-gray-700 mt-2">En négociation</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-gray-600">{{ stats.reservations_terminees }}</div>
+          <div class="text-gray-700 mt-2">Terminées</div>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -54,11 +78,19 @@ import api from '@/plugins/axios';
 const stats = ref({
   total_reservations: 0,
   total_ca: 0,
+  ca_paye: 0,
+  ca_approuve: 0,
   by_terrain: [],
   by_month: [],
-  negociations: 0,
   taux_acceptation: 0,
   taux_refus: 0,
+  reservations_en_attente: 0,
+  reservations_approuvees: 0,
+  reservations_payees: 0,
+  reservations_rejetees: 0,
+  reservations_negociation: 0,
+  reservations_terminees: 0,
+  stats_by_status: {},
 });
 const loading = ref(true);
 

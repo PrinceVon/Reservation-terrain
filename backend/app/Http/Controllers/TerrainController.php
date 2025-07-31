@@ -47,6 +47,12 @@ class TerrainController extends Controller
     public function show($id)
     {
         $terrain = Terrain::with('images', 'location')->findOrFail($id);
+        
+        // Générer les URLs des images
+        $terrain->images_urls = $terrain->images->map(function($img) {
+            return url('storage/' . ltrim($img->path, '/'));
+        });
+        
         return response()->json($terrain);
     }
 

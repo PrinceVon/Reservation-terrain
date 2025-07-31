@@ -33,7 +33,10 @@ async function fetchNotifications() {
     notifications.value = []
   }
 }
-onMounted(fetchNotifications)
+onMounted(async () => {
+  await userStore.fetchUser()
+  await fetchNotifications()
+})
 
 function toggleNotifMenu() {
   showNotifMenu.value = !showNotifMenu.value
@@ -81,6 +84,7 @@ function handleLogout() {
           <RouterLink to="/profile">
             <img :src="profilePictureUrl" alt="Profil" class="w-10 h-10 rounded-full object-cover border-2 border-green-600 mr-2 cursor-pointer" />
           </RouterLink>
+          <span class="text-gray-700 font-medium">{{ userStore.user?.name }}</span>
           <RouterLink to="/profile" class="text-gray-700 hover:text-green-600">Profil</RouterLink>
           <RouterLink v-if="userRole === 'client'" to="/client/dashboard" class="text-gray-700 hover:text-green-600">Espace Client</RouterLink>
           <RouterLink v-if="userRole === 'admin'" to="/admin/dashboard" class="text-gray-700 hover:text-green-600">Espace Admin</RouterLink>

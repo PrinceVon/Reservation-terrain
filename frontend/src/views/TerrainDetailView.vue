@@ -4,7 +4,12 @@
     <div v-else-if="!terrain" class="text-center py-10 text-gray-500 text-lg font-semibold">Terrain introuvable.</div>
     <div v-else>
       <div class="flex flex-col md:flex-row gap-8 mb-8">
-        <img :src="terrain.images?.[0]?.path || defaultImage" alt="Photo du terrain" class="rounded-lg shadow w-full md:w-80 h-60 object-cover" />
+        <img 
+          :src="terrain.images_urls?.[0] || defaultImage" 
+          alt="Photo du terrain" 
+          class="rounded-lg shadow w-full md:w-80 h-60 object-cover"
+          @error="handleImageError"
+        />
         <div class="flex-1">
           <h1 class="text-3xl font-bold mb-2 text-green-800">{{ terrain.name }}</h1>
           <div class="text-gray-700 mb-1 text-lg font-semibold">{{ terrain.location?.name }}</div>
@@ -117,6 +122,10 @@ const formatDate = (dateString) => {
     month: 'long',
     day: 'numeric'
   });
+};
+
+const handleImageError = (event) => {
+  event.target.src = defaultImage;
 };
 
 onMounted(async () => {

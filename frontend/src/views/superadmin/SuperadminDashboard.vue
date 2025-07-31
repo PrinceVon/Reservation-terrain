@@ -9,8 +9,16 @@
           <div class="text-gray-700 mt-2">Réservations totales</div>
         </div>
         <div class="bg-white rounded shadow p-6 flex flex-col items-center">
-          <div class="text-3xl font-bold text-blue-700">{{ stats.total_ca.toLocaleString() }} FCFA</div>
-          <div class="text-gray-700 mt-2">Chiffre d'affaires</div>
+          <div class="text-3xl font-bold text-blue-700">{{ stats.total_ca?.toLocaleString() }} FCFA</div>
+          <div class="text-gray-700 mt-2">CA Total (sauf rejetées)</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-green-600">{{ stats.ca_paye?.toLocaleString() }} FCFA</div>
+          <div class="text-gray-700 mt-2">CA Payé</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-blue-600">{{ stats.ca_approuve?.toLocaleString() }} FCFA</div>
+          <div class="text-gray-700 mt-2">CA Approuvé</div>
         </div>
         <div class="bg-white rounded shadow p-6 flex flex-col items-center">
           <div class="text-3xl font-bold text-yellow-600">{{ stats.clients }}</div>
@@ -32,7 +40,44 @@
           <div class="text-3xl font-bold text-blue-800">{{ stats.locations }}</div>
           <div class="text-gray-700 mt-2">Localités</div>
         </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-yellow-500">{{ stats.reservations_en_attente }}</div>
+          <div class="text-gray-700 mt-2">En attente</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-blue-500">{{ stats.reservations_approuvees }}</div>
+          <div class="text-gray-700 mt-2">Approuvées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-green-500">{{ stats.reservations_payees }}</div>
+          <div class="text-gray-700 mt-2">Payées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-red-500">{{ stats.reservations_rejetees }}</div>
+          <div class="text-gray-700 mt-2">Rejetées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-purple-500">{{ stats.reservations_terminees }}</div>
+          <div class="text-gray-700 mt-2">Terminées</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-orange-500">{{ stats.reservations_negociation }}</div>
+          <div class="text-gray-700 mt-2">En négociation</div>
+        </div>
       </div>
+      
+      <!-- Section des taux -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-green-600">{{ stats.taux_acceptation }}%</div>
+          <div class="text-gray-700 mt-2">Taux d'acceptation</div>
+        </div>
+        <div class="bg-white rounded shadow p-6 flex flex-col items-center">
+          <div class="text-3xl font-bold text-red-600">{{ stats.taux_refus }}%</div>
+          <div class="text-gray-700 mt-2">Taux de refus</div>
+        </div>
+      </div>
+      
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
         <div class="bg-white rounded shadow p-6">
           <h2 class="text-lg font-bold mb-2 text-gray-900">Réservations par mois</h2>
@@ -72,7 +117,29 @@ import { ref, onMounted } from 'vue';
 import api from '@/plugins/axios';
 import VueApexCharts from 'vue3-apexcharts';
 
-const stats = ref({});
+const stats = ref({
+  total_reservations: 0,
+  total_ca: 0,
+  ca_paye: 0,
+  ca_approuve: 0,
+  clients: 0,
+  admins: 0,
+  superadmins: 0,
+  terrains: 0,
+  locations: 0,
+  reservations_en_attente: 0,
+  reservations_approuvees: 0,
+  reservations_payees: 0,
+  reservations_rejetees: 0,
+  reservations_negociation: 0,
+  reservations_terminees: 0,
+  taux_acceptation: 0,
+  taux_refus: 0,
+  reservations_by_status: {},
+  reservations_by_month: [],
+  top_terrains: [],
+  top_locations: [],
+});
 const loading = ref(true);
 
 const barOptions = ref({

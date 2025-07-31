@@ -74,6 +74,9 @@ onUnmounted(() => {
     if (userStore.user?.role === 'admin') {
       window.Echo.leaveChannel(`admin.${userStore.user.location_id}`);
     }
+    if (userStore.user?.role === 'client') {
+      window.Echo.leaveChannel(`user.${userStore.user.id}`);
+    }
   }
   // Nettoyer l'event listener
   if (clickOutsideHandler) {
@@ -88,12 +91,23 @@ function setupEchoListener() {
   window.Echo.channel('reservations')
     .listen('NewReservationEvent', (e) => {
        fetchNotifications();
+    })
+    .listen('ReservationCompletedEvent', (e) => {
+      fetchNotifications();
     });
 
   // Pour les admins, écouter aussi les canaux privés
   if (userStore.user.role === 'admin') {
     window.Echo.private(`admin.${userStore.user.location_id}`)
       .listen('NewReservationEvent', (e) => {
+        fetchNotifications();
+      });
+  }
+
+  // Pour les clients, écouter les canaux privés pour les notifications personnelles
+  if (userStore.user.role === 'client') {
+    window.Echo.private(`user.${userStore.user.id}`)
+      .listen('ReservationCompletedEvent', (e) => {
         fetchNotifications();
       });
   }
@@ -207,10 +221,13 @@ async function handleNotificationClick(notification) {
         window.location.href = '/superadmin/app-reviews';
       }
     } else if (notification.data?.reservation_id) {
-      // Rediriger vers la page des réservations
+      // Rediriger vers la page appropriée selon le rôle et le type de notification
       if (userStore.user?.role === 'admin') {
-        window.location.href = '/admin/dashboard';
-      } else {
+        // Pour les admins, rediriger vers la page des réservations
+        // Cela inclut : nouvelles réservations, négociations, réponses aux négociations
+        window.location.href = '/admin/reservations';
+      } else if (userStore.user?.role === 'client') {
+        // Pour les clients, rediriger vers leur dashboard
         window.location.href = '/client/dashboard';
       }
     }

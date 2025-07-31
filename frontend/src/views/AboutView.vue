@@ -21,7 +21,7 @@
           <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/instagram.svg" alt="Instagram" class="w-6 h-6" />
           Instagram
         </a>
-        <a href="https://tiktok.com/@fivecitysports" target="_blank" class="flex items-center gap-2 hover:text-black text-gray-900 text-base font-semibold">
+        <a href="https://tiktok.com/@five_city_sports" target="_blank" class="flex items-center gap-2 hover:text-black text-gray-900 text-base font-semibold">
           <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/tiktok.svg" alt="TikTok" class="w-6 h-6" />
           TikTok
         </a>

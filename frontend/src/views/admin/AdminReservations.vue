@@ -65,8 +65,10 @@ import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
 import Echo from '@/plugins/echo.js';
+import { useToast } from 'vue-toastification';
 
 const userStore = useUserStore();
+const toast = useToast();
 const reservations = ref([]);
 const loading = ref(true);
 const approvingId = ref(null);
@@ -98,9 +100,9 @@ async function approveReservation(id) {
     await api.post(`/reservations/${id}/approve`);
     await fetchReservations();
     await fetchNotifications();
-    // Optionnel : afficher un toast de succès
+    toast.success('Réservation approuvée avec succès !');
   } catch (e) {
-    // Optionnel : afficher un toast d'erreur
+    toast.error('Erreur lors de l\'approbation de la réservation.');
     await fetchReservations();
     await fetchNotifications();
   } finally {
@@ -114,9 +116,9 @@ async function rejectReservation(id) {
     await api.post(`/reservations/${id}/reject`);
     await fetchReservations();
     await fetchNotifications();
-    // Optionnel : afficher un toast de succès
+    toast.success('Réservation rejetée avec succès !');
   } catch (e) {
-    // Optionnel : afficher un toast d'erreur
+    toast.error('Erreur lors du rejet de la réservation.');
     await fetchReservations();
     await fetchNotifications();
   } finally {

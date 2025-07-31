@@ -109,6 +109,7 @@ import { ref, reactive, onMounted } from 'vue';
 import api from '@/plugins/axios';
 import { Carousel, Slide } from 'vue3-carousel';
 import 'vue3-carousel/dist/carousel.css';
+import { useToast } from 'vue-toastification';
 
 const terrains = ref([]);
 const locations = ref([]);
@@ -131,6 +132,8 @@ const deleteTerrainId = ref(null);
 const showImageModal = ref(false);
 const imageModalList = ref([]);
 const imageModalIndex = ref(0);
+
+const toast = useToast();
 
 function openImageModal(photo, allPhotos) {
   imageModalList.value = allPhotos;
@@ -218,8 +221,9 @@ async function submitForm() {
     }
     closeForm();
     fetchTerrains();
+    toast.success('Terrain sauvegardé avec succès !');
   } catch (e) {
-    // Optionnel : gestion d'erreur
+    toast.error('Erreur lors de la sauvegarde du terrain.');
   }
 }
 
@@ -231,6 +235,9 @@ async function deleteTerrain(id) {
   try {
     await api.delete(`/terrains/${id}`);
     fetchTerrains();
+    toast.success('Terrain supprimé avec succès !');
+  } catch (e) {
+    toast.error('Erreur lors de la suppression du terrain.');
   } finally {
     showDeleteModal.value = false;
     deleteTerrainId.value = null;
@@ -240,7 +247,10 @@ async function deleteImage(terrainId, photoUrl) {
   try {
     await api.delete(`/terrains/${terrainId}/photos`, { data: { url: photoUrl } });
     fetchTerrains();
-  } catch (e) {}
+    toast.success('Photo supprimée avec succès !');
+  } catch (e) {
+    toast.error('Erreur lors de la suppression de la photo.');
+  }
 }
 
 onMounted(() => {

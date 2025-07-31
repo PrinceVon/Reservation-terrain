@@ -112,7 +112,6 @@
       <div class="flex flex-wrap gap-4 mt-8">
         <router-link to="/client/reservations" class="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700 transition font-bold">Mes réservations</router-link>
         <router-link to="/terrains" class="px-6 py-3 bg-green-600 text-white rounded hover:bg-green-700 transition font-bold">Réserver un terrain</router-link>
-        <router-link to="/client/messages" class="px-6 py-3 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition font-bold">Messagerie</router-link>
         <router-link to="/reviews" class="px-6 py-3 bg-purple-600 text-white rounded hover:bg-purple-700 transition font-bold">Avis Application</router-link>
         <router-link to="/profile" class="px-6 py-3 bg-gray-700 text-white rounded hover:bg-gray-800 transition font-bold">Profil</router-link>
       </div>

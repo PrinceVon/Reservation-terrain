@@ -1,12 +1,36 @@
 <template>
   <div class="p-4 md:p-8">
     <h1 class="text-2xl font-bold text-green-700 mb-6">Calendrier des réservations (tous terrains)</h1>
-    <div class="mb-4 flex flex-wrap gap-2 items-center">
-      <label class="font-semibold">Filtrer par terrain :</label>
-      <select v-model="selectedTerrain" class="border rounded px-2 py-1">
-        <option value="">Tous</option>
-        <option v-for="t in terrains" :key="t.id" :value="t.id">{{ t.name }}</option>
-      </select>
+    <div class="mb-4 flex flex-wrap gap-4 items-center">
+      <div class="flex items-center gap-2">
+        <label class="font-semibold">Filtrer par terrain :</label>
+        <select v-model="selectedTerrain" class="border rounded px-2 py-1">
+          <option value="">Tous</option>
+          <option v-for="t in terrains" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label class="font-semibold">Filtrer par statut :</label>
+        <select v-model="selectedStatus" class="border rounded px-2 py-1">
+          <option value="">Tous</option>
+          <option value="en attente">En attente</option>
+          <option value="approuvée">Approuvée</option>
+          <option value="payée">Payée</option>
+        </select>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label class="font-semibold">Filtrer par localité :</label>
+        <select v-model="selectedLocation" class="border rounded px-2 py-1">
+          <option value="">Toutes</option>
+          <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
+        </select>
+      </div>
+      
+      <button @click="refreshCalendar" class="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700">
+        Actualiser
+      </button>
     </div>
     <FullCalendar
       :options="calendarOptions"
@@ -22,6 +46,9 @@
         <div class="mb-2"><span class="font-semibold">Statut :</span> <span :class="statusClass(eventDetails.statut)">{{ eventDetails.statut }}</span></div>
         <div class="mb-2"><span class="font-semibold">Début :</span> {{ formatDate(eventDetails.debut) }}</div>
         <div class="mb-2"><span class="font-semibold">Fin :</span> {{ formatDate(eventDetails.fin) }}</div>
+        <div v-if="eventDetails.count > 1" class="mb-2">
+          <span class="font-semibold text-orange-600">⚠️ {{ eventDetails.count }} réservations identiques détectées</span>
+        </div>
         <div class="flex justify-end mt-6">
           <button @click="showEventModal = false" class="px-4 py-2 rounded bg-green-600 text-white font-bold hover:bg-green-700">Fermer</button>
         </div>
@@ -31,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -41,7 +68,10 @@ import api from '@/plugins/axios';
 
 const events = ref([]);
 const terrains = ref([]);
+const locations = ref([]);
 const selectedTerrain = ref('');
+const selectedStatus = ref('');
+const selectedLocation = ref('');
 
 const showEventModal = ref(false);
 const eventDetails = ref({});
@@ -59,6 +89,8 @@ const calendarOptions = computed(() => ({
   events: filteredEvents.value,
   eventColor: '#22c55e',
   eventDisplay: 'block',
+  eventOverlap: false,
+  slotEventOverlap: false,
   eventClick: info => {
     eventDetails.value = {
       terrain: info.event.extendedProps.terrain,
@@ -66,25 +98,79 @@ const calendarOptions = computed(() => ({
       statut: info.event.extendedProps.status,
       debut: info.event.start,
       fin: info.event.end,
+      count: info.event.extendedProps.count || 1,
     };
     showEventModal.value = true;
+  },
+  eventDidMount: function(info) {
+    // Ajouter des informations supplémentaires à l'événement
+    info.el.title = `${info.event.extendedProps.terrain} - ${info.event.extendedProps.client} (${info.event.extendedProps.status})`;
   },
 }));
 
 const filteredEvents = computed(() => {
-  if (!selectedTerrain.value) return events.value;
-  return events.value.filter(e => e.terrain_id == selectedTerrain.value);
+  let filtered = events.value;
+  
+  if (selectedTerrain.value) {
+    filtered = filtered.filter(e => e.terrain_id == selectedTerrain.value);
+  }
+  
+  return filtered;
 });
 
+async function loadCalendarData() {
+  try {
+    const params = {};
+    if (selectedStatus.value) params.status = selectedStatus.value;
+    if (selectedLocation.value) params.location_id = selectedLocation.value;
+    
+    const res = await api.get('/dashboard/superadmin/calendar', { params });
+    
+    // Dédupliquer les événements côté frontend
+    const uniqueEvents = [];
+    const seenEvents = new Set();
+    
+    res.data.forEach(event => {
+      const eventKey = `${event.terrain_id}-${event.start}-${event.end}`;
+      if (!seenEvents.has(eventKey)) {
+        seenEvents.add(eventKey);
+        uniqueEvents.push(event);
+      }
+    });
+    
+    events.value = uniqueEvents;
+    
+    // Extraire la liste des terrains pour le filtre
+    const terrainMap = {};
+    events.value.forEach(e => {
+      if (!terrainMap[e.terrain_id]) terrainMap[e.terrain_id] = e.terrain;
+    });
+    terrains.value = Object.entries(terrainMap).map(([id, name]) => ({ id, name }));
+  } catch (error) {
+    console.error('Erreur lors du chargement du calendrier:', error);
+  }
+}
+
+async function loadLocations() {
+  try {
+    const res = await api.get('/locations');
+    locations.value = res.data;
+  } catch (error) {
+    console.error('Erreur lors du chargement des localités:', error);
+  }
+}
+
+async function refreshCalendar() {
+  await loadCalendarData();
+}
+
 onMounted(async () => {
-  const res = await api.get('/dashboard/superadmin/calendar');
-  events.value = res.data;
-  // Extraire la liste des terrains pour le filtre
-  const terrainMap = {};
-  events.value.forEach(e => {
-    if (!terrainMap[e.terrain_id]) terrainMap[e.terrain_id] = e.terrain;
-  });
-  terrains.value = Object.entries(terrainMap).map(([id, name]) => ({ id, name }));
+  await Promise.all([loadCalendarData(), loadLocations()]);
+});
+
+// Watchers pour recharger les données quand les filtres changent
+watch([selectedStatus, selectedLocation], async () => {
+  await loadCalendarData();
 });
 
 function formatDate(date) {

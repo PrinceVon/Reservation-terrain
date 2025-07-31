@@ -59,6 +59,10 @@
         </li>
       </ul>
       <div class="px-6 py-4 border-t flex items-center gap-2">
+        <router-link to="/profile" class="flex items-center gap-2 text-gray-700 hover:text-purple-700">
+          <span class="inline-block w-8 h-8 bg-gray-200 rounded-full"></span>
+          <span>{{ userStore.user?.name || 'Profil' }}</span>
+        </router-link>
         <button @click="$emit('logout')" class="ml-auto text-red-600 hover:underline">Déconnexion</button>
       </div>
     </nav>
@@ -71,6 +75,9 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useUserStore } from '@/store/user';
+
+const userStore = useUserStore();
 const showDrawer = ref(false);
 function openDrawer() { showDrawer.value = true; }
 function closeDrawer() { showDrawer.value = false; }

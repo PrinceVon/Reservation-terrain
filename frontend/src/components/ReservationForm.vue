@@ -196,9 +196,18 @@ function validateSlot() {
   if (!startTime.value || !endTime.value) return;
   const start = startTime.value;
   const end = endTime.value;
-  slotConflict.value = occupiedSlots.value.some(slot =>
-    (start < slot.end_time && end > slot.start_time)
-  );
+  
+  // Nouvelle logique : permettre les réservations consécutives
+  // Une réservation peut commencer exactement quand une autre se termine
+  slotConflict.value = occupiedSlots.value.some(slot => {
+    // Vérifier si la nouvelle réservation chevauche une réservation existante
+    return (
+      // La nouvelle réservation commence pendant qu'une autre est en cours
+      (start < slot.end_time && end > slot.start_time) ||
+      // La nouvelle réservation englobe complètement une réservation existante
+      (start <= slot.start_time && end >= slot.end_time)
+    );
+  });
 }
 
 function calculatePrice() {
