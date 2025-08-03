@@ -1,7 +1,7 @@
 <template>
-  <div class="flex min-h-screen bg-gray-50">
+  <div class="flex min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
     <AdminSidebar @logout="handleLogout" />
-    <main class="flex-1 ml-0 md:ml-64 p-4 md:p-8 transition-all duration-300">
+    <main class="flex-1 ml-0 md:ml-64 p-4 md:p-8 transition-all duration-300 min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       <router-view />
     </main>
   </div>

@@ -3,11 +3,11 @@
     <h1 class="text-2xl font-bold text-green-700 mb-6">Calendrier des réservations (tous terrains)</h1>
     <div class="mb-4 flex flex-wrap gap-4 items-center">
       <div class="flex items-center gap-2">
-        <label class="font-semibold">Filtrer par terrain :</label>
-        <select v-model="selectedTerrain" class="border rounded px-2 py-1">
-          <option value="">Tous</option>
-          <option v-for="t in terrains" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
+      <label class="font-semibold">Filtrer par terrain :</label>
+      <select v-model="selectedTerrain" class="border rounded px-2 py-1">
+        <option value="">Tous</option>
+        <option v-for="t in terrains" :key="t.id" :value="t.id">{{ t.name }}</option>
+      </select>
       </div>
       
       <div class="flex items-center gap-2">
@@ -140,12 +140,12 @@ async function loadCalendarData() {
     
     events.value = uniqueEvents;
     
-    // Extraire la liste des terrains pour le filtre
-    const terrainMap = {};
-    events.value.forEach(e => {
-      if (!terrainMap[e.terrain_id]) terrainMap[e.terrain_id] = e.terrain;
-    });
-    terrains.value = Object.entries(terrainMap).map(([id, name]) => ({ id, name }));
+  // Extraire la liste des terrains pour le filtre
+  const terrainMap = {};
+  events.value.forEach(e => {
+    if (!terrainMap[e.terrain_id]) terrainMap[e.terrain_id] = e.terrain;
+  });
+  terrains.value = Object.entries(terrainMap).map(([id, name]) => ({ id, name }));
   } catch (error) {
     console.error('Erreur lors du chargement du calendrier:', error);
   }

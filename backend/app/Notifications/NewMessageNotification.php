@@ -3,51 +3,52 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use App\Models\Reservation;
-use App\Models\Message;
 
 class NewMessageNotification extends Notification
 {
     use Queueable;
 
-    public $reservation;
-    public $message;
-    public $sender;
-
-    public function __construct(Reservation $reservation, Message $message)
+    /**
+     * Create a new notification instance.
+     */
+    public function __construct()
     {
-        $this->reservation = $reservation;
-        $this->message = $message;
-        $this->sender = $message->user;
+        //
     }
 
-    public function via($notifiable)
+    /**
+     * Get the notification's delivery channels.
+     *
+     * @return array<int, string>
+     */
+    public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['mail'];
     }
 
-    public function toArray($notifiable)
+    /**
+     * Get the mail representation of the notification.
+     */
+    public function toMail(object $notifiable): MailMessage
     {
-        $senderName = $this->sender->name;
-        $senderRole = $this->sender->role;
-        
-        if ($senderRole === 'admin') {
-            $messageText = "Un admin ({$senderName}) a envoyé un message : \"" . substr($this->message->content, 0, 50) . "...\"";
-        } else {
-            $messageText = "Le client ({$senderName}) a envoyé un message : \"" . substr($this->message->content, 0, 50) . "...\"";
-        }
+        return (new MailMessage)
+            ->line('The introduction to the notification.')
+            ->action('Notification Action', url('/'))
+            ->line('Thank you for using our application!');
+    }
 
+    /**
+     * Get the array representation of the notification.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(object $notifiable): array
+    {
         return [
-            'reservation_id' => $this->reservation->id,
-            'terrain' => $this->reservation->terrain->name,
-            'date' => $this->reservation->date,
-            'start_time' => $this->reservation->start_time,
-            'end_time' => $this->reservation->end_time,
-            'message' => $messageText,
-            'sender_name' => $senderName,
-            'sender_role' => $senderRole,
-            'message_content' => $this->message->content
+            //
         ];
     }
 }

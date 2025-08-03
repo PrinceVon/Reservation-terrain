@@ -1,189 +1,383 @@
 <template>
-  <div class="w-full p-8">
-    <h1 class="text-2xl font-bold mb-6 text-green-700">Mes réservations</h1>
-    <div v-if="loading" class="text-center py-8 text-gray-900 text-lg font-semibold">Chargement...</div>
-    <div v-else-if="reservations.length === 0" class="text-gray-700 text-lg font-semibold">Aucune réservation trouvée.</div>
-    <table v-else class="min-w-full bg-white rounded shadow overflow-hidden">
-      <thead>
-        <tr class="bg-green-100">
-          <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Terrain</th>
-          <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Date</th>
-          <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Heure</th>
-          <th class="py-3 px-4 text-left text-gray-900 font-bold text-lg">Montant</th>
-          <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Statut</th>
-          <th class="py-3 px-4 text-center text-gray-900 font-bold text-lg">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="(r, i) in sortedReservations"
-          :key="r.id"
-          :class="i % 2 === 0 ? 'bg-white' : 'bg-gray-50'"
-          class="border-b border-gray-300 text-gray-900 text-lg"
-        >
-          <td class="py-3 px-4 text-gray-900">{{ r.terrain?.name || '-' }}</td>
-          <td class="py-3 px-4 text-gray-900">{{ formatDate(r.date) }}</td>
-          <td class="py-3 px-4 text-gray-900">{{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}</td>
-          <td class="py-3 px-4 text-gray-900">{{ r.price }} FCFA</td>
-          <td class="py-3 px-4 text-center">
-            <span :class="statusClass(r.status)"> {{ r.status }} </span>
-          </td>
-          <td class="py-3 px-4 text-center">
-            <template v-if="r.status === 'approuvée'">
-              <v-btn color="warning" class="text-white font-bold" @click="openPayment(r)">
-                Payer par TMoney
-              </v-btn>
-            </template>
-            <template v-else-if="r.status === 'payée'">
-              <span class="text-blue-700 font-bold">Payée</span>
-              <v-btn color="info" class="ml-2 text-white font-bold" @click="openReceipt(r)">
-                Voir le reçu
-              </v-btn>
-            </template>
-            <template v-else-if="r.status === 'terminée'">
-              <span class="text-gray-700 font-bold">Terminée</span>
-              <v-btn 
-                v-if="!r.has_review" 
-                color="success" 
-                class="ml-2 text-white font-bold" 
-                @click="openReviewModal(r)"
-              >
-                Laisser un avis
-              </v-btn>
-              <span v-else class="ml-2 text-green-600 font-semibold">✓ Avis déposé</span>
-            </template>
-            <template v-else-if="r.status === 'en négociation'">
-              <v-btn color="yellow darken-2" class="text-white font-bold" @click="openNegotiationChat(r)">
-                Messagerie
-              </v-btn>
-            </template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="client-reservations-wrapper min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative">
+    <!-- Background animé -->
+    <div class="absolute inset-0 pointer-events-none">
+      <div class="absolute inset-0 bg-gradient-to-r from-orange-500/10 to-red-500/10"></div>
+      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-10"></div>
+      <div class="absolute inset-0 bg-black/20"></div>
+    </div>
 
-    <!-- Modal Vuetify pour le paiement TMoney -->
-    <v-dialog v-model="showPaymentModal" max-width="400">
-      <v-card>
-        <v-card-title class="text-lg font-bold text-green-700">Paiement TMoney</v-card-title>
-        <v-card-text>
-          <div class="mb-4">
-            <v-text-field
-              label="Numéro TMoney"
+    <!-- Contenu principal -->
+    <div class="relative z-20 py-20 px-4 w-full">
+      <div class="max-w-7xl mx-auto">
+        <!-- Header spectaculaire -->
+        <div class="text-center mb-16 animate-fade-in-up">
+          <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
+            Mes <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">Réservations</span>
+          </h1>
+          <p class="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            Gérez vos réservations et suivez leur statut en temps réel
+          </p>
+        </div>
+
+        <!-- Contenu principal avec états conditionnels -->
+        <div class="content-wrapper">
+          <!-- Loading state -->
+          <div v-if="loading" class="text-center py-20">
+            <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mb-4"></div>
+            <p class="text-gray-300 text-lg font-medium">Chargement de vos réservations...</p>
+          </div>
+
+          <!-- État vide -->
+          <div v-else-if="reservations.length === 0" class="text-center py-20">
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-12 border border-white/20 shadow-2xl">
+              <div class="text-gray-400 text-8xl mb-6">🏟️</div>
+              <h2 class="text-2xl font-bold text-white mb-4">Aucune réservation trouvée</h2>
+              <p class="text-gray-300 text-lg mb-8">Vous n'avez pas encore de réservations. Commencez par explorer nos terrains !</p>
+              <router-link 
+                to="/terrains" 
+                class="inline-block px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105"
+              >
+                Découvrir les terrains
+              </router-link>
+            </div>
+          </div>
+
+          <!-- Tableau des réservations -->
+          <div v-else class="animate-fade-in-up">
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead>
+                  <tr class="bg-white/10 border-b border-white/20">
+                    <th class="py-6 px-6 text-left text-white font-bold text-lg">Terrain</th>
+                    <th class="py-6 px-6 text-left text-white font-bold text-lg">Date</th>
+                    <th class="py-6 px-6 text-left text-white font-bold text-lg">Heure</th>
+                    <th class="py-6 px-6 text-left text-white font-bold text-lg">Montant</th>
+                    <th class="py-6 px-6 text-center text-white font-bold text-lg">Statut</th>
+                    <th class="py-6 px-6 text-center text-white font-bold text-lg">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(r, i) in sortedReservations"
+                    :key="r.id"
+                    class="border-b border-white/10 hover:bg-white/5 transition-all duration-300"
+                  >
+                    <td class="py-6 px-6 text-white font-semibold">{{ r.terrain?.name || '-' }}</td>
+                    <td class="py-6 px-6 text-gray-300">{{ formatDate(r.date) }}</td>
+                    <td class="py-6 px-6 text-gray-300">{{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}</td>
+                    <td class="py-6 px-6 text-orange-400 font-bold">{{ r.price }} FCFA</td>
+                    <td class="py-6 px-6 text-center">
+                      <span :class="statusClass(r.status)" class="px-4 py-2 rounded-full text-sm font-semibold">
+                        {{ r.status }}
+                      </span>
+                    </td>
+                    <td class="py-6 px-6 text-center">
+                      <template v-if="r.status === 'approuvée'">
+                        <button 
+                          @click="openPayment(r)"
+                          class="px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl font-semibold hover:from-yellow-600 hover:to-orange-600 transition-all duration-300 transform hover:scale-105"
+                        >
+                          Payer par TMoney
+                        </button>
+                      </template>
+                      <template v-else-if="r.status === 'payée'">
+                        <span class="text-blue-400 font-bold">Payée</span>
+                        <button 
+                          @click="openReceipt(r)"
+                          class="ml-3 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300"
+                        >
+                          Voir le reçu
+                        </button>
+                      </template>
+                      <template v-else-if="r.status === 'terminée'">
+                        <span class="text-gray-300 font-bold">Terminée</span>
+                        <button 
+                          v-if="!r.has_review" 
+                          @click="openReviewModal(r)"
+                          class="ml-3 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300"
+                        >
+                          Laisser un avis
+                        </button>
+                        <span v-else class="ml-3 text-green-400 font-semibold">✓ Avis déposé</span>
+                      </template>
+                      <template v-else-if="r.status === 'en négociation'">
+                        <button 
+                          @click="openNegotiationChat(r)"
+                          class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
+                        >
+                          Messagerie
+                        </button>
+                      </template>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Modal moderne pour le paiement TMoney -->
+    <div v-if="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closePaymentModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full p-8">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">💰</span>
+          </div>
+          <h2 class="text-2xl font-black text-white mb-2">Paiement TMoney</h2>
+          <p class="text-gray-300">Entrez votre numéro TMoney pour procéder au paiement</p>
+        </div>
+
+        <div class="space-y-6">
+          <div>
+            <label class="block text-white font-semibold mb-3">Numéro TMoney</label>
+            <input
               v-model="tmoneyNumber"
               type="text"
               required
-              outlined
-              dense
+              class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-orange-500 focus:outline-none transition-all duration-300"
+              placeholder="Ex: 90123456"
             />
           </div>
-          <v-alert type="info" class="mb-2 border-l-4 border-blue-400">
-            Montant à payer : <strong>{{ selectedReservation?.price }} FCFA</strong>
-          </v-alert>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn color="grey" text @click="closePaymentModal">Annuler</v-btn>
-          <v-btn color="success" class="text-white font-bold" @click="payTmoney" :disabled="!tmoneyNumber">Valider le paiement</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
 
-    <v-dialog v-model="showNegotiationChat" max-width="700">
-      <v-card class="flex flex-col h-[90vh] max-h-[90vh]">
-        <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" class="flex-1 min-h-0" />
-        <div style="height: 24px;"></div>
-      </v-card>
-    </v-dialog>
-
-    <v-dialog v-model="showReceiptModal" max-width="500">
-      <v-card>
-        <v-card-title class="text-lg font-bold text-green-700">Reçu de paiement</v-card-title>
-        <v-card-text v-if="receiptReservation">
-          <div class="mb-2"><span class="font-semibold">Réservation n° :</span> {{ receiptReservation.id }}</div>
-          <div class="mb-2"><span class="font-semibold">Terrain :</span> {{ receiptReservation.terrain?.name }}</div>
-          <div class="mb-2"><span class="font-semibold">Localité :</span> {{ receiptReservation.terrain?.location?.name }}</div>
-          <div class="mb-2"><span class="font-semibold">Date :</span> {{ formatDate(receiptReservation.date) }}</div>
-          <div class="mb-2"><span class="font-semibold">Heure :</span> {{ formatTime(receiptReservation.start_time) }} - {{ formatTime(receiptReservation.end_time) }}</div>
-          <div class="mb-2"><span class="font-semibold">Montant payé :</span> {{ receiptReservation.price }} FCFA</div>
-          <div class="mb-2"><span class="font-semibold">Numéro TMoney :</span> {{ receiptReservation.tmoney_number || '-' }}</div>
-          <div class="mb-2"><span class="font-semibold">Statut :</span> <span :class="statusClass(receiptReservation.status)">{{ receiptReservation.status }}</span></div>
-          <div class="mb-2"><span class="font-semibold">Client :</span> {{ userStore.user?.name }}</div>
-          <div class="mb-2"><span class="font-semibold">Date du paiement :</span> {{ new Date().toLocaleString('fr-FR') }}</div>
-          <div class="flex justify-center my-4">
-            <QrcodeVue :value="JSON.stringify({ id: receiptReservation.id })" :size="120" />
-          </div>
-        </v-card-text>
-        <v-card-actions>
-          <v-btn color="primary" class="text-white font-bold" @click="downloadReceiptPDF">Télécharger PDF</v-btn>
-          <v-spacer />
-          <v-btn color="grey" text @click="closeReceiptModal">Fermer</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- Modal pour les avis sur les réservations -->
-    <v-dialog v-model="showReviewModal" max-width="500">
-      <v-card>
-        <v-card-title class="text-lg font-bold text-green-700">Avis sur la réservation</v-card-title>
-        <v-card-text>
-          <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-2">Note</label>
-            <div class="flex space-x-2">
-              <button
-                v-for="star in 5"
-                :key="star"
-                type="button"
-                @click="newReview.rating = star"
-                @mouseenter="hoverRating = star"
-                @mouseleave="hoverRating = 0"
-                class="text-3xl transition-colors cursor-pointer"
-                :style="{
-                  color: (hoverRating >= star || newReview.rating >= star) ? '#fbbf24' : '#9ca3af',
-                  'font-size': '2rem',
-                  'line-height': '1'
-                }"
-              >
-                ★
-              </button>
+          <div class="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border border-blue-500/30 rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-300">Montant à payer :</span>
+              <span class="text-2xl font-bold text-orange-400">{{ selectedReservation?.price }} FCFA</span>
             </div>
-            <p class="text-sm text-gray-500 mt-1">Cliquez sur les étoiles pour noter</p>
           </div>
 
-          <div class="mb-4">
-            <v-textarea
-              v-model="newReview.comment"
-              label="Commentaire (optionnel)"
-              rows="4"
-              outlined
-              dense
-              placeholder="Partagez votre expérience avec ce terrain..."
-              maxlength="500"
-            />
-            <p class="text-sm text-gray-500 mt-1">{{ newReview.comment.length }}/500 caractères</p>
+          <div class="flex gap-4 pt-4">
+            <button
+              @click="closePaymentModal"
+              class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+            >
+              Annuler
+            </button>
+            <button
+              @click="payTmoney"
+              :disabled="!tmoneyNumber"
+              class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-semibold hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+            >
+              Valider le paiement
+            </button>
           </div>
+        </div>
+      </div>
+    </div>
 
-          <div class="bg-gray-50 p-3 rounded">
-            <h4 class="font-semibold text-gray-900 mb-2">Détails de la réservation</h4>
-            <p class="text-sm text-gray-700">Terrain : {{ selectedReservation?.terrain?.name }}</p>
-            <p class="text-sm text-gray-700">Date : {{ selectedReservation ? formatDate(selectedReservation.date) : '' }}</p>
-            <p class="text-sm text-gray-700">Heure : {{ selectedReservation ? formatTime(selectedReservation.start_time) + ' - ' + formatTime(selectedReservation.end_time) : '' }}</p>
+    <!-- Modal moderne pour la négociation -->
+    <div v-if="showNegotiationChat" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showNegotiationChat = false"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col">
+        <div class="p-6 border-b border-white/10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg">
+                <span class="text-2xl">💬</span>
+              </div>
+              <div>
+                <h2 class="text-2xl font-black text-white">Messagerie</h2>
+                <p class="text-gray-300">Négociez avec l'administrateur</p>
+              </div>
+            </div>
+            <button
+              @click="showNegotiationChat = false"
+              class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/20 transition-all duration-300"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn color="grey" text @click="closeReviewModal">Annuler</v-btn>
-          <v-btn 
-            color="success" 
-            class="text-white font-bold" 
-            @click="submitReview" 
-            :disabled="!newReview.rating || isSubmittingReview"
-          >
-            {{ isSubmittingReview ? 'Envoi...' : 'Publier l\'avis' }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+        </div>
+        <div class="flex-1 overflow-hidden">
+          <NegotiationChat v-if="selectedNegotiation" :reservation-id="selectedNegotiation.id" class="h-full" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal moderne pour le reçu -->
+    <div v-if="showReceiptModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeReceiptModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col">
+        <!-- Header fixe -->
+        <div class="p-8 pb-4 flex-shrink-0">
+          <div class="text-center">
+            <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <span class="text-3xl">📄</span>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2">Reçu de paiement</h2>
+            <p class="text-gray-300">Détails de votre transaction</p>
+          </div>
+        </div>
+
+        <!-- Contenu scrollable -->
+        <div v-if="receiptReservation" class="flex-1 overflow-y-auto px-8 pb-8">
+          <div class="space-y-6">
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="grid grid-cols-1 gap-4">
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Réservation n° :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.id }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Terrain :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.terrain?.name }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Localité :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.terrain?.location?.name }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Date :</span>
+                  <span class="text-white font-semibold">{{ formatDate(receiptReservation.date) }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Heure :</span>
+                  <span class="text-white font-semibold">{{ formatTime(receiptReservation.start_time) }} - {{ formatTime(receiptReservation.end_time) }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Montant payé :</span>
+                  <span class="text-orange-400 font-bold text-lg">{{ receiptReservation.price }} FCFA</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Numéro TMoney :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.tmoney_number || '-' }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Statut :</span>
+                  <span :class="statusClass(receiptReservation.status)" class="px-3 py-1 rounded-full text-sm font-semibold">
+                    {{ receiptReservation.status }}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Client :</span>
+                  <span class="text-white font-semibold">{{ userStore.user?.name }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-300">Date du paiement :</span>
+                  <span class="text-white font-semibold">{{ new Date().toLocaleString('fr-FR') }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-center">
+              <div class="bg-white p-4 rounded-xl">
+                <QrcodeVue :value="JSON.stringify({ id: receiptReservation.id })" :size="120" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer fixe -->
+        <div class="p-8 pt-4 flex-shrink-0">
+          <div class="flex gap-4">
+            <button
+              @click="downloadReceiptPDF"
+              class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300"
+            >
+              Télécharger PDF
+            </button>
+            <button
+              @click="closeReceiptModal"
+              class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal moderne pour les avis -->
+    <div v-if="showReviewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeReviewModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col">
+        <!-- Header fixe -->
+        <div class="p-8 pb-4 flex-shrink-0">
+          <div class="text-center">
+            <div class="w-16 h-16 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <span class="text-3xl">⭐</span>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2">Avis sur la réservation</h2>
+            <p class="text-gray-300">Partagez votre expérience</p>
+          </div>
+        </div>
+
+        <!-- Contenu scrollable -->
+        <div class="flex-1 overflow-y-auto px-8 pb-8">
+          <div class="space-y-6">
+            <div>
+              <label class="block text-white font-semibold mb-4">Note</label>
+              <div class="flex space-x-3 justify-center">
+                <button
+                  v-for="star in 5"
+                  :key="star"
+                  type="button"
+                  @click="newReview.rating = star"
+                  @mouseenter="hoverRating = star"
+                  @mouseleave="hoverRating = 0"
+                  class="text-4xl transition-all duration-300 transform hover:scale-110"
+                  :style="{
+                    color: (hoverRating >= star || newReview.rating >= star) ? '#fbbf24' : '#6b7280',
+                    'text-shadow': (hoverRating >= star || newReview.rating >= star) ? '0 0 10px rgba(251, 191, 36, 0.5)' : 'none'
+                  }"
+                >
+                  ★
+                </button>
+              </div>
+              <p class="text-gray-400 text-center mt-2">Cliquez sur les étoiles pour noter</p>
+            </div>
+
+            <div>
+              <label class="block text-white font-semibold mb-3">Commentaire (optionnel)</label>
+              <textarea
+                v-model="newReview.comment"
+                rows="4"
+                class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-orange-500 focus:outline-none transition-all duration-300"
+                placeholder="Partagez votre expérience avec ce terrain..."
+                maxlength="500"
+              />
+              <p class="text-gray-400 text-sm mt-2">{{ newReview.comment.length }}/500 caractères</p>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/20">
+              <h4 class="font-semibold text-white mb-3">Détails de la réservation</h4>
+              <div class="space-y-2 text-sm">
+                <p class="text-gray-300">Terrain : <span class="text-white">{{ selectedReservation?.terrain?.name }}</span></p>
+                <p class="text-gray-300">Date : <span class="text-white">{{ selectedReservation ? formatDate(selectedReservation.date) : '' }}</span></p>
+                <p class="text-gray-300">Heure : <span class="text-white">{{ selectedReservation ? formatTime(selectedReservation.start_time) + ' - ' + formatTime(selectedReservation.end_time) : '' }}</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer fixe -->
+        <div class="p-8 pt-4 flex-shrink-0">
+          <div class="flex gap-4">
+            <button
+              @click="closeReviewModal"
+              class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+            >
+              Annuler
+            </button>
+            <button
+              @click="submitReview"
+              :disabled="!newReview.rating || isSubmittingReview"
+              class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-semibold hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+            >
+              {{ isSubmittingReview ? 'Envoi...' : 'Publier l\'avis' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -360,27 +554,190 @@ async function downloadReceiptPDF() {
   if (!receiptReservation.value) return;
   const r = receiptReservation.value;
   const doc = new jsPDF();
-  doc.setFontSize(16);
-  doc.text('Reçu de paiement - FIVE CITY SPORTS', 14, 18);
+  
+  // Configuration des couleurs
+  const primaryColor = [15, 23, 42]; // slate-900
+  const accentColor = [249, 115, 22]; // orange-500
+  const textColor = [51, 65, 85]; // slate-700
+  const lightTextColor = [100, 116, 139]; // slate-500
+  
+  // En-tête avec logo et titre
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 0, 210, 40, 'F');
+  
+  // Logo (texte stylisé)
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(24);
+  doc.setFont('helvetica', 'bold');
+  doc.text('FIVE CITY SPORTS', 20, 25);
+  
+  // Sous-titre
   doc.setFontSize(12);
-  let y = 32;
-  doc.text(`Réservation n° : ${r.id}`, 14, y); y += 8;
-  doc.text(`Terrain : ${r.terrain?.name || '-'}`, 14, y); y += 8;
-  doc.text(`Localité : ${r.terrain?.location?.name || '-'}`, 14, y); y += 8;
-  doc.text(`Date : ${formatDate(r.date)}`, 14, y); y += 8;
-  doc.text(`Heure : ${formatTime(r.start_time)} - ${formatTime(r.end_time)}`, 14, y); y += 8;
-  doc.text(`Montant payé : ${r.price} FCFA`, 14, y); y += 8;
-  doc.text(`Numéro TMoney : ${r.tmoney_number || '-'}`, 14, y); y += 8;
-  doc.text(`Statut : ${r.status}`, 14, y); y += 8;
-  doc.text(`Client : ${userStore.user?.name || '-'}`, 14, y); y += 8;
-  doc.text(`Date du paiement : ${new Date().toLocaleString('fr-FR')}`, 14, y); y += 8;
-  // Génère le QR code en data URL et l'ajoute au PDF
+  doc.setFont('helvetica', 'normal');
+  doc.text('Réservation de terrains de sport', 20, 35);
+  
+  // Titre principal
+  doc.setTextColor(...accentColor);
+  doc.setFontSize(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text('REÇU DE PAIEMENT', 20, 60);
+  
+  // Ligne de séparation
+  doc.setDrawColor(...accentColor);
+  doc.setLineWidth(0.5);
+  doc.line(20, 65, 190, 65);
+  
+  // Informations de la réservation
+  let y = 85;
+  doc.setTextColor(...textColor);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  
+  // Numéro de réservation
+  doc.text('Réservation n° :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(r.id.toString(), 80, y);
+  y += 15;
+  
+  // Terrain
+  doc.setFont('helvetica', 'bold');
+  doc.text('Terrain :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  // Limiter la largeur du texte du terrain pour éviter l'interférence
+  const terrainName = r.terrain?.name || '-';
+  const maxTerrainWidth = 110; // Largeur maximale avant le QR code
+  if (doc.getTextWidth(terrainName) > maxTerrainWidth) {
+    // Tronquer le texte si nécessaire
+    let truncatedName = terrainName;
+    while (doc.getTextWidth(truncatedName + '...') > maxTerrainWidth && truncatedName.length > 0) {
+      truncatedName = truncatedName.slice(0, -1);
+    }
+    doc.text(truncatedName + '...', 80, y);
+  } else {
+    doc.text(terrainName, 80, y);
+  }
+  y += 15;
+  
+  // Localité
+  doc.setFont('helvetica', 'bold');
+  doc.text('Localité :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  // Limiter la largeur du texte de la localité
+  const locationName = r.terrain?.location?.name || '-';
+  if (doc.getTextWidth(locationName) > maxTerrainWidth) {
+    let truncatedLocation = locationName;
+    while (doc.getTextWidth(truncatedLocation + '...') > maxTerrainWidth && truncatedLocation.length > 0) {
+      truncatedLocation = truncatedLocation.slice(0, -1);
+    }
+    doc.text(truncatedLocation + '...', 80, y);
+  } else {
+    doc.text(locationName, 80, y);
+  }
+  y += 15;
+  
+  // Date
+  doc.setFont('helvetica', 'bold');
+  doc.text('Date :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(formatDate(r.date), 80, y);
+  y += 15;
+  
+  // Heure
+  doc.setFont('helvetica', 'bold');
+  doc.text('Heure :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${formatTime(r.start_time)} - ${formatTime(r.end_time)}`, 80, y);
+  y += 20;
+  
+  // Montant (mis en évidence)
+  doc.setFillColor(...accentColor);
+  doc.rect(20, y - 5, 170, 15, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Montant payé :', 25, y + 5);
+  doc.text(`${r.price} FCFA`, 120, y + 5);
+  y += 25;
+  
+  // Informations de paiement
+  doc.setTextColor(...textColor);
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Informations de paiement :', 20, y);
+  y += 15;
+  
+  // Numéro TMoney
+  doc.setFont('helvetica', 'bold');
+  doc.text('Numéro TMoney :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(r.tmoney_number || '-', 80, y);
+  y += 15;
+  
+  // Statut
+  doc.setFont('helvetica', 'bold');
+  doc.text('Statut :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(r.status, 80, y);
+  y += 15;
+  
+  // Client
+  doc.setFont('helvetica', 'bold');
+  doc.text('Client :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(userStore.user?.name || '-', 80, y);
+  y += 15;
+  
+  // Date du paiement
+  doc.setFont('helvetica', 'bold');
+  doc.text('Date du paiement :', 20, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(new Date().toLocaleString('fr-FR'), 80, y);
+  y += 25;
+  
+  // QR Code (déplacé plus à droite et plus bas)
   const qrValue = JSON.stringify({ id: r.id });
   try {
-    const qrDataUrl = await QRCode.toDataURL(qrValue);
-    doc.addImage(qrDataUrl, 'PNG', 140, 32, 40, 40);
-  } catch (e) {}
-  doc.save(`recu_reservation_${r.id}.pdf`);
+    const qrDataUrl = await QRCode.toDataURL(qrValue, {
+      width: 80,
+      margin: 2,
+      color: {
+        dark: '#0f172a',
+        light: '#ffffff'
+      }
+    });
+    doc.addImage(qrDataUrl, 'PNG', 140, 85, 50, 50);
+    
+    // Légende QR Code
+    doc.setTextColor(...lightTextColor);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Code QR pour vérification', 140, 140);
+  } catch (e) {
+    console.error('Erreur génération QR code:', e);
+  }
+  
+  // Pied de page
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 270, 210, 30, 'F');
+  
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('FIVE CITY SPORTS - Réservation de terrains de sport', 20, 280);
+  doc.text('Merci de votre confiance !', 20, 290);
+  
+  // Ligne de séparation en bas
+  doc.setDrawColor(...accentColor);
+  doc.setLineWidth(0.3);
+  doc.line(20, 285, 190, 285);
+  
+  // Informations légales
+  doc.setTextColor(...lightTextColor);
+  doc.setFontSize(8);
+  doc.text('Ce document est généré automatiquement et fait foi de paiement.', 20, 300);
+  doc.text(`Document généré le ${new Date().toLocaleString('fr-FR')}`, 20, 305);
+  
+  doc.save(`recu_reservation_${r.id}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
 function formatDate(dateStr) {
@@ -401,4 +758,187 @@ function statusClass(status) {
   if (status === 'terminée') return 'text-gray-500 font-semibold';
   return 'text-gray-700';
 }
-</script> 
+</script>
+
+<style scoped>
+/* Animations personnalisées */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Classes d'animation */
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+
+/* Glassmorphism */
+.backdrop-blur-md {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Gradients personnalisés */
+.bg-gradient-to-r.from-orange-500.to-red-500 {
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+}
+
+.bg-gradient-to-r.from-orange-400.to-red-400 {
+  background: linear-gradient(135deg, #fb923c 0%, #f87171 100%);
+}
+
+.bg-gradient-to-r.from-yellow-500.to-orange-500 {
+  background: linear-gradient(135deg, #eab308 0%, #f97316 100%);
+}
+
+.bg-gradient-to-r.from-blue-500.to-cyan-500 {
+  background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+}
+
+.bg-gradient-to-r.from-green-500.to-emerald-500 {
+  background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
+}
+
+.bg-gradient-to-r.from-purple-500.to-pink-500 {
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+}
+
+.bg-gradient-to-r.from-yellow-400.to-orange-400 {
+  background: linear-gradient(135deg, #facc15 0%, #fb923c 100%);
+}
+
+/* Ombres personnalisées */
+.shadow-2xl {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Transitions optimisées */
+.transition-all {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-transform {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Effets de texte */
+.bg-clip-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.drop-shadow-2xl {
+  filter: drop-shadow(0 25px 25px rgba(0, 0, 0, 0.15));
+}
+
+/* Hover effects */
+.hover\:bg-white\/5:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.hover\:bg-white\/10:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.hover\:bg-white\/20:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.hover\:scale-105:hover {
+  transform: scale(1.05);
+}
+
+.hover\:scale-110:hover {
+  transform: scale(1.1);
+}
+
+/* Background effects */
+.bg-white\/10 {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.bg-black\/20 {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+/* Border effects */
+.border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.border-white\/20 {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Loading spinner */
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .text-5xl {
+    font-size: 3rem;
+  }
+  
+  .text-6xl {
+    font-size: 3.5rem;
+  }
+}
+
+/* Z-index management */
+.z-20 {
+  z-index: 20;
+}
+
+.z-50 {
+  z-index: 50;
+}
+
+/* Optimisations de performance */
+* {
+  will-change: auto;
+}
+
+.hover\:bg-white\/5:hover {
+  will-change: background-color;
+}
+
+/* Animations d'entrée pour les sections */
+.animate-fade-in-up:nth-child(1) { animation-delay: 0.1s; }
+.animate-fade-in-up:nth-child(2) { animation-delay: 0.2s; }
+.animate-fade-in-up:nth-child(3) { animation-delay: 0.3s; }
+
+/* Wrapper pour les transitions */
+.client-reservations-wrapper {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.content-wrapper {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+}
+</style> 

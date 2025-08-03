@@ -27,10 +27,10 @@ export const useUserStore = defineStore('user', {
       } catch (error) {
         console.error('Erreur lors de la déconnexion:', error);
       } finally {
-        this.token = null;
-        this.user = null;
-        localStorage.removeItem('access_token');
-        window.location.href = '/';
+      this.token = null;
+      this.user = null;
+      localStorage.removeItem('access_token');
+      window.location.href = '/';
       }
     },
     setUser(user) {

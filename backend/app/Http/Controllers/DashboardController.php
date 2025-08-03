@@ -366,17 +366,17 @@ class DashboardController extends Controller
                 }
                 
                 $events[] = [
-                    'id' => $res->id,
+                'id' => $res->id,
                     'title' => $title,
-                    'start' => $res->date . 'T' . $res->start_time,
-                    'end' => $res->date . 'T' . $res->end_time,
-                    'terrain_id' => $res->terrain->id,
-                    'terrain' => $res->terrain->name,
-                    'client' => $res->user->name,
-                    'status' => $res->status,
-                    'color' => $terrainColors[$res->terrain->id],
+                'start' => $res->date . 'T' . $res->start_time,
+                'end' => $res->date . 'T' . $res->end_time,
+                'terrain_id' => $res->terrain->id,
+                'terrain' => $res->terrain->name,
+                'client' => $res->user->name,
+                'status' => $res->status,
+                'color' => $terrainColors[$res->terrain->id],
                     'count' => $similarReservations->count(),
-                ];
+            ];
             }
         }
 

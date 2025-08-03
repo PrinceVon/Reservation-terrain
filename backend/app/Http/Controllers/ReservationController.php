@@ -370,13 +370,6 @@ class ReservationController extends Controller
         }
         $reservation->status = 'terminée';
         $reservation->save();
-        
-        // Notifier le client que sa réservation a été terminée
-        $reservation->user->notify(new \App\Notifications\ReservationCompletedNotification($reservation));
-        
-        // Déclencher l'événement pour la diffusion en temps réel
-        event(new \App\Events\ReservationCompletedEvent($reservation, 'Votre réservation a été terminée avec succès !'));
-        
         return response()->json($reservation->load('terrain'));
     }
 }

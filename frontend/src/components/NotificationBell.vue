@@ -1,8 +1,8 @@
 <template>
   <div class="relative" ref="notificationContainer">
     <button @click="toggleNotifications" class="relative p-2 text-gray-700 hover:text-green-700">
-      <!-- Icône joviale -->
-      <span style="font-size: 28px; line-height: 1;">🔔</span>
+      <!-- Icône 3D harmonisée -->
+      <span class="notification-icon text-2xl" style="line-height: 1; display: inline-block;">🔔</span>
       <span v-if="unreadCount > 0" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
         {{ unreadCount > 9 ? '9+' : unreadCount }}
       </span>
@@ -74,9 +74,6 @@ onUnmounted(() => {
     if (userStore.user?.role === 'admin') {
       window.Echo.leaveChannel(`admin.${userStore.user.location_id}`);
     }
-    if (userStore.user?.role === 'client') {
-      window.Echo.leaveChannel(`user.${userStore.user.id}`);
-    }
   }
   // Nettoyer l'event listener
   if (clickOutsideHandler) {
@@ -91,23 +88,12 @@ function setupEchoListener() {
   window.Echo.channel('reservations')
     .listen('NewReservationEvent', (e) => {
        fetchNotifications();
-    })
-    .listen('ReservationCompletedEvent', (e) => {
-      fetchNotifications();
     });
 
   // Pour les admins, écouter aussi les canaux privés
   if (userStore.user.role === 'admin') {
     window.Echo.private(`admin.${userStore.user.location_id}`)
       .listen('NewReservationEvent', (e) => {
-        fetchNotifications();
-      });
-  }
-
-  // Pour les clients, écouter les canaux privés pour les notifications personnelles
-  if (userStore.user.role === 'client') {
-    window.Echo.private(`user.${userStore.user.id}`)
-      .listen('ReservationCompletedEvent', (e) => {
         fetchNotifications();
       });
   }
@@ -238,4 +224,60 @@ async function handleNotificationClick(notification) {
     console.error('Erreur lors de la suppression de la notification:', error);
   }
 }
-</script> 
+</script>
+
+<style scoped>
+/* Icône de notification 3D harmonisée */
+.notification-icon {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  transform: perspective(100px) rotateX(5deg);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.notification-icon:hover {
+  transform: perspective(100px) rotateX(5deg) scale(1.1);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+}
+
+
+
+/* Animation pour notifications non lues */
+.notification-icon:has(+ span) {
+  animation: bellRing 2s ease-in-out infinite;
+}
+
+@keyframes bellRing {
+  0%, 100% { 
+    transform: perspective(100px) rotateX(5deg) scale(1); 
+  }
+  50% { 
+    transform: perspective(100px) rotateX(5deg) scale(1.05); 
+  }
+}
+
+/* Effet de brillance au survol */
+.notification-icon::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform 0.6s ease-in-out;
+  pointer-events: none;
+}
+
+.notification-icon:hover::before {
+  transform: translateX(100%);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .notification-icon {
+    font-size: 1.5rem;
+  }
+}
+</style> 

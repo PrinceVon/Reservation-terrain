@@ -15,14 +15,23 @@ class TerrainController extends Controller
      */
     public function index()
     {
-        $terrains = \App\Models\Terrain::with(['images', 'location'])->get();
-        // Ajoute un champ images_urls pour chaque terrain
-        foreach ($terrains as $terrain) {
-            $terrain->images_urls = $terrain->images->map(function($img) {
-                return url('storage/' . ltrim($img->path, '/'));
-            });
-        }
-        return $terrains;
+        // Optimisation avec cache et eager loading
+        $cacheKey = 'terrains_list';
+        $cacheDuration = 300; // 5 minutes
+        
+        $terrains = cache()->remember($cacheKey, $cacheDuration, function () {
+            return \App\Models\Terrain::with(['images', 'location'])
+                ->select('id', 'name', 'description', 'location_id', 'day_price', 'night_price')
+                ->get()
+                ->map(function ($terrain) {
+                    $terrain->images_urls = $terrain->images->map(function($img) {
+                        return url('storage/' . ltrim($img->path, '/'));
+                    });
+                    return $terrain;
+                });
+        });
+        
+        return response()->json($terrains);
     }
 
     /**
