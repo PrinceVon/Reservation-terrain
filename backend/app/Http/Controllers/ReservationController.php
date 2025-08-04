@@ -372,4 +372,72 @@ class ReservationController extends Controller
         $reservation->save();
         return response()->json($reservation->load('terrain'));
     }
+
+    /**
+     * Traiter le paiement FedaPay.
+     */
+    public function payFedaPay(Request $request, $id)
+    {
+        $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        
+        // Vérifier que l'utilisateur est le propriétaire de la réservation
+        if ($user->id !== $reservation->user_id) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        
+        // Vérifier que la réservation est approuvée
+        if ($reservation->status !== 'approuvée') {
+            return response()->json(['message' => 'La réservation doit être approuvée pour être payée.'], 409);
+        }
+        
+        $validator = Validator::make($request->all(), [
+            'transaction_id' => 'required|string',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'required|in:payée'
+        ], [
+            'transaction_id.required' => 'L\'ID de transaction est obligatoire.',
+            'amount.required' => 'Le montant est obligatoire.',
+            'amount.numeric' => 'Le montant doit être un nombre.',
+            'amount.min' => 'Le montant doit être positif.',
+            'status.required' => 'Le statut est obligatoire.',
+            'status.in' => 'Le statut doit être "payée".'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+        
+        // Vérifier que le montant correspond au prix de la réservation
+        if ($request->amount != $reservation->price) {
+            return response()->json(['message' => 'Le montant ne correspond pas au prix de la réservation.'], 422);
+        }
+        
+        try {
+            // Mettre à jour la réservation
+            $reservation->status = 'payée';
+            $reservation->transaction_id = $request->transaction_id;
+            $reservation->payment_method = 'fedapay';
+            $reservation->paid_at = now();
+            $reservation->save();
+            
+            // Notifier les admins de la localité
+            $terrain = $reservation->terrain()->with('location')->first();
+            $admins = \App\Models\User::where('role', 'admin')
+                                     ->where('location_id', $terrain->location_id)
+                                     ->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\ReservationPaidNotification($reservation));
+            }
+            
+            return response()->json([
+                'message' => 'Paiement traité avec succès.',
+                'reservation' => $reservation->load('terrain')
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Erreur paiement FedaPay: ' . $e->getMessage());
+            return response()->json(['message' => 'Erreur lors du traitement du paiement.'], 500);
+        }
+    }
 }

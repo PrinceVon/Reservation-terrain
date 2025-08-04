@@ -22,6 +22,7 @@ const profilePictureUrl = computed(() => {
 
 const notifications = ref([])
 const showNotifMenu = ref(false)
+const showMobileMenu = ref(false)
 const unreadCount = computed(() => notifications.value.filter(n => !n.read_at).length)
 
 async function fetchNotifications() {
@@ -46,6 +47,14 @@ function closeNotifMenu() {
   showNotifMenu.value = false
 }
 
+function toggleMobileMenu() {
+  showMobileMenu.value = !showMobileMenu.value
+}
+
+function closeMobileMenu() {
+  showMobileMenu.value = false
+}
+
 async function markAsRead(id) {
   try {
     await api.patch(`/notifications/${id}/read`)
@@ -67,8 +76,10 @@ function handleLogout() {
 
 <template>
   <div class="min-h-screen w-screen flex flex-col bg-slate-900 overflow-x-hidden">
+    <!-- Overlay pour fermer le menu mobile -->
+    <div v-if="showMobileMenu" @click="closeMobileMenu" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden"></div>
     <!-- Navbar moderne avec style sombre -->
-    <nav class="w-full bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 backdrop-blur-md shadow-2xl border-b border-white/10 fixed top-0 left-0 right-0 z-[100]">
+    <nav class="w-full bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 backdrop-blur-md shadow-2xl border-b border-white/10 fixed top-0 left-0 right-0 z-50">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-20">
           <!-- Logo et navigation principale -->
@@ -142,11 +153,77 @@ function handleLogout() {
                 
                 <!-- Menu déroulant pour mobile -->
                 <div class="relative md:hidden">
-                  <button class="text-gray-300 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-all duration-200">
+                  <button @click="toggleMobileMenu" class="text-gray-300 hover:text-white p-2 rounded-xl hover:bg-white/10 transition-all duration-200">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                   </button>
+                  
+                  <!-- Menu mobile -->
+                  <Transition name="slide-down" appear>
+                    <div v-if="showMobileMenu" class="absolute top-full right-0 mt-2 w-64 bg-gradient-to-b from-slate-800 to-slate-900 rounded-2xl shadow-2xl border border-white/10 backdrop-blur-md z-50">
+                    <div class="p-4 space-y-3">
+                      <RouterLink 
+                        to="/profile" 
+                        @click="closeMobileMenu"
+                        class="flex items-center space-x-3 text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-3 rounded-xl hover:bg-white/10"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <span>Profil</span>
+                      </RouterLink>
+                      
+                      <RouterLink 
+                        v-if="userRole === 'client'" 
+                        to="/client/dashboard" 
+                        @click="closeMobileMenu"
+                        class="flex items-center space-x-3 text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-3 rounded-xl hover:bg-white/10"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span>Espace Client</span>
+                      </RouterLink>
+                      
+                      <RouterLink 
+                        v-if="userRole === 'admin'" 
+                        to="/admin/dashboard" 
+                        @click="closeMobileMenu"
+                        class="flex items-center space-x-3 text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-3 rounded-xl hover:bg-white/10"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span>Espace Admin</span>
+                      </RouterLink>
+                      
+                      <RouterLink 
+                        v-if="userRole === 'superadmin'" 
+                        to="/superadmin/dashboard" 
+                        @click="closeMobileMenu"
+                        class="flex items-center space-x-3 text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-3 rounded-xl hover:bg-white/10"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span>Espace Superadmin</span>
+                      </RouterLink>
+                      
+                      <div class="border-t border-white/10 my-3"></div>
+                      
+                      <button 
+                        @click="handleLogout; closeMobileMenu()" 
+                        class="flex items-center space-x-3 text-red-400 hover:text-red-300 font-semibold transition-all duration-200 w-full px-4 py-3 rounded-xl hover:bg-red-500/10"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Déconnexion</span>
+                      </button>
+                    </div>
+                  </div>
+                    </Transition>
                 </div>
                 
                 <!-- Navigation desktop -->
@@ -179,7 +256,7 @@ function handleLogout() {
                     to="/superadmin/dashboard" 
                     class="text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-2 rounded-xl hover:bg-white/10"
                   >
-                    Superadmin
+                    Espace Superadmin
                   </RouterLink>
                   
                   <button 
@@ -208,7 +285,7 @@ function handleLogout() {
             mode="out-in"
             appear
           >
-            <component :is="Component" :key="route.path" />
+            <component :is="Component" :key="route.name" v-if="Component" />
           </Transition>
         </RouterView>
       </div>
@@ -280,6 +357,17 @@ html {
 
 .hover\:bg-red-500\/10:hover {
   background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* S'assurer que les éléments interactifs sont cliquables */
+a, button, [role="button"], [tabindex] {
+  z-index: 30;
+  position: relative;
+}
+
+/* Éviter les conflits de pointer-events */
+.bg-image, .background-image {
+  pointer-events: none;
 }
 
 /* Gradients personnalisés */
@@ -526,5 +614,27 @@ a:focus {
 .page-enter-active *,
 .page-leave-active * {
   will-change: transform, opacity;
+}
+
+/* Animation pour le menu mobile */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.2s ease-out;
+}
+
+.slide-down-enter-from {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+}
+
+.slide-down-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+}
+
+.slide-down-enter-to,
+.slide-down-leave-from {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 </style>

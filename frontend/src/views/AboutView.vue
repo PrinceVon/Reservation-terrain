@@ -13,7 +13,7 @@
         <!-- Header spectaculaire -->
         <div class="text-center mb-16 animate-fade-in-up">
           <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
-            À propos de <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">FIVE CITY SPORTS</span>
+            À propos de <br><span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">FIVE CITY SPORTS</span>
           </h1>
           <p class="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
             La première plateforme de réservation de terrains de sport au Togo. Notre mission : faciliter l'accès aux infrastructures sportives pour tous, en quelques clics.

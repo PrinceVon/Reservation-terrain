@@ -15,6 +15,10 @@ class Reservation extends Model
         'end_time',
         'price',
         'status',
+        'transaction_id',
+        'payment_method',
+        'paid_at',
+        'tmoney_number',
     ];
 
     public function terrain()

@@ -30,9 +30,9 @@
         <div v-else class="animate-fade-in-up">
           <!-- Header du terrain -->
           <div class="mb-12">
-            <div class="flex flex-col lg:flex-row gap-8 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <!-- Image principale -->
-              <div class="w-full lg:w-1/2">
+              <div class="lg:col-span-1">
                 <div class="relative overflow-hidden rounded-2xl shadow-2xl">
                   <img 
                     :src="terrain.images_urls?.[0] || defaultImage" 
@@ -50,7 +50,7 @@
               </div>
 
               <!-- Informations du terrain -->
-              <div class="w-full lg:w-1/2 space-y-6">
+              <div class="lg:col-span-2 space-y-6">
                 <div>
                   <h1 class="text-4xl lg:text-5xl font-black text-white mb-4 drop-shadow-2xl">
                     {{ terrain.name }}
@@ -61,7 +61,7 @@
                     </svg>
                     <span class="text-lg font-semibold">{{ terrain.location?.name }}</span>
                   </div>
-                  <p class="text-gray-300 text-lg leading-relaxed">{{ terrain.description }}</p>
+                  <p class="text-gray-300 text-lg leading-relaxed whitespace-pre-wrap">{{ terrain.description }}</p>
                 </div>
 
                 <!-- Prix avec design moderne -->
@@ -114,7 +114,9 @@
           <div class="mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réserver ce terrain</h2>
-              <ReservationForm :terrain="terrain" />
+              <div class="max-w-2xl">
+                <ReservationForm :terrain="terrain" />
+              </div>
             </div>
           </div>
 

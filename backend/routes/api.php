@@ -24,7 +24,6 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::middleware(['auth:sanctum'])->post('/logout', [AuthController::class, 'logout']);
 
-// (Google OAuth déplacé dans web.php)
 
 // Routes de vérification d'email
 Route::middleware(['auth:sanctum'])->get('/email/verify', [AuthController::class, 'checkEmailVerification']);
@@ -85,6 +84,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/approve', [App\Http\Controllers\ReservationController::class, 'approve']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/reject', [App\Http\Controllers\ReservationController::class, 'reject']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-fedapay', [App\Http\Controllers\ReservationController::class, 'payFedaPay']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/negociate', [App\Http\Controllers\ReservationController::class, 'startNegotiation']);
 Route::middleware(['auth:sanctum', 'active'])->post('/negotiations/message', [App\Http\Controllers\MessageController::class, 'negotiate']);
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/accept-negotiation', [App\Http\Controllers\ReservationController::class, 'acceptNegotiation']);

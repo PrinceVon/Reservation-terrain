@@ -13,7 +13,7 @@
         <!-- Header spectaculaire -->
         <div class="text-center mb-16 animate-fade-in-up">
           <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
-            Mon <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">Profil</span>
+            Mon <span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">Profil</span>
           </h1>
           <p class="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
             Gérez vos informations personnelles et vos paramètres de compte
@@ -184,7 +184,7 @@
           
         </div>
       </div>
-    </div>
+      </div>
 
     <!-- Lightbox moderne amélioré -->
     <div v-if="showLightbox" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm animate-fade-in" @click="closeLightbox">
@@ -197,12 +197,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
-      
-      <!-- Bouton fermer avec Échap -->
-      <div class="absolute top-6 left-6 text-white/60 text-sm">
-        Appuyez sur Échap pour fermer
-      </div>
-      
+            
       <!-- Image avec animation -->
       <div class="relative animate-scale-in">
         <img 

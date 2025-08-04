@@ -32,7 +32,7 @@
       </div>
     </div>
     <!-- Modal formulaire -->
-    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
       <div class="bg-white rounded shadow-lg w-full max-w-lg p-6 relative">
         <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
         <h2 class="text-xl font-bold mb-4 text-green-700">{{ editingTerrain ? 'Éditer le terrain' : 'Ajouter un terrain' }}</h2>
@@ -76,7 +76,7 @@
       </div>
     </div>
     <!-- Modal image agrandie -->
-    <div v-if="showImageModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
+    <div v-if="showImageModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-70">
       <div class="relative max-w-2xl w-full">
         <button @click="closeImageModal" class="absolute top-2 right-2 text-white text-3xl">&times;</button>
         <Carousel :items-to-show="1" :wrap-around="true" v-model="imageModalIndex">
@@ -91,13 +91,13 @@
       </div>
     </div>
     <!-- Modal confirmation suppression -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer ce terrain ? Cette action est irréversible.</p>
         <div class="flex justify-end gap-2">
           <button @click="showDeleteModal = false" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
-          <button @click="deleteTerrain(deleteTerrainId)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
+          <button @click="deleteTerrain()" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700" :disabled="!deleteTerrainId">Supprimer</button>
         </div>
       </div>
     </div>
@@ -122,17 +122,14 @@ const form = reactive({
   location_id: '',
   day_price: 0,
   night_price: 0,
-  photos: [],
-  photosPreview: [],
+  photosPreview: []
 });
 
-const showDeleteModal = ref(false);
-const deleteTerrainId = ref(null);
-
 const showImageModal = ref(false);
+const showDeleteModal = ref(false);
 const imageModalList = ref([]);
 const imageModalIndex = ref(0);
-
+const deleteTerrainId = ref(null);
 const toast = useToast();
 
 function openImageModal(photo, allPhotos) {
@@ -195,6 +192,7 @@ async function fetchTerrains() {
   try {
     const res = await api.get('/terrains');
     terrains.value = res.data;
+    console.log('Terrains chargés:', terrains.value); // Debug
   } finally {
     loading.value = false;
   }
@@ -228,16 +226,47 @@ async function submitForm() {
 }
 
 function confirmDeleteTerrain(id) {
+  console.log('=== DEBUG SUPPRESSION ===');
+  console.log('ID reçu:', id);
+  console.log('Type de ID:', typeof id);
+  console.log('Terrains disponibles:', terrains.value.map(t => ({ id: t.id, name: t.name })));
+  
+  if (!id || id === 'undefined' || id === undefined) {
+    console.log('❌ ID invalide détecté');
+    toast.error('ID de terrain invalide.');
+    return;
+  }
+  
+  console.log('✅ ID valide, stockage dans deleteTerrainId');
   deleteTerrainId.value = id;
+  console.log('deleteTerrainId.value après stockage:', deleteTerrainId.value);
   showDeleteModal.value = true;
 }
-async function deleteTerrain(id) {
+async function deleteTerrain() {
+  console.log('=== DEBUG FONCTION DELETE ===');
+  console.log('deleteTerrainId.value:', deleteTerrainId.value);
+  console.log('Type de deleteTerrainId.value:', typeof deleteTerrainId.value);
+  
+  const id = deleteTerrainId.value;
+  console.log('ID à supprimer:', id);
+  console.log('Type de ID:', typeof id);
+  
+  // Validation de l'ID
+  if (!id || id === 'undefined' || id === undefined || id === null) {
+    console.log('❌ ID invalide dans deleteTerrain');
+    toast.error('ID de terrain invalide.');
+    showDeleteModal.value = false;
+    deleteTerrainId.value = null;
+    return;
+  }
+
   try {
-    await api.delete(`/terrains/${id}`);
+    const response = await api.delete(`/terrains/${id}`);
     fetchTerrains();
     toast.success('Terrain supprimé avec succès !');
   } catch (e) {
-    toast.error('Erreur lors de la suppression du terrain.');
+    const errorMessage = e.response?.data?.error || 'Erreur lors de la suppression du terrain.';
+    toast.error(errorMessage);
   } finally {
     showDeleteModal.value = false;
     deleteTerrainId.value = null;
@@ -257,4 +286,50 @@ onMounted(() => {
   fetchTerrains();
   fetchLocations();
 });
-</script> 
+</script>
+
+<style scoped>
+/* Styles simples pour les cartes de terrain */
+.bg-white {
+  position: relative;
+  z-index: 1;
+}
+
+.bg-white button {
+  position: relative;
+  z-index: 2;
+}
+
+/* S'assurer que les modales sont au-dessus de tout */
+.fixed.inset-0.z-70 {
+  z-index: 70 !important;
+}
+
+/* Styles pour les cartes de terrains */
+.grid .bg-white {
+  position: relative;
+  z-index: 1;
+}
+
+.grid .bg-white:hover {
+  z-index: 10;
+}
+
+/* S'assurer que les boutons d'action restent cliquables */
+.grid .bg-white button {
+  position: relative;
+  z-index: 15;
+}
+
+/* Override pour les modales */
+.fixed.inset-0 {
+  z-index: 70 !important;
+}
+
+/* Les cartes ne doivent pas être masquées */
+.grid .bg-white {
+  position: relative;
+  z-index: 1;
+  background: white !important;
+}
+</style> 

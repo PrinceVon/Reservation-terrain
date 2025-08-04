@@ -13,7 +13,7 @@
         <!-- Header spectaculaire -->
         <div class="text-center mb-16 animate-fade-in-up">
           <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
-            Mes <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">Réservations</span>
+            Mes <span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">Réservations</span>
           </h1>
           <p class="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
             Gérez vos réservations et suivez leur statut en temps réel
@@ -77,9 +77,9 @@
                       <template v-if="r.status === 'approuvée'">
                         <button 
                           @click="openPayment(r)"
-                          class="px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl font-semibold hover:from-yellow-600 hover:to-orange-600 transition-all duration-300 transform hover:scale-105"
+                          class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
                         >
-                          Payer par TMoney
+                          Payer par Mixx by Yas
                         </button>
                       </template>
                       <template v-else-if="r.status === 'payée'">
@@ -121,36 +121,31 @@
     </div>
   </div>
 
-    <!-- Modal moderne pour le paiement TMoney -->
+    <!-- Modal moderne pour le paiement FedaPay -->
     <div v-if="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closePaymentModal"></div>
       <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full p-8">
         <div class="text-center mb-8">
-          <div class="w-16 h-16 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <span class="text-3xl">💰</span>
+          <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">💳</span>
           </div>
-          <h2 class="text-2xl font-black text-white mb-2">Paiement TMoney</h2>
-          <p class="text-gray-300">Entrez votre numéro TMoney pour procéder au paiement</p>
+          <h2 class="text-2xl font-black text-white mb-2">Paiement Mixx by Yas</h2>
+          <p class="text-gray-300">Cliquez sur le bouton ci-dessous pour procéder au paiement sécurisé</p>
         </div>
 
         <div class="space-y-6">
-          <div>
-            <label class="block text-white font-semibold mb-3">Numéro TMoney</label>
-            <input
-              v-model="tmoneyNumber"
-              type="text"
-              required
-              class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-orange-500 focus:outline-none transition-all duration-300"
-              placeholder="Ex: 90123456"
-            />
-          </div>
-
-          <div class="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border border-blue-500/30 rounded-xl p-4">
+          <div class="bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-500/30 rounded-xl p-4">
             <div class="flex items-center justify-between">
               <span class="text-gray-300">Montant à payer :</span>
-              <span class="text-2xl font-bold text-orange-400">{{ selectedReservation?.price }} FCFA</span>
+              <span class="text-2xl font-bold text-purple-400">{{ selectedReservation?.price }} FCFA</span>
+            </div>
+            <div class="mt-2 text-sm text-gray-400">
+              Terrain : {{ selectedReservation?.terrain?.name }}
             </div>
           </div>
+
+          <!-- Bouton FedaPay -->
+          <div id="fedapay-container" class="w-full"></div>
 
           <div class="flex gap-4 pt-4">
             <button
@@ -158,13 +153,6 @@
               class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
             >
               Annuler
-            </button>
-            <button
-              @click="payTmoney"
-              :disabled="!tmoneyNumber"
-              class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-semibold hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
-            >
-              Valider le paiement
             </button>
           </div>
         </div>
@@ -247,8 +235,16 @@
                   <span class="text-orange-400 font-bold text-lg">{{ receiptReservation.price }} FCFA</span>
                 </div>
                 <div class="flex justify-between">
+                  <span class="text-gray-300">Méthode de paiement :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.payment_method === 'fedapay' ? 'Mixx by Yas' : (receiptReservation.tmoney_number ? 'TMoney' : '-') }}</span>
+                </div>
+                <div v-if="receiptReservation.transaction_id" class="flex justify-between">
+                  <span class="text-gray-300">ID Transaction :</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.transaction_id }}</span>
+                </div>
+                <div v-if="receiptReservation.tmoney_number" class="flex justify-between">
                   <span class="text-gray-300">Numéro TMoney :</span>
-                  <span class="text-white font-semibold">{{ receiptReservation.tmoney_number || '-' }}</span>
+                  <span class="text-white font-semibold">{{ receiptReservation.tmoney_number }}</span>
                 </div>
                 <div class="flex justify-between">
                   <span class="text-gray-300">Statut :</span>
@@ -382,7 +378,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, onUnmounted } from 'vue';
+import { ref, onMounted, computed, onUnmounted, nextTick } from 'vue';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
@@ -391,6 +387,7 @@ import jsPDF from 'jspdf';
 import QrcodeVue from 'qrcode.vue';
 import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
+import { getFedaPayConfig } from '@/config/fedapay';
 
 const userStore = useUserStore();
 const toast = useToast();
@@ -402,7 +399,7 @@ const sortedReservations = computed(() => {
 });
 const showPaymentModal = ref(false);
 const selectedReservation = ref(null);
-const tmoneyNumber = ref('');
+const fedapayWidget = ref(null);
 const showNegotiationChat = ref(false);
 const selectedNegotiation = ref(null);
 const showReceiptModal = ref(false);
@@ -469,32 +466,183 @@ async function fetchReservations() {
 }
 
 function openPayment(reservation) {
+  console.log('💳 Ouverture du modal de paiement...');
+  console.log('Réservation sélectionnée:', reservation);
+  
   showPaymentModal.value = true;
   selectedReservation.value = reservation;
-  tmoneyNumber.value = '';
+  
+  // Initialiser FedaPay après que le modal soit ouvert
+  nextTick(() => {
+    console.log('🔄 Initialisation FedaPay après nextTick...');
+    initFedaPay();
+  });
 }
 
 function closePaymentModal() {
   showPaymentModal.value = false;
   selectedReservation.value = null;
-  tmoneyNumber.value = '';
+  fedapayWidget.value = null;
 }
 
-async function payTmoney() {
-  if (!tmoneyNumber.value || !selectedReservation.value) return;
-  try {
-    await api.post(`/reservations/${selectedReservation.value.id}/pay-tmoney`, { tmoney_number: tmoneyNumber.value });
-    // Récupère la réservation complète avant de réinitialiser selectedReservation
-    const res = await api.get(`/reservations/${selectedReservation.value.id}`);
-    receiptReservation.value = res.data;
-    showReceiptModal.value = true;
-    closePaymentModal(); // selectedReservation.value = null ici, après
-    await fetchReservations();
-    toast.success('Paiement effectué avec succès !');
-  } catch (error) {
-    toast.error('Erreur lors du paiement.');
+function initFedaPay() {
+  // Charger le script FedaPay s'il n'est pas déjà chargé
+  if (!window.FedaPay) {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+    script.onload = () => {
+      createFedaPayWidget();
+    };
+    document.head.appendChild(script);
+  } else {
+    createFedaPayWidget();
   }
 }
+
+function createFedaPayWidget() {
+  console.log('🔧 Création du widget FedaPay...');
+  console.log('selectedReservation.value:', selectedReservation.value);
+  
+  if (!selectedReservation.value || !window.FedaPay) {
+    console.error('❌ Données manquantes:', { 
+      reservation: !!selectedReservation.value, 
+      fedapay: !!window.FedaPay 
+    });
+    return;
+  }
+  
+  const container = document.getElementById('fedapay-container');
+  if (!container) {
+    console.error('❌ Conteneur FedaPay non trouvé');
+    return;
+  }
+  
+  // Nettoyer le conteneur
+  container.innerHTML = '';
+  
+  // Vérifier que le prix est bien défini
+  if (!selectedReservation.value.price || selectedReservation.value.price <= 0) {
+    console.error('❌ Prix invalide:', selectedReservation.value.price);
+    toast.error('Prix de la réservation invalide.');
+    return;
+  }
+  
+  console.log('✅ Prix valide:', selectedReservation.value.price);
+  
+  // Créer le bouton FedaPay
+  const button = document.createElement('button');
+  button.id = 'fedapay-button';
+  button.className = 'w-full px-6 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105';
+  button.textContent = `Payer ${selectedReservation.value.price} FCFA`;
+  
+  container.appendChild(button);
+  
+  // Initialiser FedaPay avec la configuration
+  const config = getFedaPayConfig();
+  console.log('🔧 Configuration FedaPay:', config);
+  
+  const fedaPayConfig = {
+    public_key: config.public_key,
+    environment: config.environment,
+    transaction: {
+      amount: selectedReservation.value.price,
+      description: `Réservation terrain ${selectedReservation.value.terrain?.name || 'Terrain'}`,
+      currency: 'XOF'
+    },
+    customer: {
+      email: userStore.user?.email || '',
+      firstname: userStore.user?.name?.split(' ')[0] || '',
+      lastname: userStore.user?.name?.split(' ').slice(1).join(' ') || ''
+    },
+    onComplete: function(reason, transaction) {
+      console.log('🎯 Callback FedaPay:', { reason, transaction });
+      
+      // Vérifier si le paiement est réussi
+      if (reason && reason.reason === 'CHECKOUT COMPLETE' && reason.transaction) {
+        console.log('✅ Paiement réussi:', reason.transaction);
+        // Paiement réussi
+        handlePaymentSuccess(reason.transaction);
+      } else if (reason && reason.reason === 'DIALOG DISMISSED') {
+        console.log('❌ Paiement annulé par l\'utilisateur');
+        toast.error('Paiement annulé.');
+        closePaymentModal();
+      } else {
+        console.log('❌ Paiement échoué:', reason);
+        toast.error('Paiement échoué.');
+        closePaymentModal();
+      }
+    }
+  };
+  
+  console.log('🔧 Configuration finale:', fedaPayConfig);
+  
+  try {
+    fedapayWidget.value = window.FedaPay.init('#fedapay-button', fedaPayConfig);
+    console.log('✅ Widget FedaPay initialisé avec succès');
+  } catch (error) {
+    console.error('❌ Erreur initialisation FedaPay:', error);
+    toast.error('Erreur lors de l\'initialisation du paiement.');
+  }
+}
+
+async function handlePaymentSuccess(transaction) {
+  try {
+    console.log('💳 Paiement FedaPay réussi:', transaction);
+    
+    // Extraire les données de transaction selon la structure FedaPay
+    const transactionId = transaction.id || transaction.transaction_id || `fedapay_${Date.now()}`;
+    const amount = transaction.amount || selectedReservation.value.price;
+    
+    console.log('🔧 Données transaction:', { transactionId, amount });
+    console.log('🔧 Transaction complète:', transaction);
+    
+    // Validation côté frontend
+    if (!transactionId) {
+      console.error('❌ Transaction ID manquant:', transactionId);
+      toast.error('Erreur: ID de transaction manquant.');
+      return;
+    }
+    
+    // Convertir en string si c'est un nombre
+    const transactionIdString = String(transactionId);
+    
+    if (!amount || amount <= 0) {
+      console.error('❌ Montant invalide:', amount);
+      toast.error('Erreur: Montant invalide.');
+      return;
+    }
+    
+    // Mettre à jour la réservation côté serveur
+    const paymentData = {
+      transaction_id: transactionIdString,
+      amount: amount,
+      status: 'payée'
+    };
+    
+    console.log('📤 Données envoyées au serveur:', paymentData);
+    
+    await api.post(`/reservations/${selectedReservation.value.id}/pay-fedapay`, paymentData);
+    
+    // Récupérer la réservation mise à jour
+    const res = await api.get(`/reservations/${selectedReservation.value.id}`);
+    receiptReservation.value = res.data;
+    
+    // Afficher le reçu
+    showReceiptModal.value = true;
+    closePaymentModal();
+    
+    // Rafraîchir la liste des réservations
+    await fetchReservations();
+    
+    toast.success('Paiement effectué avec succès !');
+  } catch (error) {
+    console.error('❌ Erreur mise à jour réservation:', error);
+    console.error('❌ Détails de l\'erreur:', error.response?.data);
+    toast.error('Erreur lors de la mise à jour de la réservation.');
+  }
+}
+
+// Fonction payTmoney supprimée car remplacée par FedaPay
 
 function openNegotiationChat(reservation) {
   selectedNegotiation.value = reservation;

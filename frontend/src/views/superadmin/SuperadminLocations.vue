@@ -60,7 +60,7 @@
     <div v-if="error" class="text-red-600 mt-4">{{ error }}</div>
 
     <!-- Modale de confirmation de suppression -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+    <div v-if="showModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
       <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer la localité <span class="font-semibold">{{ locationToDelete?.name }}</span> ?</p>

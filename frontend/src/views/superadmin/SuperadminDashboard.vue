@@ -13,7 +13,7 @@
         <!-- Header spectaculaire -->
         <div class="text-center mb-16 animate-fade-in-up">
           <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
-            Dashboard <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">Superadmin</span>
+            Dashboard <span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">Superadmin</span>
           </h1>
           <p class="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
             Gérez l'ensemble de la plateforme et suivez les performances globales
@@ -370,8 +370,8 @@ export default {
   z-index: 20;
 }
 
-.z-50 {
-  z-index: 50;
+.z-70 {
+  z-index: 70;
 }
 
 /* Pointer events pour les éléments interactifs */

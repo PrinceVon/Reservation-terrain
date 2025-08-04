@@ -15,6 +15,11 @@ class TerrainController extends Controller
      */
     public function index()
     {
+        // Invalider le cache si demandé
+        if (request()->has('_t')) {
+            cache()->forget('terrains_list');
+        }
+        
         // Optimisation avec cache et eager loading
         $cacheKey = 'terrains_list';
         $cacheDuration = 300; // 5 minutes
@@ -47,6 +52,10 @@ class TerrainController extends Controller
                 $terrain->images()->create(['path' => $path]);
             }
         }
+        
+        // Invalider le cache
+        cache()->forget('terrains_list');
+        
         return $terrain->load('images', 'location');
     }
 
@@ -79,6 +88,10 @@ class TerrainController extends Controller
                 $terrain->images()->create(['path' => $path]);
             }
         }
+        
+        // Invalider le cache
+        cache()->forget('terrains_list');
+        
         return $terrain->load('images', 'location');
     }
 
@@ -87,14 +100,50 @@ class TerrainController extends Controller
      */
     public function destroy($id)
     {
-        $terrain = Terrain::findOrFail($id);
-        // Supprimer les images du stockage
-        foreach ($terrain->images as $image) {
-            Storage::disk('public')->delete($image->path);
-            $image->delete();
+        // Validation de l'ID
+        if (!$id || $id === 'undefined' || !is_numeric($id)) {
+            return response()->json([
+                'error' => 'ID de terrain invalide.'
+            ], 400);
         }
-        $terrain->delete();
-        return response()->json(['message' => 'Terrain supprimé avec succès.']);
+
+        try {
+            $terrain = Terrain::findOrFail($id);
+            
+            // Vérifier s'il y a des réservations actives
+            $activeReservations = $terrain->reservations()
+                ->whereIn('status', ['en attente', 'approuvée', 'payée'])
+                ->count();
+            
+            if ($activeReservations > 0) {
+                return response()->json([
+                    'error' => 'Impossible de supprimer ce terrain car il a des réservations actives.'
+                ], 422);
+            }
+            
+            // Supprimer les images du stockage
+            foreach ($terrain->images as $image) {
+                Storage::disk('public')->delete($image->path);
+                $image->delete();
+            }
+            
+            $terrain->delete();
+            
+            // Invalider le cache
+            cache()->forget('terrains_list');
+            
+            return response()->json(['message' => 'Terrain supprimé avec succès.']);
+            
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'error' => 'Terrain non trouvé.'
+            ], 404);
+        } catch (\Exception $e) {
+            \Log::error('Erreur suppression terrain: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Erreur lors de la suppression du terrain.'
+            ], 500);
+        }
     }
 
     /**

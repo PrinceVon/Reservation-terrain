@@ -41,9 +41,9 @@
       </table>
     </div>
 
-    <!-- Formulaire d'ajout/édition -->
-    <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-      <div class="bg-white rounded shadow-lg w-full max-w-2xl p-8 relative">
+    <!-- Modal formulaire -->
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
+      <div class="bg-white rounded shadow-lg w-full max-w-lg p-6 relative">
         <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
         <h2 class="text-xl font-bold mb-4 text-purple-700">{{ editingTerrain ? 'Éditer le terrain' : 'Ajouter un terrain' }}</h2>
         <form @submit.prevent="submitForm">
@@ -53,7 +53,7 @@
           </div>
           <div class="mb-3">
             <label class="block font-semibold mb-1">Description</label>
-            <textarea v-model="form.description" class="w-full border rounded px-3 py-2" rows="2"></textarea>
+            <textarea v-model="form.description" class="w-full border rounded px-3 py-2" required></textarea>
           </div>
           <div class="mb-3">
             <label class="block font-semibold mb-1">Localité</label>
@@ -63,58 +63,47 @@
           </div>
           <div class="mb-3 flex gap-4">
             <div class="flex-1">
-              <label class="block font-semibold mb-1">Tarif jour (06h-18h)</label>
+              <label class="block font-semibold mb-1">Tarif jour (FCFA)</label>
               <input v-model.number="form.day_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
             </div>
             <div class="flex-1">
-              <label class="block font-semibold mb-1">Tarif nuit (18h-06h)</label>
+              <label class="block font-semibold mb-1">Tarif nuit (FCFA)</label>
               <input v-model.number="form.night_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
             </div>
           </div>
           <div class="mb-3">
-            <label class="block font-semibold mb-1">Images</label>
-            <input type="file" multiple accept="image/*" @change="handleFiles" class="mb-2" />
-            <div class="flex flex-wrap gap-2 mb-2">
-              <div v-for="(img, idx) in previews" :key="idx" class="relative group">
-                <img :src="img" class="w-20 h-20 object-cover rounded shadow" />
-                <button type="button" @click="removePreview(idx)" class="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-80 group-hover:opacity-100 transition">&times;</button>
-              </div>
-            </div>
-            <div v-if="editingTerrain && form.images && form.images.length" class="flex flex-wrap gap-2 mb-2">
-              <div v-for="img in form.images" :key="img.id" class="relative group">
-                <img :src="img.url" class="w-20 h-20 object-cover rounded shadow" />
-                <button type="button" @click="removeImage(img)" class="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-80 group-hover:opacity-100 transition">&times;</button>
-              </div>
+            <label class="block font-semibold mb-1">Ajouter des photos</label>
+            <input type="file" multiple @change="handlePhotoUpload" class="w-full" />
+            <div class="flex gap-2 mt-2">
+              <img v-for="(photo, idx) in form.photosPreview" :key="idx" :src="photo" class="w-16 h-16 object-cover rounded" />
             </div>
           </div>
           <div class="mt-6 flex justify-end gap-2">
             <button type="button" @click="closeForm" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
-            <button type="submit" class="px-4 py-2 rounded bg-purple-700 text-white font-bold hover:bg-purple-800">{{ editingTerrain ? 'Enregistrer' : 'Ajouter' }}</button>
+            <button type="submit" class="px-4 py-2 rounded bg-purple-600 text-white font-bold hover:bg-purple-700">{{ editingTerrain ? 'Enregistrer' : 'Ajouter' }}</button>
           </div>
         </form>
       </div>
     </div>
-
-    <!-- Modale de confirmation de suppression -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+    <!-- Modal confirmation suppression -->
+    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
-        <p class="mb-6">Voulez-vous vraiment supprimer le terrain <span class="font-semibold">{{ terrainToDelete?.name }}</span> ? Cette action est irréversible.</p>
+        <p class="mb-6">Voulez-vous vraiment supprimer ce terrain ? Cette action est irréversible.</p>
         <div class="flex justify-end gap-2">
           <button @click="showDeleteModal = false" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
-          <button @click="deleteTerrain(terrainToDelete.id)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
+          <button @click="deleteTerrain(deleteTerrainId)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
         </div>
       </div>
     </div>
-
-    <!-- Modale de confirmation de suppression d'image -->
-    <div v-if="showImageDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
-      <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
+    <!-- Modal confirmation suppression image -->
+    <div v-if="showImageDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
+      <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
-        <p class="mb-6">Voulez-vous vraiment supprimer cette image ?</p>
-        <div class="flex justify-end gap-3">
-          <button @click="cancelRemoveImage" class="px-4 py-2 rounded bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 border border-gray-200 transition">Annuler</button>
-          <button @click="confirmRemoveImage" class="px-4 py-2 rounded bg-red-600 text-white font-medium hover:bg-red-700 border border-red-600 transition">Supprimer</button>
+        <p class="mb-6">Voulez-vous vraiment supprimer cette image ? Cette action est irréversible.</p>
+        <div class="flex justify-end gap-2">
+          <button @click="showImageDeleteModal = false" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
+          <button @click="deleteImage(deleteImageTerrainId, deleteImageUrl)" class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700">Supprimer</button>
         </div>
       </div>
     </div>
@@ -142,13 +131,23 @@ const previews = ref([]); // images à uploader (base64)
 const files = ref([]); // fichiers à uploader
 const showDeleteModal = ref(false);
 const terrainToDelete = ref(null);
+const deleteTerrainId = ref(null);
 const showImageDeleteModal = ref(false);
 const imageToDelete = ref(null);
 const toast = useToast();
 
 const fetchTerrains = async () => {
-  const res = await api.get('/terrains');
-  terrains.value = res.data;
+  try {
+    console.log('🔄 Chargement des terrains...');
+    const res = await api.get('/terrains', {
+      params: { _t: Date.now() } // Force le rafraîchissement
+    });
+    terrains.value = res.data;
+    console.log('✅ Terrains chargés:', terrains.value.length);
+  } catch (error) {
+    console.error('❌ Erreur chargement terrains:', error);
+    toast.error('Erreur lors du chargement des terrains.');
+  }
 };
 const fetchLocations = async () => {
   const res = await api.get('/locations');
@@ -225,7 +224,10 @@ const submitForm = async () => {
   data.append('day_price', form.day_price);
   data.append('night_price', form.night_price);
   files.value.forEach(f => data.append('photos[]', f));
+  
   try {
+    console.log('💾 Sauvegarde du terrain...');
+    
     if (editingTerrain.value) {
       await api.post(`/terrains/${editingTerrain.value.id}?_method=PUT`, data, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Terrain modifié avec succès !');
@@ -233,25 +235,64 @@ const submitForm = async () => {
       await api.post('/terrains', data, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Terrain ajouté avec succès !');
     }
-    fetchTerrains();
+    
+    console.log('🔄 Rechargement des terrains...');
+    await fetchTerrains(); // Attendre le rechargement
     closeForm();
+    
   } catch (e) {
+    console.error('❌ Erreur sauvegarde:', e);
     toast.error(e.response?.data?.message || 'Erreur lors de la sauvegarde.');
   }
 };
 const confirmDelete = (terrain) => {
+  console.log('=== DEBUG SUPPRESSION SUPERADMIN ===');
+  console.log('Terrain à supprimer:', terrain);
+  console.log('ID du terrain:', terrain.id);
+  
+  if (!terrain || !terrain.id) {
+    console.log('❌ Terrain ou ID invalide');
+    toast.error('Terrain invalide.');
+    return;
+  }
+  
+  deleteTerrainId.value = terrain.id;
   terrainToDelete.value = terrain;
   showDeleteModal.value = true;
+  console.log('✅ deleteTerrainId.value défini:', deleteTerrainId.value);
 };
 const deleteTerrain = async (id) => {
+  console.log('=== DEBUG FONCTION DELETE SUPERADMIN ===');
+  console.log('ID reçu:', id);
+  console.log('deleteTerrainId.value:', deleteTerrainId.value);
+  
+  const terrainId = id || deleteTerrainId.value;
+  console.log('ID final à supprimer:', terrainId);
+  
+  if (!terrainId || terrainId === 'undefined' || terrainId === undefined || terrainId === null) {
+    console.log('❌ ID invalide dans deleteTerrain');
+    toast.error('ID de terrain invalide.');
+    showDeleteModal.value = false;
+    deleteTerrainId.value = null;
+    terrainToDelete.value = null;
+    return;
+  }
+  
   try {
-    await api.delete(`/terrains/${id}`);
+    console.log('🗑️ Suppression du terrain...');
+    await api.delete(`/terrains/${terrainId}`);
     toast.success('Terrain supprimé avec succès !');
-    fetchTerrains();
+    
+    console.log('🔄 Rechargement des terrains...');
+    await fetchTerrains(); // Attendre le rechargement
+    
   } catch (e) {
-    toast.error('Erreur lors de la suppression.');
+    console.error('❌ Erreur suppression:', e);
+    const errorMessage = e.response?.data?.error || 'Erreur lors de la suppression.';
+    toast.error(errorMessage);
   } finally {
     showDeleteModal.value = false;
+    deleteTerrainId.value = null;
     terrainToDelete.value = null;
   }
 };

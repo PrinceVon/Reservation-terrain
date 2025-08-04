@@ -21,12 +21,12 @@
         <div class="text-center mb-8 animate-fade-in-up">
           <div class="flex items-center justify-center mb-6">
             <img src="/src/assets/images/Five_city_logo-modified_2.png" alt="Five City Sports" class="w-16 h-16 mr-4 animate-float" />
-            <span class="text-3xl font-black bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">
+            <span class="text-3xl font-black bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">
               FIVE CITY SPORTS
             </span>
           </div>
           <h1 class="text-4xl font-black text-white mb-4 drop-shadow-2xl">
-            Bienvenue <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">à bord</span>
+            Bienvenue <span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">à bord</span>
           </h1>
           <p class="text-xl text-gray-300 font-light leading-relaxed">
             Connectez-vous pour accéder à l'excellence sportive
@@ -148,7 +148,7 @@
       <div class="relative z-10 flex flex-col justify-center items-center text-center text-white p-12">
         <div class="max-w-md animate-fade-in-up" style="animation-delay: 0.4s;">
           <h2 class="text-5xl font-black mb-6 drop-shadow-2xl">
-            L'<span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">excellence</span> 
+            L'<span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">excellence</span> 
             sportive
           </h2>
           <p class="text-xl text-gray-200 leading-relaxed mb-8">
@@ -158,11 +158,11 @@
           <!-- Statistiques animées -->
           <div class="grid grid-cols-3 gap-6 mt-12">
             <div class="text-center animate-fade-in-up" style="animation-delay: 0.6s;">
-              <div class="text-3xl font-bold text-orange-400 mb-2">50+</div>
+              <div class="text-3xl font-bold text-orange-400 mb-2">3+</div>
               <div class="text-sm text-gray-300">Terrains Premium</div>
             </div>
             <div class="text-center animate-fade-in-up" style="animation-delay: 0.8s;">
-              <div class="text-3xl font-bold text-orange-400 mb-2">1000+</div>
+              <div class="text-3xl font-bold text-orange-400 mb-2">500+</div>
               <div class="text-sm text-gray-300">Joueurs Satisfaits</div>
             </div>
             <div class="text-center animate-fade-in-up" style="animation-delay: 1s;">

@@ -1,11 +1,11 @@
 <template>
-  <div>
+  <div v-memo="[showDrawer]">
     <!-- Overlay pour mobile -->
     <div v-if="showDrawer" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden" @click="closeDrawer"></div>
     
     <!-- Sidebar moderne fixe -->
     <nav :class="[
-      'fixed top-20 left-0 h-[calc(100vh-5rem)] w-64 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 shadow-2xl z-50 flex flex-col transition-all duration-500 ease-in-out',
+      'fixed top-20 left-0 h-[calc(100vh-5rem)] w-64 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 shadow-2xl z-30 flex flex-col transition-all duration-500 ease-in-out',
       showDrawer ? 'translate-x-0' : '-translate-x-full',
       'md:translate-x-0'
     ]">

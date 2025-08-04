@@ -52,7 +52,7 @@
     <div v-if="error" class="text-red-600 mt-4">{{ error }}</div>
 
     <!-- Modale de confirmation -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+    <div v-if="showModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
       <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
         <h2 class="text-lg font-bold mb-4 text-purple-700">Confirmation</h2>
         <p class="mb-6">

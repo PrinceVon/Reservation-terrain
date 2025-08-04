@@ -256,23 +256,7 @@ async function handleNotificationClick(notification) {
   }
 }
 
-/* Effet de brillance au survol */
-.notification-icon::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%);
-  transform: translateX(-100%);
-  transition: transform 0.6s ease-in-out;
-  pointer-events: none;
-}
 
-.notification-icon:hover::before {
-  transform: translateX(100%);
-}
 
 /* Responsive design */
 @media (max-width: 768px) {

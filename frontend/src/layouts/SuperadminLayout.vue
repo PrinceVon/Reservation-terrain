@@ -1,9 +1,16 @@
 <template>
-  <div class="flex min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+  <div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <!-- Sidebar fixe -->
     <SuperadminSidebar @logout="handleLogout" />
-    <main class="flex-1 ml-0 md:ml-64 p-4 md:p-8 transition-all duration-300 min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <router-view />
-    </main>
+    
+    <!-- Contenu principal qui se décale -->
+    <div class="md:ml-64 transition-all duration-300">
+      <main class="p-4 md:p-8 min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+        <keep-alive>
+          <router-view />
+        </keep-alive>
+      </main>
+    </div>
   </div>
 </template>
 
@@ -17,4 +24,25 @@ function handleLogout() {
   userStore.logout();
   router.push('/login');
 }
-</script> 
+</script>
+
+<style scoped>
+/* Le contenu principal se décale automatiquement grâce à md:ml-64 */
+/* Pas besoin de z-index complexes */
+
+/* S'assurer que les modales sont au-dessus de tout */
+:deep(.fixed.z-70) {
+  z-index: 70 !important;
+}
+
+/* S'assurer que la sidebar reste fixe */
+:deep(.fixed.z-30) {
+  z-index: 30 !important;
+}
+
+/* Le contenu principal prend l'espace restant */
+main {
+  width: 100%;
+  position: relative;
+}
+</style> 
