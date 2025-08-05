@@ -125,10 +125,10 @@ const form = reactive({
   location_id: '',
   day_price: '',
   night_price: '',
+  photos: [], // fichiers à uploader
+  photosPreview: [], // aperçus des images
   images: [], // images existantes (pour édition)
 });
-const previews = ref([]); // images à uploader (base64)
-const files = ref([]); // fichiers à uploader
 const showDeleteModal = ref(false);
 const terrainToDelete = ref(null);
 const deleteTerrainId = ref(null);
@@ -138,14 +138,11 @@ const toast = useToast();
 
 const fetchTerrains = async () => {
   try {
-    console.log('🔄 Chargement des terrains...');
     const res = await api.get('/terrains', {
       params: { _t: Date.now() } // Force le rafraîchissement
     });
     terrains.value = res.data;
-    console.log('✅ Terrains chargés:', terrains.value.length);
   } catch (error) {
-    console.error('❌ Erreur chargement terrains:', error);
     toast.error('Erreur lors du chargement des terrains.');
   }
 };
@@ -157,8 +154,8 @@ const fetchLocations = async () => {
 const openForm = (terrain = null) => {
   showForm.value = true;
   editingTerrain.value = terrain;
-  previews.value = [];
-  files.value = [];
+  form.photos = [];
+  form.photosPreview = [];
   if (terrain) {
     form.name = terrain.name;
     form.description = terrain.description;
@@ -178,21 +175,17 @@ const openForm = (terrain = null) => {
 const closeForm = () => {
   showForm.value = false;
   editingTerrain.value = null;
-  previews.value = [];
-  files.value = [];
+  form.photos = [];
+  form.photosPreview = [];
 };
-const handleFiles = (e) => {
-  const selected = Array.from(e.target.files);
-  files.value.push(...selected);
-  selected.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = (ev) => previews.value.push(ev.target.result);
-    reader.readAsDataURL(file);
-  });
+const handlePhotoUpload = (e) => {
+  const files = Array.from(e.target.files);
+  form.photos = files;
+  form.photosPreview = files.map(f => URL.createObjectURL(f));
 };
 const removePreview = (idx) => {
-  previews.value.splice(idx, 1);
-  files.value.splice(idx, 1);
+  form.photos.splice(idx, 1);
+  form.photosPreview.splice(idx, 1);
 };
 const removeImage = (img) => {
   imageToDelete.value = img;
@@ -223,11 +216,9 @@ const submitForm = async () => {
   data.append('location_id', form.location_id);
   data.append('day_price', form.day_price);
   data.append('night_price', form.night_price);
-  files.value.forEach(f => data.append('photos[]', f));
+  form.photos.forEach(f => data.append('photos[]', f));
   
   try {
-    console.log('💾 Sauvegarde du terrain...');
-    
     if (editingTerrain.value) {
       await api.post(`/terrains/${editingTerrain.value.id}?_method=PUT`, data, { headers: { 'Content-Type': 'multipart/form-data' } });
       toast.success('Terrain modifié avec succès !');
@@ -236,12 +227,10 @@ const submitForm = async () => {
       toast.success('Terrain ajouté avec succès !');
     }
     
-    console.log('🔄 Rechargement des terrains...');
     await fetchTerrains(); // Attendre le rechargement
     closeForm();
     
   } catch (e) {
-    console.error('❌ Erreur sauvegarde:', e);
     toast.error(e.response?.data?.message || 'Erreur lors de la sauvegarde.');
   }
 };

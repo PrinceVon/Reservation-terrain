@@ -199,27 +199,198 @@ const exportCSV = () => {
 
 const exportPDF = () => {
   if (!rapport.value) return;
+  
   const doc = new jsPDF();
   
-  doc.setFontSize(16);
-  doc.text('Rapport FIVE CITY SPORTS', 14, 18);
+  // Configuration des couleurs (même que les reçus)
+  const primaryColor = [15, 23, 42]; // slate-900
+  const accentColor = [249, 115, 22]; // orange-500
+  const textColor = [51, 65, 85]; // slate-700
+  const lightTextColor = [100, 116, 139]; // slate-500
+  const successColor = [34, 197, 94]; // green-500
+  const warningColor = [245, 158, 11]; // yellow-500
+  const infoColor = [59, 130, 246]; // blue-500
+  
+  const pageWidth = doc.internal.pageSize.width;
+  const margin = 20;
+  const contentWidth = pageWidth - (2 * margin);
+  let yPosition = 50;
+
+  // Fonction helper pour ajouter du texte avec style
+  const addText = (text, x, y, fontSize = 12, fontStyle = 'normal', color = textColor) => {
+    doc.setFontSize(fontSize);
+    doc.setFont('helvetica', fontStyle);
+    doc.setTextColor(...color);
+    doc.text(text, x, y);
+  };
+
+  // Fonction helper pour dessiner une ligne
+  const drawLine = (x1, y1, x2, y2, color = accentColor) => {
+    doc.setDrawColor(...color);
+    doc.setLineWidth(0.5);
+    doc.line(x1, y1, x2, y2);
+  };
+
+  // Fonction helper pour dessiner un rectangle
+  const drawRect = (x, y, width, height, fillColor = null, strokeColor = accentColor) => {
+    if (fillColor) {
+      doc.setFillColor(...fillColor);
+      doc.rect(x, y, width, height, 'F');
+    }
+    doc.setDrawColor(...strokeColor);
+    doc.rect(x, y, width, height);
+  };
+
+  // Header avec logo et titre (même style que les reçus)
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 0, 210, 40, 'F');
+  
+  // Logo (texte stylisé)
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(24);
+  doc.setFont('helvetica', 'bold');
+  doc.text('FIVE CITY SPORTS', 20, 25);
+  
+  // Sous-titre
   doc.setFontSize(12);
-  doc.text(`Mois : ${moisLabel.value}`, 14, 30);
-  doc.text(`Localité : ${rapport.value.periode.localite ? rapport.value.periode.localite.name : 'Toutes'}`, 14, 38);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Rapport mensuel de gestion', 20, 35);
   
-  doc.text('Statistiques générales:', 14, 50);
-  doc.text(`Total réservations : ${rapport.value.statistiques_generales.total_reservations}`, 14, 58);
-  doc.text(`Revenus total : ${rapport.value.statistiques_generales.revenus_total.toLocaleString()} FCFA`, 14, 66);
-  doc.text(`Revenus payés : ${rapport.value.statistiques_generales.revenus_payes.toLocaleString()} FCFA`, 14, 74);
-  doc.text(`Total terrains : ${rapport.value.statistiques_generales.total_terrains}`, 14, 82);
-  doc.text(`Terrains utilisés : ${rapport.value.statistiques_generales.terrains_utilises}`, 14, 90);
+  // Titre principal
+  doc.setTextColor(...accentColor);
+  doc.setFontSize(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text('RAPPORT MENSUEL', 20, 60);
   
-  doc.text('Réservations par statut:', 14, 102);
-  doc.text(`En attente : ${rapport.value.reservations_par_statut.en_attente}`, 14, 110);
-  doc.text(`Approuvées : ${rapport.value.reservations_par_statut.approuvees}`, 14, 118);
-  doc.text(`Payées : ${rapport.value.reservations_par_statut.payees}`, 14, 126);
-  doc.text(`Terminées : ${rapport.value.reservations_par_statut.terminees}`, 14, 134);
+  // Ligne de séparation
+  drawLine(20, 65, 190, 65);
+
+  // Informations de la période
+  yPosition = 85;
+  addText('Période du rapport :', margin, yPosition, 14, 'bold', textColor);
+  yPosition += 15;
+  addText(`Mois : ${moisLabel.value}`, margin + 10, yPosition, 12, 'normal', textColor);
+  yPosition += 12;
+  addText(`Localité : ${rapport.value.periode.localite ? rapport.value.periode.localite.name : 'Toutes'}`, margin + 10, yPosition, 12, 'normal', textColor);
+  yPosition += 20;
+
+  // Statistiques générales
+  addText('Statistiques Générales', margin, yPosition, 16, 'bold', accentColor);
+  yPosition += 15;
+  drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+
+  const stats = [
+    { label: 'Total Réservations', value: rapport.value.statistiques_generales.total_reservations, color: infoColor },
+    { label: 'Revenus Total', value: `${rapport.value.statistiques_generales.revenus_total.toLocaleString()} FCFA`, color: successColor },
+    { label: 'Revenus Payés', value: `${rapport.value.statistiques_generales.revenus_payes.toLocaleString()} FCFA`, color: warningColor },
+    { label: 'Total Terrains', value: rapport.value.statistiques_generales.total_terrains, color: accentColor },
+    { label: 'Terrains Utilisés', value: rapport.value.statistiques_generales.terrains_utilises, color: infoColor }
+  ];
+
+  stats.forEach((stat, index) => {
+    const x = margin + (index % 2) * (contentWidth / 2);
+    const y = yPosition + Math.floor(index / 2) * 15;
+    
+    // Rectangle de fond
+    doc.setFillColor(248, 250, 252); // gray-50
+    doc.rect(x, y - 8, contentWidth / 2 - 5, 12, 'F');
+    doc.setDrawColor(229, 231, 235); // gray-200
+    doc.rect(x, y - 8, contentWidth / 2 - 5, 12);
+    
+    addText(stat.label, x + 5, y, 10, 'normal', textColor);
+    addText(stat.value.toString(), x + 5, y + 8, 12, 'bold', stat.color);
+  });
+
+  yPosition += 50;
+
+  // Réservations par statut
+  addText('Réservations par Statut', margin, yPosition, 16, 'bold', accentColor);
+  yPosition += 15;
+  drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+
+  const statusStats = [
+    { label: 'En Attente', value: rapport.value.reservations_par_statut.en_attente, color: warningColor },
+    { label: 'Approuvées', value: rapport.value.reservations_par_statut.approuvees, color: infoColor },
+    { label: 'Payées', value: rapport.value.reservations_par_statut.payees, color: successColor },
+    { label: 'Terminées', value: rapport.value.reservations_par_statut.terminees, color: accentColor }
+  ];
+
+  statusStats.forEach((stat, index) => {
+    const x = margin + (index % 2) * (contentWidth / 2);
+    const y = yPosition + Math.floor(index / 2) * 15;
+    
+    // Rectangle de fond
+    doc.setFillColor(248, 250, 252);
+    doc.rect(x, y - 8, contentWidth / 2 - 5, 12, 'F');
+    doc.setDrawColor(229, 231, 235);
+    doc.rect(x, y - 8, contentWidth / 2 - 5, 12);
+    
+    addText(stat.label, x + 5, y, 10, 'normal', textColor);
+    addText(stat.value.toString(), x + 5, y + 8, 12, 'bold', stat.color);
+  });
+
+  yPosition += 50;
+
+  // Top terrains
+  addText('Top 5 Terrains par Revenus', margin, yPosition, 16, 'bold', accentColor);
+  yPosition += 15;
+  drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+
+  rapport.value.top_terrains.forEach((terrain, index) => {
+    const y = yPosition + (index * 15);
+    
+    // Rectangle de fond
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, y - 8, contentWidth, 12, 'F');
+    doc.setDrawColor(229, 231, 235);
+    doc.rect(margin, y - 8, contentWidth, 12);
+    
+    addText(`${index + 1}. ${terrain.name}`, margin + 5, y, 11, 'bold', textColor);
+    addText(`${terrain.reservations_sum_price?.toLocaleString() || 0} FCFA`, margin + contentWidth - 60, y, 11, 'bold', successColor);
+  });
+
+  yPosition += 60;
+
+  // Statistiques par localité
+  addText('Statistiques par Localité', margin, yPosition, 16, 'bold', accentColor);
+  yPosition += 15;
+  drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+
+  rapport.value.statistiques_par_localite.forEach((loc, index) => {
+    const y = yPosition + (index * 15);
+    
+    // Rectangle de fond
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, y - 8, contentWidth, 12, 'F');
+    doc.setDrawColor(229, 231, 235);
+    doc.rect(margin, y - 8, contentWidth, 12);
+    
+    addText(loc.name, margin + 5, y, 11, 'bold', textColor);
+    addText(`${loc.terrains_count} terrains`, margin + 80, y, 10, 'normal', lightTextColor);
+    addText(`${loc.revenus?.toLocaleString() || 0} FCFA`, margin + contentWidth - 60, y, 11, 'bold', successColor);
+  });
+
+  // Pied de page (même style que les reçus)
+  const footerY = doc.internal.pageSize.height - 30;
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, footerY, 210, 30, 'F');
   
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('FIVE CITY SPORTS - Rapport mensuel de gestion', 20, footerY + 10);
+  doc.text('Document généré automatiquement', 20, footerY + 20);
+  
+  // Ligne de séparation en bas
+  doc.setDrawColor(...accentColor);
+  doc.setLineWidth(0.3);
+  doc.line(20, footerY + 5, 190, footerY + 5);
+  
+  // Informations légales
+  doc.setTextColor(...lightTextColor);
+  doc.setFontSize(8);
+  doc.text(`Rapport généré le ${new Date().toLocaleString('fr-FR')}`, 20, footerY + 25);
+
   doc.save('rapport_five_city_sports.pdf');
 };
 

@@ -107,11 +107,11 @@ function handleLogout() {
                 Avis
               </RouterLink>
             </div>
-          </div>
+      </div>
 
           <!-- Actions utilisateur -->
           <div class="flex items-center space-x-4">
-            <template v-if="!isLoggedIn">
+        <template v-if="!isLoggedIn">
               <RouterLink 
                 to="/login" 
                 class="text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-2 rounded-xl hover:bg-white/10"
@@ -124,12 +124,12 @@ function handleLogout() {
               >
                 Inscription
               </RouterLink>
-            </template>
+        </template>
             
-            <template v-else>
+        <template v-else>
               <!-- Notifications -->
               <div class="relative">
-                <NotificationBell />
+          <NotificationBell />
               </div>
               
               <!-- Menu utilisateur -->
@@ -257,7 +257,7 @@ function handleLogout() {
                     class="text-gray-300 hover:text-white font-semibold transition-all duration-200 px-4 py-2 rounded-xl hover:bg-white/10"
                   >
                     Espace Superadmin
-                  </RouterLink>
+          </RouterLink>
                   
                   <button 
                     @click="handleLogout" 
@@ -270,7 +270,7 @@ function handleLogout() {
                   </button>
                 </div>
               </div>
-            </template>
+        </template>
           </div>
         </div>
       </div>
@@ -636,5 +636,37 @@ a:focus {
 .slide-down-leave-from {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+/* Barre de scroll personnalisée */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+.scrollbar-thumb-gray-300::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+}
+
+.scrollbar-track-gray-100::-webkit-scrollbar-track {
+  background: #f3f4f6;
 }
 </style>

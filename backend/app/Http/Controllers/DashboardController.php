@@ -382,4 +382,93 @@ class DashboardController extends Controller
 
         return response()->json($events);
     }
+
+    public function adminCalendar(Request $request)
+    {
+        $user = Auth::user();
+        
+        // Vérifier que l'utilisateur est un admin
+        if ($user->role !== 'admin') {
+            return response()->json(['error' => 'Accès refusé'], 403);
+        }
+        
+        $status = $request->query('status');
+        $terrain_id = $request->query('terrain_id');
+        
+        // Récupérer les réservations de la localité de l'admin
+        $query = \App\Models\Reservation::with(['terrain', 'user'])
+            ->whereIn('status', ['en attente', 'approuvée', 'payée'])
+            ->whereHas('terrain', function($q) use ($user) {
+                $q->where('location_id', $user->location_id);
+            });
+            
+        // Filtre par statut
+        if ($status && in_array($status, ['en attente', 'approuvée', 'payée'])) {
+            $query->where('status', $status);
+        }
+        
+        // Filtre par terrain
+        if ($terrain_id) {
+            $query->where('terrain_id', $terrain_id);
+        }
+        
+        $reservations = $query->orderBy('date')
+            ->orderBy('start_time')
+            ->get();
+
+        // Générer une couleur unique par terrain
+        $terrainColors = [];
+        $colorPalette = ['#22c55e', '#3b82f6', '#f59e42', '#eab308', '#ef4444', '#a21caf', '#0ea5e9', '#f43f5e', '#14b8a6', '#facc15'];
+        $colorIdx = 0;
+        
+        foreach ($reservations as $res) {
+            $tid = $res->terrain->id;
+            if (!isset($terrainColors[$tid])) {
+                $terrainColors[$tid] = $colorPalette[$colorIdx % count($colorPalette)];
+                $colorIdx++;
+            }
+        }
+
+        // Créer des événements uniques en évitant les doublons
+        $events = [];
+        $seenEvents = [];
+
+        foreach ($reservations as $res) {
+            // Créer une clé unique pour identifier les doublons
+            $eventKey = $res->terrain_id . '-' . $res->date . '-' . $res->start_time . '-' . $res->end_time;
+            
+            // Si cet événement n'a pas déjà été vu, l'ajouter
+            if (!in_array($eventKey, $seenEvents)) {
+                $seenEvents[] = $eventKey;
+                
+                // Compter le nombre de réservations similaires pour ce créneau
+                $similarReservations = $reservations->filter(function($r) use ($res) {
+                    return $r->terrain_id == $res->terrain_id && 
+                           $r->date == $res->date && 
+                           $r->start_time == $res->start_time && 
+                           $r->end_time == $res->end_time;
+                });
+                
+                $title = $res->terrain->name . ' - ' . $res->user->name;
+                if ($similarReservations->count() > 1) {
+                    $title .= ' (' . $similarReservations->count() . ' réservations)';
+                }
+                
+                $events[] = [
+                    'id' => $res->id,
+                    'title' => $title,
+                    'start' => $res->date . 'T' . $res->start_time,
+                    'end' => $res->date . 'T' . $res->end_time,
+                    'terrain_id' => $res->terrain->id,
+                    'terrain' => $res->terrain->name,
+                    'client' => $res->user->name,
+                    'status' => $res->status,
+                    'color' => $terrainColors[$res->terrain->id],
+                    'count' => $similarReservations->count(),
+                ];
+            }
+        }
+
+        return response()->json($events);
+    }
 }

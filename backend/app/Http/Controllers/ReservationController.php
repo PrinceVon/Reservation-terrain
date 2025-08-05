@@ -45,29 +45,41 @@ class ReservationController extends Controller
         $validator = Validator::make($request->all(), [
             'terrain_id' => 'required|exists:terrains,id',
             'date' => 'required|date|after_or_equal:today',
+            'end_date' => 'nullable|date|after_or_equal:date',
             'start_time' => 'required|date_format:H:i',
-            'end_time' => 'required|date_format:H:i|after:start_time',
+            'end_time' => 'required|date_format:H:i',
         ], [
             'terrain_id.required' => 'Le terrain est obligatoire.',
             'terrain_id.exists' => 'Le terrain sélectionné est invalide.',
             'date.required' => 'La date est obligatoire.',
             'date.after_or_equal' => 'La date doit être aujourd\'hui ou ultérieure.',
+            'end_date.after_or_equal' => 'La date de fin doit être après ou égale à la date de début.',
             'start_time.required' => "L'heure de début est obligatoire.",
             'end_time.required' => "L'heure de fin est obligatoire.",
-            'end_time.after' => "L'heure de fin doit être après l'heure de début.",
         ]);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        // Vérifier la disponibilité du créneau
-        $exists = Reservation::where('terrain_id', $request->terrain_id)
-            ->where('date', $request->date)
+        // Validation spéciale pour les réservations multi-jours
+        $startTime = Carbon::createFromFormat('H:i', $request->start_time);
+        $endTime = Carbon::createFromFormat('H:i', $request->end_time);
+        
+        // Si pas de end_date spécifiée, utiliser la même date
+        $endDate = $request->end_date ?? $request->date;
+        
+        // Si la réservation passe minuit (end_time < start_time), end_date doit être différente
+        if ($endTime->lt($startTime) && $endDate === $request->date) {
+            return response()->json(['errors' => ['end_date' => ['Pour une réservation passant minuit, veuillez spécifier une date de fin différente.']]], 422);
+        }
+
+        // Vérifier la disponibilité du créneau (gestion multi-jours)
+        $query = Reservation::where('terrain_id', $request->terrain_id)
             ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
+            ->where('date', $request->date) // Vérifier d'abord la date
             ->where(function($q) use ($request) {
-                // Vérifier si la nouvelle réservation chevauche une réservation existante
-                // Une réservation peut commencer exactement quand une autre se termine
+                // Vérifier les chevauchements horaires
                 $q->where(function($q2) use ($request) {
                     // La nouvelle réservation commence pendant qu'une autre est en cours
                     $q2->where('start_time', '<', $request->start_time)
@@ -78,35 +90,99 @@ class ReservationController extends Controller
                        ->where('end_time', '>', $request->end_time);
                 })->orWhere(function($q2) use ($request) {
                     // La nouvelle réservation englobe complètement une réservation existante
-                    $q2->where('start_time', '>=', $request->start_time)
-                       ->where('end_time', '<=', $request->end_time);
+                    $q2->where('start_time', '<', $request->start_time)
+                       ->where('end_time', '>', $request->end_time);
                 });
-            })
-            ->exists();
+                // Note : On ne bloque plus les réservations qui se touchent (start_time === end_time ou end_time === start_time)
+            });
+            
+        // Si c'est une réservation multi-jours, vérifier aussi la date de fin
+        if ($endDate !== $request->date) {
+            $query->orWhere(function($q) use ($request, $endDate) {
+                $q->where('terrain_id', $request->terrain_id)
+                  ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
+                  ->where('date', $endDate)
+                  ->where(function($q2) use ($request) {
+                      $q2->where('start_time', '<', $request->start_time)
+                         ->where('end_time', '>', $request->start_time);
+                  })->orWhere(function($q2) use ($request) {
+                      $q2->where('start_time', '<', $request->end_time)
+                         ->where('end_time', '>', $request->end_time);
+                  })->orWhere(function($q2) use ($request) {
+                      $q2->where('start_time', '<', $request->start_time)
+                         ->where('end_time', '>', $request->end_time);
+                  });
+            });
+        }
+        
+        $conflictingReservations = $query->get();
+        
+        $exists = $conflictingReservations->isNotEmpty();
         if ($exists) {
             return response()->json(['message' => 'Ce créneau est déjà réservé.'], 409);
         }
 
-        // Calcul du tarif selon l'heure (jour/nuit)
+        // Calcul du tarif selon l'heure (jour/nuit) - Gestion multi-jours
         $terrain = Terrain::findOrFail($request->terrain_id);
         $start = Carbon::createFromFormat('H:i', $request->start_time);
         $end = Carbon::createFromFormat('H:i', $request->end_time);
         $total = 0;
-        $current = $start->copy();
-        while ($current < $end) {
-            $hour = (int)$current->format('H');
-            if ($hour >= 6 && $hour < 18) {
-                $total += $terrain->day_price;
-            } else {
-                $total += $terrain->night_price;
+        
+        // Si c'est une réservation multi-jours
+        if ($endDate !== $request->date) {
+            // Calculer pour chaque jour
+            $currentDate = Carbon::createFromFormat('Y-m-d', $request->date);
+            $endDateCarbon = Carbon::createFromFormat('Y-m-d', $endDate);
+            
+            while ($currentDate->lte($endDateCarbon)) {
+                $current = $start->copy();
+                $endTime = $end->copy();
+                
+                // Si c'est le premier jour, commencer à start_time
+                if ($currentDate->eq(Carbon::createFromFormat('Y-m-d', $request->date))) {
+                    $current = $start->copy();
+                } else {
+                    $current = Carbon::createFromFormat('H:i', '00:00');
+                }
+                
+                // Si c'est le dernier jour, finir à end_time
+                if ($currentDate->eq($endDateCarbon)) {
+                    $endTime = $end->copy();
+                } else {
+                    $endTime = Carbon::createFromFormat('H:i', '23:59');
+                }
+                
+                while ($current < $endTime) {
+                    $hour = (int)$current->format('H');
+                    if ($hour >= 6 && $hour < 18) {
+                        $total += $terrain->day_price;
+                    } else {
+                        $total += $terrain->night_price;
+                    }
+                    $current->addHour();
+                }
+                
+                $currentDate->addDay();
             }
-            $current->addHour();
+        } else {
+            // Réservation sur une seule journée
+            $current = $start->copy();
+            while ($current < $end) {
+                $hour = (int)$current->format('H');
+                if ($hour >= 6 && $hour < 18) {
+                    $total += $terrain->day_price;
+                } else {
+                    $total += $terrain->night_price;
+                }
+                $current->addHour();
+            }
         }
 
         $reservation = Reservation::create([
             'user_id' => Auth::id(),
             'terrain_id' => $request->terrain_id,
             'date' => $request->date,
+            'end_date' => $endDate,
             'start_time' => $request->start_time,
             'end_time' => $request->end_time,
             'price' => $total,

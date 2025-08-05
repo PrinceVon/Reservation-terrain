@@ -11,6 +11,7 @@ class Reservation extends Model
         'terrain_id',
         'admin_id',
         'date',
+        'end_date',
         'start_time',
         'end_time',
         'price',

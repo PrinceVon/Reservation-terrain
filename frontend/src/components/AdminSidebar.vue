@@ -69,6 +69,16 @@
           </router-link>
         </li>
         <li>
+          <router-link to="/admin/calendar" class="sidebar-link group" active-class="sidebar-link-active">
+            <div class="flex items-center">
+              <div class="w-10 h-10 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
+                <span class="text-xl">📅</span>
+              </div>
+              <span class="text-lg font-semibold">Calendrier</span>
+            </div>
+          </router-link>
+        </li>
+        <li>
           <router-link to="/admin/scan-qr" class="sidebar-link group" active-class="sidebar-link-active">
             <div class="flex items-center">
               <div class="w-10 h-10 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 rounded-xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">

@@ -58,6 +58,7 @@ Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin', [Das
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin/stats', [DashboardController::class, 'adminStats']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/stats', [\App\Http\Controllers\DashboardController::class, 'superadminStats']);
 Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/superadmin/calendar', [\App\Http\Controllers\DashboardController::class, 'superadminCalendar']);
+Route::middleware(['auth:sanctum', 'active'])->get('/dashboard/admin/calendar', [\App\Http\Controllers\DashboardController::class, 'adminCalendar']);
 Route::middleware(['auth:sanctum', 'active'])->get('/price-histories', [App\Http\Controllers\PriceHistoryController::class, 'index']);
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {

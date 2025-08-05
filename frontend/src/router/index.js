@@ -97,6 +97,11 @@ const router = createRouter({
           component: () => import('@/views/admin/AdminScanQR.vue'),
         },
         {
+          path: 'calendar',
+          name: 'admin-calendar',
+          component: () => import('@/views/admin/AdminCalendar.vue'),
+        },
+        {
           path: 'reviews',
           name: 'admin-reviews',
           component: () => import('@/views/admin/AdminReviews.vue'),

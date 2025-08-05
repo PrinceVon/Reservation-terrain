@@ -12,7 +12,7 @@
       </div>
 
       <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Date</label>
+        <label class="block font-bold mb-1 text-gray-900 text-base">Date de début</label>
         <input
           type="date"
           v-model="date"
@@ -21,6 +21,19 @@
           @change="fetchOccupiedSlots"
           placeholder="jj/mm/aaaa"
         />
+      </div>
+
+      <div class="mb-4">
+        <label class="block font-bold mb-1 text-gray-900 text-base">Date de fin (optionnel)</label>
+        <input
+          type="date"
+          v-model="endDate"
+          class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
+          :min="date"
+          @change="fetchOccupiedSlots"
+          placeholder="jj/mm/aaaa"
+        />
+        <small class="text-gray-600 text-sm">Laissez vide si la réservation se termine le même jour</small>
       </div>
 
       <div class="mb-4">
@@ -80,35 +93,94 @@
         </button>
       </div>
 
-      <v-dialog v-model="showNegotiationModal" max-width="500">
-        <v-card>
-          <v-card-title class="text-lg font-bold text-yellow-700">Négocier le prix</v-card-title>
-          <v-card-text>
-            <v-text-field
-              label="Prix proposé (FCFA)"
-              v-model="negotiationPrice"
-              type="number"
-              min="0"
-              required
-              outlined
-              dense
-            />
-            <v-textarea
-              label="Message à l'admin"
-              v-model="negotiationMessage"
-              required
-              outlined
-              dense
-              class="mt-4"
-            />
-            <div v-if="negotiationError" class="mt-2 text-red-600 font-bold">{{ negotiationError }}</div>
-            <div v-if="negotiationSuccess" class="mt-2 text-green-600 font-bold">Proposition envoyée !</div>
-          </v-card-text>
-          <v-card-actions>
-            <v-spacer />
-            <v-btn color="grey" text @click="closeNegotiationModal">Annuler</v-btn>
-            <v-btn color="yellow darken-2" class="text-white font-bold" @click="submitNegotiation" :disabled="!negotiationPrice || !negotiationMessage">Envoyer</v-btn>
-          </v-card-actions>
+      <v-dialog v-model="showNegotiationModal" max-width="600" persistent>
+        <v-card class="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-2xl shadow-2xl">
+          <!-- Header moderne -->
+          <div class="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 rounded-t-2xl">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                  <span class="text-2xl">💰</span>
+                </div>
+                <div>
+                  <h2 class="text-2xl font-black text-white">Négocier le prix</h2>
+                  <p class="text-yellow-100 text-sm">Proposez un prix personnalisé</p>
+                </div>
+              </div>
+              <button @click="closeNegotiationModal" class="text-white hover:text-yellow-200 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Contenu -->
+          <div class="p-8">
+            <div class="space-y-6">
+              <!-- Prix proposé -->
+              <div>
+                <label class="block text-lg font-bold text-gray-800 mb-3">Prix proposé (FCFA)</label>
+                <div class="relative">
+                  <input
+                    v-model="negotiationPrice"
+                    type="number"
+                    min="0"
+                    required
+                    class="w-full px-4 py-4 text-lg border-4 border-yellow-500 rounded-xl bg-white focus:border-yellow-700 focus:ring-4 focus:ring-yellow-300 transition-all duration-300 shadow-lg"
+                    placeholder="Entrez votre prix"
+                  />
+                  <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-yellow-700 font-bold">
+                    FCFA
+                  </div>
+                </div>
+              </div>
+
+              <!-- Message -->
+              <div>
+                <label class="block text-lg font-bold text-gray-800 mb-3">Message à l'admin</label>
+                <textarea
+                  v-model="negotiationMessage"
+                  required
+                  rows="4"
+                  class="w-full px-4 py-4 text-lg border-4 border-yellow-500 rounded-xl bg-white focus:border-yellow-700 focus:ring-4 focus:ring-yellow-300 transition-all duration-300 resize-none shadow-lg"
+                  placeholder="Expliquez pourquoi vous proposez ce prix..."
+                ></textarea>
+              </div>
+
+              <!-- Messages d'erreur/succès -->
+              <div v-if="negotiationError" class="p-4 bg-red-100 border-2 border-red-300 rounded-xl">
+                <div class="flex items-center gap-2">
+                  <span class="text-red-600">⚠️</span>
+                  <span class="text-red-700 font-semibold">{{ negotiationError }}</span>
+                </div>
+              </div>
+              
+              <div v-if="negotiationSuccess" class="p-4 bg-green-100 border-2 border-green-300 rounded-xl">
+                <div class="flex items-center gap-2">
+                  <span class="text-green-600">✅</span>
+                  <span class="text-green-700 font-semibold">Proposition envoyée avec succès !</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-4 mt-8">
+              <button
+                @click="closeNegotiationModal"
+                class="flex-1 px-6 py-4 bg-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-300 transition-all duration-300"
+              >
+                Annuler
+              </button>
+              <button
+                @click="submitNegotiation"
+                :disabled="!negotiationPrice || !negotiationMessage"
+                class="flex-1 px-6 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-bold rounded-xl hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg"
+              >
+                Envoyer la proposition
+              </button>
+            </div>
+          </div>
         </v-card>
       </v-dialog>
 
@@ -132,6 +204,7 @@ const emit = defineEmits(['reserved']);
 const terrains = ref([]);
 const selectedTerrainId = ref(props.terrainId || '');
 const date = ref('');
+const endDate = ref('');
 const startTime = ref('');
 const endTime = ref('');
 const occupiedSlots = ref([]);
@@ -173,6 +246,7 @@ async function fetchOccupiedSlots() {
   slotConflict.value = false;
   const terrainIdToUse = selectedTerrainId.value || props.terrainId || (props.terrain && props.terrain.id);
   if (!terrainIdToUse || !date.value) return;
+  
   try {
     const res = await api.get('/reservations', {
       params: {
@@ -181,9 +255,13 @@ async function fetchOccupiedSlots() {
       },
     });
 
-    occupiedSlots.value = res.data.filter(r =>
-      r.date === date.value && (r.status === 'en attente' || r.status === 'approuvée')
-    );
+    // Filtrer et trier les créneaux occupés par ordre chronologique
+    occupiedSlots.value = res.data
+      .filter(r => 
+        r.date === date.value && 
+        ['en attente', 'approuvée', 'payée'].includes(r.status)
+      )
+      .sort((a, b) => a.start_time.localeCompare(b.start_time));
 
     validateSlot();
   } catch (e) {
@@ -197,16 +275,21 @@ function validateSlot() {
   const start = startTime.value;
   const end = endTime.value;
   
-  // Nouvelle logique : permettre les réservations consécutives
+  // Logique corrigée : permettre les réservations consécutives
   // Une réservation peut commencer exactement quand une autre se termine
   slotConflict.value = occupiedSlots.value.some(slot => {
-    // Vérifier si la nouvelle réservation chevauche une réservation existante
-    return (
-      // La nouvelle réservation commence pendant qu'une autre est en cours
-      (start < slot.end_time && end > slot.start_time) ||
-      // La nouvelle réservation englobe complètement une réservation existante
-      (start <= slot.start_time && end >= slot.end_time)
-    );
+    // Convertir en minutes pour comparaison numérique
+    const startMinutes = parseInt(start.split(':')[0]) * 60 + parseInt(start.split(':')[1]);
+    const endMinutes = parseInt(end.split(':')[0]) * 60 + parseInt(end.split(':')[1]);
+    const slotStartMinutes = parseInt(slot.start_time.split(':')[0]) * 60 + parseInt(slot.start_time.split(':')[1]);
+    const slotEndMinutes = parseInt(slot.end_time.split(':')[0]) * 60 + parseInt(slot.end_time.split(':')[1]);
+    
+    const condition1 = startMinutes < slotEndMinutes;
+    const condition2 = endMinutes > slotStartMinutes;
+    const hasConflict = condition1 && condition2;
+    
+    return hasConflict;
+    // Note : On ne bloque plus les réservations qui se touchent (start === slot.end_time ou end === slot.start_time)
   });
 }
 
@@ -270,19 +353,65 @@ function showPricePreview() {
   }
   const start = parseInt(startTime.value.split(':')[0]);
   const end = parseInt(endTime.value.split(':')[0]);
-  if (isNaN(start) || isNaN(end) || start >= end) {
+  
+  // Validation spéciale pour les réservations passant minuit
+  if (isNaN(start) || isNaN(end)) {
     priceError.value = 'Veuillez choisir un créneau horaire valide.';
     return;
   }
+  
+  // Si la réservation passe minuit (end < start), vérifier qu'une date de fin est spécifiée
+  if (end < start && !endDate.value) {
+    priceError.value = 'Pour une réservation passant minuit, veuillez spécifier une date de fin.';
+    return;
+  }
   let total = 0;
-  let current = start;
-  while (current < end) {
-    if (current >= 6 && current < 18) {
-      total += terrain.day_price;
-    } else {
-      total += terrain.night_price;
+  
+  // Si c'est une réservation multi-jours
+  if (endDate.value && endDate.value !== date.value) {
+    const startDate = new Date(date.value);
+    const endDateObj = new Date(endDate.value);
+    
+    // Calculer pour chaque jour
+    const currentDate = new Date(startDate);
+    while (currentDate <= endDateObj) {
+      let dayStart = start;
+      let dayEnd = end;
+      
+      // Si c'est le premier jour, commencer à start
+      if (currentDate.getTime() === startDate.getTime()) {
+        dayStart = start;
+      } else {
+        dayStart = 0;
+      }
+      
+      // Si c'est le dernier jour, finir à end
+      if (currentDate.getTime() === endDateObj.getTime()) {
+        dayEnd = end;
+      } else {
+        dayEnd = 24;
+      }
+      
+      // Calculer pour ce jour
+      for (let hour = dayStart; hour < dayEnd; hour++) {
+        if (hour >= 6 && hour < 18) {
+          total += terrain.day_price;
+        } else {
+          total += terrain.night_price;
+        }
+      }
+      
+      currentDate.setDate(currentDate.getDate() + 1);
     }
-    current++;
+  } else {
+    // Réservation sur une seule journée
+    for (let hour = start; hour < end; hour++) {
+      if (hour >= 6 && hour < 18) {
+        total += terrain.day_price;
+      } else {
+        total += terrain.night_price;
+      }
+    }
   }
   pricePreview.value = total;
 }
@@ -298,6 +427,7 @@ async function submitReservation() {
     await api.post('/reservations', {
       terrain_id,
       date: date.value,
+      end_date: endDate.value || null,
       start_time: startTime.value,
       end_time: endTime.value,
     });
@@ -336,6 +466,7 @@ async function submitNegotiation() {
     const res = await api.post('/reservations/negociate', {
       terrain_id: terrainIdToUse,
       date: date.value,
+      end_date: endDate.value || null,
       start_time: startTime.value,
       end_time: endTime.value,
       proposed_price: negotiationPrice.value,
