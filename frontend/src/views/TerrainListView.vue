@@ -79,7 +79,7 @@
                 :mouse-drag="true" 
                 class="h-full"
               >
-                <Slide v-for="(photo, idx) in terrain.images_urls" :key="idx">
+          <Slide v-for="(photo, idx) in terrain.images_urls" :key="idx">
                   <img 
                     :src="photo" 
                     :alt="'Photo du terrain ' + terrain.name" 
@@ -91,12 +91,12 @@
                     @error="handleImageError"
                     @load="handleImageLoad"
                   />
-                </Slide>
+          </Slide>
                 <template #addons>
                   <Navigation class="opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <Pagination class="opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </template>
-              </Carousel>
+        </Carousel>
               <img 
                 v-else 
                 :src="defaultImage" 
@@ -286,7 +286,7 @@ function preloadImages() {
     }
   });
 }
-</script>
+</script> 
 
 <style scoped>
 /* Animations personnalisées */

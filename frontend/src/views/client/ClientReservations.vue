@@ -144,6 +144,18 @@
             </div>
           </div>
 
+          <!-- Champ pour le numéro TMoney -->
+          <div>
+            <label class="block text-lg font-bold text-gray-300 mb-3">Numéro TMoney</label>
+            <input
+              v-model="selectedReservation.tmoney_number"
+              type="text"
+              placeholder="Entrez votre numéro TMoney"
+              class="w-full px-4 py-3 text-lg border-2 border-purple-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300"
+            />
+            <p class="text-sm text-gray-400 mt-2">Ce numéro sera utilisé pour le paiement via Mixx by Yas</p>
+          </div>
+
           <!-- Bouton FedaPay -->
           <div id="fedapay-container" class="w-full"></div>
 
@@ -584,7 +596,8 @@ async function handlePaymentSuccess(transaction) {
     const paymentData = {
       transaction_id: transactionIdString,
       amount: amount,
-      status: 'payée'
+      status: 'payée',
+      tmoney_number: selectedReservation.value.tmoney_number || null // Ajouter le numéro TMoney
     };
     
     await api.post(`/reservations/${selectedReservation.value.id}/pay-fedapay`, paymentData);

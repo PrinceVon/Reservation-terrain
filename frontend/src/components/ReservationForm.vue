@@ -284,12 +284,29 @@ function validateSlot() {
     const slotStartMinutes = parseInt(slot.start_time.split(':')[0]) * 60 + parseInt(slot.start_time.split(':')[1]);
     const slotEndMinutes = parseInt(slot.end_time.split(':')[0]) * 60 + parseInt(slot.end_time.split(':')[1]);
     
-    const condition1 = startMinutes < slotEndMinutes;
-    const condition2 = endMinutes > slotStartMinutes;
-    const hasConflict = condition1 && condition2;
-    
-    return hasConflict;
-    // Note : On ne bloque plus les réservations qui se touchent (start === slot.end_time ou end === slot.start_time)
+    // Gestion spéciale pour les réservations qui traversent minuit
+    // Si la nouvelle réservation traverse minuit (endMinutes < startMinutes)
+    if (endMinutes < startMinutes) {
+      // Vérifier si le slot existant traverse aussi minuit
+      if (slotEndMinutes < slotStartMinutes) {
+        // Les deux traversent minuit - il y a conflit si elles se chevauchent
+        return (startMinutes < slotEndMinutes && endMinutes > slotStartMinutes);
+      } else {
+        // Seule la nouvelle traverse minuit - conflit si elle commence avant la fin du slot existant
+        return startMinutes < slotEndMinutes;
+      }
+    } else {
+      // La nouvelle réservation ne traverse pas minuit
+      if (slotEndMinutes < slotStartMinutes) {
+        // Le slot existant traverse minuit - conflit si la nouvelle se termine après le début du slot
+        return endMinutes > slotStartMinutes;
+      } else {
+        // Aucune ne traverse minuit - logique normale
+        const condition1 = startMinutes < slotEndMinutes;
+        const condition2 = endMinutes > slotStartMinutes;
+        return condition1 && condition2;
+      }
+    }
   });
 }
 

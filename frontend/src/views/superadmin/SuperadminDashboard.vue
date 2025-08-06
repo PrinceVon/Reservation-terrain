@@ -85,67 +85,67 @@
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-4xl font-bold text-purple-400 mb-2">{{ stats.reservations_terminees }}</div>
               <div class="text-gray-300 font-semibold">Terminées</div>
-            </div>
+        </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-4xl font-bold text-orange-400 mb-2">{{ stats.reservations_negociation }}</div>
               <div class="text-gray-300 font-semibold">En négociation</div>
-            </div>
-          </div>
+        </div>
+        </div>
           
           <!-- Section des taux -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-5xl font-bold text-green-400 mb-4">{{ stats.taux_acceptation }}%</div>
               <div class="text-gray-300 font-semibold text-lg">Taux d'acceptation</div>
-            </div>
+        </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-5xl font-bold text-red-400 mb-4">{{ stats.taux_refus }}%</div>
               <div class="text-gray-300 font-semibold text-lg">Taux de refus</div>
-            </div>
-          </div>
+        </div>
+      </div>
           
           <!-- Graphiques -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par mois</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
-              </div>
+          <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
+        </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Top terrains réservés</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
-              </div>
-            </div>
+          <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
+        </div>
+      </div>
           </div>
           
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Top localités (nombre de terrains)</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="donut" height="300" :options="donutLocOptions" :series="donutLocSeries" />
-              </div>
+          <apexchart type="donut" height="300" :options="donutLocOptions" :series="donutLocSeries" />
+        </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par statut</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="pie" height="300" :options="pieStatusOptions" :series="pieStatusSeries" />
-              </div>
-            </div>
+          <apexchart type="pie" height="300" :options="pieStatusOptions" :series="pieStatusSeries" />
+        </div>
+      </div>
           </div>
           
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux d'acceptation des réservations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
-              </div>
+          <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
+        </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux de refus des réservations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-                <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
+          <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
               </div>
             </div>
           </div>
@@ -258,7 +258,7 @@ import VueApexCharts from 'vue3-apexcharts';
 export default {
   components: { apexchart: VueApexCharts }
 }
-</script>
+</script> 
 
 <style scoped>
 /* Animations personnalisées */

@@ -113,6 +113,7 @@
 import { ref, onMounted, computed } from 'vue';
 import api from '@/plugins/axios';
 import jsPDF from 'jspdf';
+import logoFCS from '@/assets/images/Five_city_logo-modified_2.png';
 
 const mois = ref('');
 const location_id = ref('');
@@ -197,7 +198,7 @@ const exportCSV = () => {
   document.body.removeChild(link);
 };
 
-const exportPDF = () => {
+const exportPDF = async () => {
   if (!rapport.value) return;
   
   const doc = new jsPDF();
@@ -231,30 +232,45 @@ const exportPDF = () => {
     doc.line(x1, y1, x2, y2);
   };
 
-  // Fonction helper pour dessiner un rectangle
-  const drawRect = (x, y, width, height, fillColor = null, strokeColor = accentColor) => {
-    if (fillColor) {
-      doc.setFillColor(...fillColor);
-      doc.rect(x, y, width, height, 'F');
+  // Fonction helper pour vérifier si on doit ajouter une nouvelle page
+  const checkNewPage = (requiredSpace) => {
+    const currentY = yPosition;
+    const pageHeight = doc.internal.pageSize.height;
+    if (currentY + requiredSpace > pageHeight - 40) {
+      doc.addPage();
+      yPosition = 30;
+      return true;
     }
-    doc.setDrawColor(...strokeColor);
-    doc.rect(x, y, width, height);
+    return false;
   };
 
   // Header avec logo et titre (même style que les reçus)
   doc.setFillColor(...primaryColor);
   doc.rect(0, 0, 210, 40, 'F');
-  
-  // Logo (texte stylisé)
+
+  // Charger et ajouter le logo (à gauche du titre)
+  try {
+    // Charger l'image en base64 (nécessite que le logo soit importé)
+    const img = new window.Image();
+    img.src = logoFCS;
+    await new Promise((resolve) => { img.onload = resolve; });
+    // Ajouter le logo (taille 24x24px)
+    doc.addImage(img, 'PNG', 15, 8, 24, 24);
+  } catch (e) {
+    // Si le logo ne charge pas, on continue sans
+    console.log('Logo non disponible');
+  }
+
+  // Logo (texte stylisé) - décalé pour laisser de la place au logo
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(24);
   doc.setFont('helvetica', 'bold');
-  doc.text('FIVE CITY SPORTS', 20, 25);
-  
+  doc.text('FIVE CITY SPORTS', 45, 25);
+
   // Sous-titre
   doc.setFontSize(12);
   doc.setFont('helvetica', 'normal');
-  doc.text('Rapport mensuel de gestion', 20, 35);
+  doc.text('Rapport mensuel de gestion', 45, 35);
   
   // Titre principal
   doc.setTextColor(...accentColor);
@@ -267,46 +283,60 @@ const exportPDF = () => {
 
   // Informations de la période
   yPosition = 85;
-  addText('Période du rapport :', margin, yPosition, 14, 'bold', textColor);
-  yPosition += 15;
-  addText(`Mois : ${moisLabel.value}`, margin + 10, yPosition, 12, 'normal', textColor);
-  yPosition += 12;
-  addText(`Localité : ${rapport.value.periode.localite ? rapport.value.periode.localite.name : 'Toutes'}`, margin + 10, yPosition, 12, 'normal', textColor);
+  addText('Période du rapport :', margin, yPosition, 16, 'bold', textColor);
   yPosition += 20;
+  addText(`Mois : ${moisLabel.value}`, margin + 10, yPosition, 14, 'normal', textColor);
+  yPosition += 18;
+  addText(`Localité : ${rapport.value.periode.localite ? rapport.value.periode.localite.name : 'Toutes'}`, margin + 10, yPosition, 14, 'normal', textColor);
+  yPosition += 30;
 
   // Statistiques générales
-  addText('Statistiques Générales', margin, yPosition, 16, 'bold', accentColor);
-  yPosition += 15;
+  checkNewPage(80);
+  addText('Statistiques Générales', margin, yPosition, 18, 'bold', accentColor);
+  yPosition += 20;
   drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+  yPosition += 15;
 
   const stats = [
     { label: 'Total Réservations', value: rapport.value.statistiques_generales.total_reservations, color: infoColor },
-    { label: 'Revenus Total', value: `${rapport.value.statistiques_generales.revenus_total.toLocaleString()} FCFA`, color: successColor },
-    { label: 'Revenus Payés', value: `${rapport.value.statistiques_generales.revenus_payes.toLocaleString()} FCFA`, color: warningColor },
+    { label: 'Revenus Total', value: `${rapport.value.statistiques_generales.revenus_total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')} FCFA`, color: successColor },
+    { label: 'Revenus Payés', value: `${rapport.value.statistiques_generales.revenus_payes.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')} FCFA`, color: warningColor },
     { label: 'Total Terrains', value: rapport.value.statistiques_generales.total_terrains, color: accentColor },
     { label: 'Terrains Utilisés', value: rapport.value.statistiques_generales.terrains_utilises, color: infoColor }
   ];
 
   stats.forEach((stat, index) => {
+    checkNewPage(25);
     const x = margin + (index % 2) * (contentWidth / 2);
-    const y = yPosition + Math.floor(index / 2) * 15;
+    const y = yPosition + Math.floor(index / 2) * 30;
     
-    // Rectangle de fond
-    doc.setFillColor(248, 250, 252); // gray-50
-    doc.rect(x, y - 8, contentWidth / 2 - 5, 12, 'F');
-    doc.setDrawColor(229, 231, 235); // gray-200
-    doc.rect(x, y - 8, contentWidth / 2 - 5, 12);
-    
-    addText(stat.label, x + 5, y, 10, 'normal', textColor);
-    addText(stat.value.toString(), x + 5, y + 8, 12, 'bold', stat.color);
+    // Label en gras
+    addText(stat.label, x, y, 14, 'bold', [0, 0, 0]);
+    // Valeur en gros et colorée (avec limite de largeur)
+    const valueText = stat.value.toString();
+    const maxWidth = contentWidth / 2 - 10; // Marge de sécurité
+    if (doc.getTextWidth(valueText) > maxWidth) {
+      // Réduire la taille de police si nécessaire
+      let fontSize = 16;
+      while (doc.getTextWidth(valueText) > maxWidth && fontSize > 10) {
+        fontSize--;
+        doc.setFontSize(fontSize);
+      }
+      addText(valueText, x, y + 15, fontSize, 'bold', stat.color);
+      doc.setFontSize(12); // Remettre la taille par défaut
+    } else {
+      addText(valueText, x, y + 15, 16, 'bold', stat.color);
+    }
   });
 
-  yPosition += 50;
+  yPosition += 80;
 
   // Réservations par statut
-  addText('Réservations par Statut', margin, yPosition, 16, 'bold', accentColor);
-  yPosition += 15;
+  checkNewPage(80);
+  addText('Réservations par Statut', margin, yPosition, 18, 'bold', accentColor);
+  yPosition += 20;
   drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+  yPosition += 15;
 
   const statusStats = [
     { label: 'En Attente', value: rapport.value.reservations_par_statut.en_attente, color: warningColor },
@@ -316,61 +346,102 @@ const exportPDF = () => {
   ];
 
   statusStats.forEach((stat, index) => {
+    checkNewPage(25);
     const x = margin + (index % 2) * (contentWidth / 2);
-    const y = yPosition + Math.floor(index / 2) * 15;
+    const y = yPosition + Math.floor(index / 2) * 30;
     
-    // Rectangle de fond
-    doc.setFillColor(248, 250, 252);
-    doc.rect(x, y - 8, contentWidth / 2 - 5, 12, 'F');
-    doc.setDrawColor(229, 231, 235);
-    doc.rect(x, y - 8, contentWidth / 2 - 5, 12);
-    
-    addText(stat.label, x + 5, y, 10, 'normal', textColor);
-    addText(stat.value.toString(), x + 5, y + 8, 12, 'bold', stat.color);
+    // Label en gras
+    addText(stat.label, x, y, 14, 'bold', [0, 0, 0]);
+    // Valeur en gros et colorée (avec limite de largeur)
+    const valueText = stat.value.toString();
+    const maxWidth = contentWidth / 2 - 10; // Marge de sécurité
+    if (doc.getTextWidth(valueText) > maxWidth) {
+      // Réduire la taille de police si nécessaire
+      let fontSize = 16;
+      while (doc.getTextWidth(valueText) > maxWidth && fontSize > 10) {
+        fontSize--;
+        doc.setFontSize(fontSize);
+      }
+      addText(valueText, x, y + 15, fontSize, 'bold', stat.color);
+      doc.setFontSize(12); // Remettre la taille par défaut
+    } else {
+      addText(valueText, x, y + 15, 16, 'bold', stat.color);
+    }
   });
 
-  yPosition += 50;
+  yPosition += 80;
 
   // Top terrains
-  addText('Top 5 Terrains par Revenus', margin, yPosition, 16, 'bold', accentColor);
-  yPosition += 15;
+  checkNewPage(100);
+  addText('Top 5 Terrains par Revenus', margin, yPosition, 18, 'bold', accentColor);
+  yPosition += 20;
   drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+  yPosition += 15;
 
   rapport.value.top_terrains.forEach((terrain, index) => {
-    const y = yPosition + (index * 15);
+    checkNewPage(25);
+    const y = yPosition + (index * 25);
     
-    // Rectangle de fond
-    doc.setFillColor(248, 250, 252);
-    doc.rect(margin, y - 8, contentWidth, 12, 'F');
-    doc.setDrawColor(229, 231, 235);
-    doc.rect(margin, y - 8, contentWidth, 12);
-    
-    addText(`${index + 1}. ${terrain.name}`, margin + 5, y, 11, 'bold', textColor);
-    addText(`${terrain.reservations_sum_price?.toLocaleString() || 0} FCFA`, margin + contentWidth - 60, y, 11, 'bold', successColor);
+    // Nom du terrain
+    addText(`${index + 1}. ${terrain.name}`, margin, y, 14, 'bold', [0, 0, 0]);
+    // Montant aligné à droite (avec limite de largeur)
+    const amount = terrain.reservations_sum_price || 0;
+    const amountText = `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')} FCFA`;
+    const maxWidth = contentWidth - 50; // Espace pour le nom du terrain
+    if (doc.getTextWidth(amountText) > maxWidth) {
+      // Réduire la taille de police si nécessaire
+      let fontSize = 16;
+      while (doc.getTextWidth(amountText) > maxWidth && fontSize > 10) {
+        fontSize--;
+        doc.setFontSize(fontSize);
+      }
+      const amountWidth = doc.getTextWidth(amountText);
+      addText(amountText, margin + contentWidth - amountWidth, y, fontSize, 'bold', successColor);
+      doc.setFontSize(12); // Remettre la taille par défaut
+    } else {
+      const amountWidth = doc.getTextWidth(amountText);
+      addText(amountText, margin + contentWidth - amountWidth, y, 16, 'bold', successColor);
+    }
   });
 
-  yPosition += 60;
+  yPosition += 100;
 
   // Statistiques par localité
-  addText('Statistiques par Localité', margin, yPosition, 16, 'bold', accentColor);
-  yPosition += 15;
+  checkNewPage(100);
+  addText('Statistiques par Localité', margin, yPosition, 18, 'bold', accentColor);
+  yPosition += 20;
   drawLine(margin, yPosition - 5, margin + contentWidth, yPosition - 5);
+  yPosition += 15;
 
   rapport.value.statistiques_par_localite.forEach((loc, index) => {
-    const y = yPosition + (index * 15);
+    checkNewPage(25);
+    const y = yPosition + (index * 25);
     
-    // Rectangle de fond
-    doc.setFillColor(248, 250, 252);
-    doc.rect(margin, y - 8, contentWidth, 12, 'F');
-    doc.setDrawColor(229, 231, 235);
-    doc.rect(margin, y - 8, contentWidth, 12);
-    
-    addText(loc.name, margin + 5, y, 11, 'bold', textColor);
-    addText(`${loc.terrains_count} terrains`, margin + 80, y, 10, 'normal', lightTextColor);
-    addText(`${loc.revenus?.toLocaleString() || 0} FCFA`, margin + contentWidth - 60, y, 11, 'bold', successColor);
+    // Nom de la localité
+    addText(loc.name, margin, y, 14, 'bold', [0, 0, 0]);
+    // Nombre de terrains
+    addText(`${loc.terrains_count} terrains`, margin + 120, y, 13, 'normal', lightTextColor);
+    // Montant aligné à droite (avec limite de largeur)
+    const amount = loc.revenus || 0;
+    const amountText = `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')} FCFA`;
+    const maxWidth = contentWidth - 150; // Espace pour le nom et le nombre de terrains
+    if (doc.getTextWidth(amountText) > maxWidth) {
+      // Réduire la taille de police si nécessaire
+      let fontSize = 16;
+      while (doc.getTextWidth(amountText) > maxWidth && fontSize > 10) {
+        fontSize--;
+        doc.setFontSize(fontSize);
+      }
+      const amountWidth = doc.getTextWidth(amountText);
+      addText(amountText, margin + contentWidth - amountWidth, y, fontSize, 'bold', successColor);
+      doc.setFontSize(12); // Remettre la taille par défaut
+    } else {
+      const amountWidth = doc.getTextWidth(amountText);
+      addText(amountText, margin + contentWidth - amountWidth, y, 16, 'bold', successColor);
+    }
   });
 
-  // Pied de page (même style que les reçus)
+  // Pied de page sur la dernière page
   const footerY = doc.internal.pageSize.height - 30;
   doc.setFillColor(...primaryColor);
   doc.rect(0, footerY, 210, 30, 'F');

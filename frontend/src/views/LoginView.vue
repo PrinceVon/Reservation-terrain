@@ -77,14 +77,14 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                 </button>
-              </div>
-            </div>
+          </div>
+          </div>
 
             <div class="flex items-center justify-between">
               <label class="flex items-center text-white font-medium">
                 <input type="checkbox" v-model="remember" class="mr-2 w-4 h-4 text-orange-500 bg-white/20 border-white/30 rounded focus:ring-orange-500" />
-                Se souvenir de moi
-              </label>
+              Se souvenir de moi
+            </label>
               <router-link to="/forgot" class="text-orange-400 hover:text-orange-300 font-medium transition-colors duration-300">
                 Mot de passe oublié ?
               </router-link>
@@ -133,7 +133,7 @@
             <router-link to="/register" class="text-orange-400 hover:text-orange-300 font-bold ml-1 transition-colors duration-300">
               Créer un compte
             </router-link>
-          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -227,7 +227,7 @@ const handleLogin = async () => {
       const errors = e.response.data.errors;
       error.value = Object.values(errors).flat().join(', ');
     } else {
-      error.value = e.response?.data?.message || 'Échec de la connexion.';
+    error.value = e.response?.data?.message || 'Échec de la connexion.';
     }
   } finally {
     loading.value = false;
@@ -246,7 +246,7 @@ const handleGoogleLogin = async () => {
     loading.value = false;
   }
 };
-</script>
+</script> 
 
 <style scoped>
 /* Animations personnalisées */

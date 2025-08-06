@@ -76,10 +76,22 @@ class ReservationController extends Controller
 
         // Vérifier la disponibilité du créneau (gestion multi-jours)
         $query = Reservation::where('terrain_id', $request->terrain_id)
-            ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
-            ->where('date', $request->date) // Vérifier d'abord la date
-            ->where(function($q) use ($request) {
-                // Vérifier les chevauchements horaires
+            ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation']);
+            
+        // Vérifier les conflits sur la date de début
+        $dateStartQuery = $query->clone()->where('date', $request->date);
+        
+        // Si la réservation traverse minuit, logique spéciale
+        if ($endTime->lt($startTime)) {
+            // Pour les réservations traversant minuit sur la date de début :
+            // Vérifier toutes les réservations qui se chevauchent avec 23:00-00:00
+            $dateStartQuery = $dateStartQuery->where(function($q) use ($request) {
+                // Réservations qui se terminent après 23:00
+                $q->where('end_time', '>', $request->start_time);
+            });
+        } else {
+            // Logique normale pour les réservations ne traversant pas minuit
+            $dateStartQuery = $dateStartQuery->where(function($q) use ($request) {
                 $q->where(function($q2) use ($request) {
                     // La nouvelle réservation commence pendant qu'une autre est en cours
                     $q2->where('start_time', '<', $request->start_time)
@@ -93,34 +105,81 @@ class ReservationController extends Controller
                     $q2->where('start_time', '<', $request->start_time)
                        ->where('end_time', '>', $request->end_time);
                 });
-                // Note : On ne bloque plus les réservations qui se touchent (start_time === end_time ou end_time === start_time)
-            });
-            
-        // Si c'est une réservation multi-jours, vérifier aussi la date de fin
-        if ($endDate !== $request->date) {
-            $query->orWhere(function($q) use ($request, $endDate) {
-                $q->where('terrain_id', $request->terrain_id)
-                  ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
-                  ->where('date', $endDate)
-                  ->where(function($q2) use ($request) {
-                      $q2->where('start_time', '<', $request->start_time)
-                         ->where('end_time', '>', $request->start_time);
-                  })->orWhere(function($q2) use ($request) {
-                      $q2->where('start_time', '<', $request->end_time)
-                         ->where('end_time', '>', $request->end_time);
-                  })->orWhere(function($q2) use ($request) {
-                      $q2->where('start_time', '<', $request->start_time)
-                         ->where('end_time', '>', $request->end_time);
-                  });
             });
         }
         
-        $conflictingReservations = $query->get();
+        // Si c'est une réservation multi-jours, vérifier aussi la date de fin
+        $dateEndQuery = null;
+        if ($endDate !== $request->date) {
+            $dateEndQuery = $query->clone()->where('terrain_id', $request->terrain_id)
+                ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
+                ->where('date', $endDate);
+                
+            // Si la réservation traverse minuit, logique spéciale pour la date de fin
+            if ($endTime->lt($startTime)) {
+                // Pour les réservations traversant minuit sur la date de fin :
+                // Vérifier toutes les réservations qui se chevauchent avec 00:00-01:00
+                $dateEndQuery = $dateEndQuery->where(function($q) use ($request) {
+                    // Réservations qui commencent avant 01:00
+                    $q->where('start_time', '<', $request->end_time);
+                });
+            } else {
+                // Logique normale
+                $dateEndQuery = $dateEndQuery->where(function($q) use ($request) {
+                    $q->where(function($q2) use ($request) {
+                        $q2->where('start_time', '<', $request->start_time)
+                           ->where('end_time', '>', $request->start_time);
+                    })->orWhere(function($q2) use ($request) {
+                        $q2->where('start_time', '<', $request->end_time)
+                           ->where('end_time', '>', $request->end_time);
+                    })->orWhere(function($q2) use ($request) {
+                        $q2->where('start_time', '<', $request->start_time)
+                           ->where('end_time', '>', $request->end_time);
+                    });
+                });
+            }
+        }
+        
+        // Combiner toutes les requêtes
+        $conflictingReservations = $dateStartQuery;
+        if ($dateEndQuery) {
+            $conflictingReservations = $conflictingReservations->union($dateEndQuery);
+        }
+        
+        $conflictingReservations = $conflictingReservations->get();
+        
+        // LOGS DÉTAILLÉS POUR DÉBOGUER
+        \Log::info('=== DÉBOGUAGE CONFLIT RÉSERVATION ===');
+        \Log::info('Nouvelle réservation demandée:', [
+            'terrain_id' => $request->terrain_id,
+            'date' => $request->date,
+            'end_date' => $endDate,
+            'start_time' => $request->start_time,
+            'end_time' => $request->end_time,
+            'traverse_minuit' => $endTime->lt($startTime)
+        ]);
+        
+        \Log::info('Réservations existantes trouvées:', $conflictingReservations->map(function($res) {
+            return [
+                'id' => $res->id,
+                'date' => $res->date,
+                'start_time' => $res->start_time,
+                'end_time' => $res->end_time,
+                'status' => $res->status,
+                'user_id' => $res->user_id
+            ];
+        })->toArray());
+        
+        \Log::info('Nombre de conflits détectés:', ['count' => $conflictingReservations->count()]);
         
         $exists = $conflictingReservations->isNotEmpty();
         if ($exists) {
+            \Log::info('CONFLIT DÉTECTÉ - Réservation refusée');
             return response()->json(['message' => 'Ce créneau est déjà réservé.'], 409);
         }
+        
+        \Log::info('AUCUN CONFLIT - Réservation autorisée');
+        \Log::info('=== FIN DÉBOGUAGE ===');
 
         // Calcul du tarif selon l'heure (jour/nuit) - Gestion multi-jours
         $terrain = Terrain::findOrFail($request->terrain_id);
@@ -470,14 +529,16 @@ class ReservationController extends Controller
         $validator = Validator::make($request->all(), [
             'transaction_id' => 'required|string',
             'amount' => 'required|numeric|min:0',
-            'status' => 'required|in:payée'
+            'status' => 'required|in:payée',
+            'tmoney_number' => 'nullable|string|min:6' // Ajouter la validation pour tmoney_number
         ], [
             'transaction_id.required' => 'L\'ID de transaction est obligatoire.',
             'amount.required' => 'Le montant est obligatoire.',
             'amount.numeric' => 'Le montant doit être un nombre.',
             'amount.min' => 'Le montant doit être positif.',
             'status.required' => 'Le statut est obligatoire.',
-            'status.in' => 'Le statut doit être "payée".'
+            'status.in' => 'Le statut doit être "payée".',
+            'tmoney_number.min' => 'Le numéro TMoney doit contenir au moins 6 chiffres.'
         ]);
 
         if ($validator->fails()) {
@@ -495,6 +556,12 @@ class ReservationController extends Controller
             $reservation->transaction_id = $request->transaction_id;
             $reservation->payment_method = 'fedapay';
             $reservation->paid_at = now();
+            
+            // Enregistrer le numéro TMoney s'il est fourni
+            if ($request->has('tmoney_number') && $request->tmoney_number) {
+                $reservation->tmoney_number = $request->tmoney_number;
+            }
+            
             $reservation->save();
             
             // Notifier les admins de la localité

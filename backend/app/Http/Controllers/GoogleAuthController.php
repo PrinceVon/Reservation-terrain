@@ -45,7 +45,8 @@ class GoogleAuthController extends Controller
                 if (!$user->google_id) {
                     $updateData['google_id'] = $googleUser->id;
                 }
-                if (!$user->profile_picture && $profilePicture) {
+                // Toujours mettre à jour la photo Google si elle a changé
+                if ($profilePicture && $user->profile_picture !== $profilePicture) {
                     $updateData['profile_picture'] = $profilePicture;
                 }
                 if (!empty($updateData)) {

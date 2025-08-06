@@ -3,28 +3,28 @@
     <h1 class="text-2xl font-bold text-green-700 mb-6">Calendrier des réservations (tous terrains)</h1>
     <div class="mb-4 flex flex-wrap gap-4 items-center">
       <div class="flex items-center gap-2">
-      <label class="font-semibold">Filtrer par terrain :</label>
-      <select v-model="selectedTerrain" class="border rounded px-2 py-1">
-        <option value="">Tous</option>
-        <option v-for="t in terrains" :key="t.id" :value="t.id">{{ t.name }}</option>
-      </select>
+        <label class="font-semibold">Filtrer par terrain :</label>
+        <select v-model="selectedTerrain" class="border-2 border-green-500 bg-green-100 text-green-900 font-bold rounded px-3 py-2 focus:ring-2 focus:ring-green-400 focus:border-green-600 transition-all duration-200 shadow">
+          <option value="" class="bg-white text-green-900">Tous</option>
+          <option v-for="t in terrains" :key="t.id" :value="t.id" class="bg-white text-green-900">{{ t.name }}</option>
+        </select>
       </div>
       
       <div class="flex items-center gap-2">
         <label class="font-semibold">Filtrer par statut :</label>
-        <select v-model="selectedStatus" class="border rounded px-2 py-1">
-          <option value="">Tous</option>
-          <option value="en attente">En attente</option>
-          <option value="approuvée">Approuvée</option>
-          <option value="payée">Payée</option>
+        <select v-model="selectedStatus" class="border-2 border-blue-500 bg-blue-100 text-blue-900 font-bold rounded px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:border-blue-600 transition-all duration-200 shadow">
+          <option value="" class="bg-white text-blue-900">Tous</option>
+          <option value="en attente" class="bg-white text-blue-900">En attente</option>
+          <option value="approuvée" class="bg-white text-blue-900">Approuvée</option>
+          <option value="payée" class="bg-white text-blue-900">Payée</option>
         </select>
       </div>
       
       <div class="flex items-center gap-2">
         <label class="font-semibold">Filtrer par localité :</label>
-        <select v-model="selectedLocation" class="border rounded px-2 py-1">
-          <option value="">Toutes</option>
-          <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
+        <select v-model="selectedLocation" class="border-2 border-purple-500 bg-purple-100 text-purple-900 font-bold rounded px-3 py-2 focus:ring-2 focus:ring-purple-400 focus:border-purple-600 transition-all duration-200 shadow">
+          <option value="" class="bg-white text-purple-900">Toutes</option>
+          <option v-for="loc in locations" :key="loc.id" :value="loc.id" class="bg-white text-purple-900">{{ loc.name }}</option>
         </select>
       </div>
       
