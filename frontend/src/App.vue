@@ -75,7 +75,7 @@ function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen w-screen flex flex-col bg-slate-900 overflow-x-hidden">
+  <div class="min-h-screen w-screen flex flex-col bg-slate-900 overflow-y-hidden">
     <!-- Overlay pour fermer le menu mobile -->
     <div v-if="showMobileMenu" @click="closeMobileMenu" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden"></div>
     <!-- Navbar moderne avec style sombre -->
@@ -277,7 +277,7 @@ function handleLogout() {
     </nav>
     
     <!-- Contenu principal avec transitions -->
-    <main class="flex-1 flex flex-col w-full pt-20 relative">
+    <main class="flex-1 flex flex-col w-full pt-20 relative -ml-5">
       <div class="router-view-container w-full">
         <RouterView v-slot="{ Component, route }">
           <Transition 

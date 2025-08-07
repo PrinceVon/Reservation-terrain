@@ -111,13 +111,13 @@ onMounted(async () => {
     </section>
 
     <!-- Terrains Section -->
-    <section class="py-20 bg-white/95 backdrop-blur-sm">
+    <section class="py-20 bg-purple-900/95 backdrop-blur-sm">
       <div class="max-w-7xl mx-auto px-4">
         <div class="text-center mb-16">
           <h2 class="text-4xl md:text-5xl font-black text-gray-900 mb-4">
             Terrains <span class="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">Premium</span>
           </h2>
-          <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+          <p class="text-xl text-white-600 max-w-2xl mx-auto">
             Découvrez notre sélection de terrains de qualité pour tous vos besoins sportifs
           </p>
         </div>

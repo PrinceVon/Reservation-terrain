@@ -156,4 +156,34 @@ class TerrainController extends Controller
         $image->delete();
         return response()->json(['message' => 'Image supprimée avec succès.']);
     }
+
+    /**
+     * Supprimer une image par URL
+     */
+    public function destroyImageByUrl(Request $request, $terrainId)
+    {
+        $terrain = Terrain::findOrFail($terrainId);
+        $imageUrl = $request->input('url');
+        
+        if (!$imageUrl) {
+            return response()->json(['error' => 'URL de l\'image requise.'], 400);
+        }
+        
+        // Extraire le chemin du fichier de l'URL
+        $path = str_replace(url('storage/'), '', $imageUrl);
+        $path = ltrim($path, '/');
+        
+        // Trouver l'image correspondante
+        $image = $terrain->images()->where('path', $path)->first();
+        
+        if (!$image) {
+            return response()->json(['error' => 'Image non trouvée.'], 404);
+        }
+        
+        // Supprimer le fichier du stockage
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($image->path);
+        $image->delete();
+        
+        return response()->json(['message' => 'Image supprimée avec succès.']);
+    }
 }

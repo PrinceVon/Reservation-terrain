@@ -124,7 +124,7 @@
                 </div>
                 <div>
                   <h3 class="text-xl font-bold text-white mb-3">Quels sports sont disponibles ?</h3>
-                  <p class="text-gray-300 leading-relaxed">Football, basket, tennis, volley, handball, athlétisme et bien d'autres sports pour satisfaire tous les passionnés !</p>
+                  <p class="text-gray-300 leading-relaxed">Football, et bien d'autres sports pour satisfaire tous les passionnés !</p>
                 </div>
               </div>
             </div>

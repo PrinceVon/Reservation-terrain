@@ -32,47 +32,71 @@
       </div>
     </div>
     <!-- Modal formulaire -->
-    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
-      <div class="bg-white rounded shadow-lg w-full max-w-lg p-6 relative">
-        <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
-        <h2 class="text-xl font-bold mb-4 text-green-700">{{ editingTerrain ? 'Éditer le terrain' : 'Ajouter un terrain' }}</h2>
-        <form @submit.prevent="submitForm">
-          <div class="mb-3">
-            <label class="block font-semibold mb-1">Nom</label>
-            <input v-model="form.name" type="text" class="w-full border rounded px-3 py-2" required />
-          </div>
-          <div class="mb-3">
-            <label class="block font-semibold mb-1">Description</label>
-            <textarea v-model="form.description" class="w-full border rounded px-3 py-2" required></textarea>
-          </div>
-          <div class="mb-3">
-            <label class="block font-semibold mb-1">Localité</label>
-            <select v-model="form.location_id" class="w-full border rounded px-3 py-2" required>
-              <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
-            </select>
-          </div>
-          <div class="mb-3 flex gap-4">
-            <div class="flex-1">
-              <label class="block font-semibold mb-1">Tarif jour (FCFA)</label>
-              <input v-model.number="form.day_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40 p-4">
+      <div class="bg-white rounded shadow-lg w-full max-w-lg max-h-[90vh] flex flex-col">
+        <div class="p-6 border-b border-gray-200 flex-shrink-0">
+          <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
+          <h2 class="text-xl font-bold text-green-700">{{ editingTerrain ? 'Éditer le terrain' : 'Ajouter un terrain' }}</h2>
+        </div>
+        <div class="p-6 overflow-y-auto flex-1">
+          <form @submit.prevent="submitForm">
+            <div class="mb-3">
+              <label class="block font-semibold mb-1">Nom</label>
+              <input v-model="form.name" type="text" class="w-full border rounded px-3 py-2" required />
             </div>
-            <div class="flex-1">
-              <label class="block font-semibold mb-1">Tarif nuit (FCFA)</label>
-              <input v-model.number="form.night_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+            <div class="mb-3">
+              <label class="block font-semibold mb-1">Description</label>
+              <textarea v-model="form.description" class="w-full border rounded px-3 py-2" required></textarea>
             </div>
-          </div>
-          <div class="mb-3">
-            <label class="block font-semibold mb-1">Ajouter des photos</label>
-            <input type="file" multiple @change="handlePhotoUpload" class="w-full" />
-            <div class="flex gap-2 mt-2">
-              <img v-for="(photo, idx) in form.photosPreview" :key="idx" :src="photo" class="w-16 h-16 object-cover rounded" />
+            <div class="mb-3">
+              <label class="block font-semibold mb-1">Localité</label>
+              <select v-model="form.location_id" class="w-full border rounded px-3 py-2" required>
+                <option v-for="loc in locations" :key="loc.id" :value="loc.id">{{ loc.name }}</option>
+              </select>
             </div>
-          </div>
-          <div class="mt-6 flex justify-end gap-2">
+            <div class="mb-3 flex gap-4">
+              <div class="flex-1">
+                <label class="block font-semibold mb-1">Tarif jour (FCFA)</label>
+                <input v-model.number="form.day_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+              </div>
+              <div class="flex-1">
+                <label class="block font-semibold mb-1">Tarif nuit (FCFA)</label>
+                <input v-model.number="form.night_price" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="block font-semibold mb-1">Ajouter des photos</label>
+              <input type="file" multiple @change="handlePhotoUpload" class="w-full" />
+              <div class="flex gap-2 mt-2">
+                <img v-for="(photo, idx) in form.photosPreview" :key="idx" :src="photo" class="w-16 h-16 object-cover rounded" />
+              </div>
+            </div>
+            
+            <!-- Section pour les photos existantes lors de l'édition -->
+            <div v-if="editingTerrain && editingTerrain.images_urls && editingTerrain.images_urls.length > 0" class="mb-3">
+              <label class="block font-semibold mb-1">Photos existantes</label>
+              <div class="grid grid-cols-4 gap-2">
+                <div v-for="(image, idx) in editingTerrain.images_urls" :key="idx" class="relative group">
+                  <img :src="image" class="w-16 h-16 object-cover rounded border-2 border-gray-200" />
+                  <button 
+                    @click="deleteExistingImage(idx, image)" 
+                    class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 transition-colors duration-200"
+                    title="Supprimer cette photo"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+              <p class="text-xs text-gray-500 mt-1">Cliquez sur la croix rouge pour supprimer une photo</p>
+            </div>
+          </form>
+        </div>
+        <div class="p-6 border-t border-gray-200 flex-shrink-0">
+          <div class="flex justify-end gap-2">
             <button type="button" @click="closeForm" class="px-4 py-2 rounded bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">Annuler</button>
-            <button type="submit" class="px-4 py-2 rounded bg-green-600 text-white font-bold hover:bg-green-700">{{ editingTerrain ? 'Enregistrer' : 'Ajouter' }}</button>
+            <button @click="submitForm" class="px-4 py-2 rounded bg-green-600 text-white font-bold hover:bg-green-700">{{ editingTerrain ? 'Enregistrer' : 'Ajouter' }}</button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
     <!-- Modal image agrandie -->
@@ -171,7 +195,7 @@ function openForm(terrain = null) {
     form.day_price = terrain.day_price;
     form.night_price = terrain.night_price;
     form.photos = [];
-    form.photosPreview = terrain.photos || [];
+    form.photosPreview = []; // On ne charge pas les images existantes ici, elles sont affichées dans la section séparée
   } else {
     resetForm();
   }
@@ -276,6 +300,24 @@ async function deleteImage(terrainId, photoUrl) {
   try {
     await api.delete(`/terrains/${terrainId}/photos`, { data: { url: photoUrl } });
     fetchTerrains();
+    toast.success('Photo supprimée avec succès !');
+  } catch (e) {
+    toast.error('Erreur lors de la suppression de la photo.');
+  }
+}
+
+async function deleteExistingImage(idx, imageUrl) {
+  if (!editingTerrain.value) return;
+  
+  try {
+    // Supprimer l'image du serveur
+    await api.delete(`/terrains/${editingTerrain.value.id}/photos`, { 
+      data: { url: imageUrl } 
+    });
+    
+    // Supprimer l'image de la liste locale
+    editingTerrain.value.images_urls.splice(idx, 1);
+    
     toast.success('Photo supprimée avec succès !');
   } catch (e) {
     toast.error('Erreur lors de la suppression de la photo.');
