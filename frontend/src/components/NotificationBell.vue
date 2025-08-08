@@ -224,7 +224,8 @@ async function handleNotificationClick(notification) {
         if (userStore.user?.role === 'admin') {
           window.location.href = '/admin/reservations';
         } else if (userStore.user?.role === 'client') {
-          window.location.href = '/client/dashboard';
+          // Rediriger vers les réservations avec l'ID de la réservation en surbrillance
+          window.location.href = `/client/reservations?highlight=${notification.data.reservation_id}`;
         }
       }
     }

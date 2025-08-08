@@ -180,6 +180,12 @@
               Réserver un terrain
             </router-link>
             <router-link 
+              to="/client/subscriptions" 
+              class="px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105"
+            >
+              Abonnement mensuel
+            </router-link>
+            <router-link 
               to="/reviews" 
               class="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
             >

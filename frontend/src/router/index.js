@@ -62,6 +62,12 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['client'] }
     },
     {
+      path: '/client/subscriptions',
+      name: 'client-subscriptions',
+      component: () => import('@/views/client/ClientSubscriptions.vue'),
+      meta: { requiresAuth: true, roles: ['client'] }
+    },
+    {
       path: '/admin',
       component: AdminLayout,
       meta: { requiresAuth: true, roles: ['admin'] },

@@ -277,7 +277,7 @@ function handleLogout() {
     </nav>
     
     <!-- Contenu principal avec transitions -->
-    <main class="flex-1 flex flex-col w-full pt-20 relative -ml-5">
+    <main class="flex-1 flex flex-col w-full pt-20 relative">
       <div class="router-view-container w-full">
         <RouterView v-slot="{ Component, route }">
           <Transition 

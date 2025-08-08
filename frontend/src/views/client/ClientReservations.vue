@@ -18,6 +18,7 @@
           <p class="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
             Gérez vos réservations et suivez leur statut en temps réel
           </p>
+          
         </div>
 
         <!-- Contenu principal avec états conditionnels -->
@@ -62,56 +63,73 @@
         <tr
           v-for="(r, i) in sortedReservations"
           :key="r.id"
-                    class="border-b border-white/10 hover:bg-white/5 transition-all duration-300"
-                  >
-                    <td class="py-6 px-6 text-white font-semibold">{{ r.terrain?.name || '-' }}</td>
-                    <td class="py-6 px-6 text-gray-300">{{ formatDate(r.date) }}</td>
-                    <td class="py-6 px-6 text-gray-300">{{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}</td>
-                    <td class="py-6 px-6 text-orange-400 font-bold">{{ r.price }} FCFA</td>
-                    <td class="py-6 px-6 text-center">
-                      <span :class="statusClass(r.status)" class="px-4 py-2 rounded-full text-sm font-semibold">
-                        {{ r.status }}
-                      </span>
+          class="border-b border-white/10 hover:bg-white/5 transition-all duration-300"
+        >
+          <td :class="['py-6 px-6 text-white font-semibold', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
+            {{ r.terrain?.name || '-' }}
           </td>
-                    <td class="py-6 px-6 text-center">
+
+          <td :class="['py-6 px-6 text-gray-300', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
+            {{ formatDate(r.date) }}
+          </td>
+
+          <td :class="['py-6 px-6 text-gray-300', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
+            {{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}
+          </td>
+
+          <td :class="['py-6 px-6 text-orange-400 font-bold', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
+            {{ r.price }} FCFA
+          </td>
+
+          <td :class="['py-6 px-6 text-center', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
+            <span :class="statusClass(r.status)" class="px-4 py-2 rounded-full text-sm font-semibold">
+              {{ r.status }}
+            </span>
+          </td>
+
+          <td :class="['py-6 px-6 text-center', highlightedReservationId === r.id ? 'highlighted-reservation' : '']">
             <template v-if="r.status === 'approuvée'">
-                        <button 
-                          @click="openPayment(r)"
-                          class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
-                        >
-                          Payer par Mixx by Yas
-                        </button>
+              <button 
+                @click="openPayment(r)"
+                class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
+              >
+                Payer par Mixx by Yas
+              </button>
             </template>
+
             <template v-else-if="r.status === 'payée'">
-                        <span class="text-blue-400 font-bold">Payée</span>
-                        <button 
-                          @click="openReceipt(r)"
-                          class="ml-3 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300"
-                        >
-                          Voir le reçu
-                        </button>
-                      </template>
-                      <template v-else-if="r.status === 'terminée'">
-                        <span class="text-gray-300 font-bold">Terminée</span>
-                        <button 
-                          v-if="!r.has_review" 
-                          @click="openReviewModal(r)"
-                          class="ml-3 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300"
-                        >
-                          Laisser un avis
-                        </button>
-                        <span v-else class="ml-3 text-green-400 font-semibold">✓ Avis déposé</span>
+              <span class="text-blue-400 font-bold">Payée</span>
+              <button 
+                @click="openReceipt(r)"
+                class="ml-3 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300"
+              >
+                Voir le reçu
+              </button>
             </template>
+
+            <template v-else-if="r.status === 'terminée'">
+              <span class="text-gray-300 font-bold">Terminée</span>
+              <button 
+                v-if="!r.has_review" 
+                @click="openReviewModal(r)"
+                class="ml-3 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300"
+              >
+                Laisser un avis
+              </button>
+              <span v-else class="ml-3 text-green-400 font-semibold">✓ Avis déposé</span>
+            </template>
+
             <template v-else-if="r.status === 'en négociation'">
-                        <button 
-                          @click="openNegotiationChat(r)"
-                          class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
-                        >
+              <button 
+                @click="openNegotiationChat(r)"
+                class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
+              >
                 Messagerie
-                        </button>
+              </button>
             </template>
           </td>
         </tr>
+
       </tbody>
     </table>
             </div>
@@ -129,7 +147,7 @@
           <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
             <span class="text-3xl">💳</span>
           </div>
-          <h2 class="text-2xl font-black text-white mb-2">Paiement Mixx by Yas</h2>
+          <h2 class="text-2xl font-black text-white mb-2">Paiement Mobile</h2>
           <p class="text-gray-300">Cliquez sur le bouton ci-dessous pour procéder au paiement sécurisé</p>
         </div>
 
@@ -146,14 +164,14 @@
 
           <!-- Champ pour le numéro TMoney -->
           <div>
-            <label class="block text-lg font-bold text-gray-300 mb-3">Numéro TMoney</label>
+            <label class="block text-lg font-bold text-gray-300 mb-3">Numéro de Téléphone</label>
             <input
               v-model="selectedReservation.tmoney_number"
               type="text"
               placeholder="Entrez votre numéro TMoney"
               class="w-full px-4 py-3 text-lg border-2 border-purple-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300"
             />
-            <p class="text-sm text-gray-400 mt-2">Ce numéro sera utilisé pour le paiement via Mixx by Yas</p>
+            <p class="text-sm text-gray-400 mt-2">Ce numéro sera utilisé pour le paiement mobile</p>
           </div>
 
           <!-- Bouton FedaPay -->
@@ -421,6 +439,7 @@ const showReceiptModal = ref(false);
 const receiptReservation = ref(null);
 const showReviewModal = ref(false);
 const isSubmittingReview = ref(false);
+const highlightedReservationId = ref(null);
 
 const newReview = ref({
   rating: 0,
@@ -428,6 +447,32 @@ const newReview = ref({
 });
 
 const hoverRating = ref(0);
+
+// Fonction pour jouer un son de notification (optionnel)
+function playNotificationSound() {
+  try {
+    // Créer un contexte audio simple
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+    oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.1);
+    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+    
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.3);
+  } catch (error) {
+    // Ignorer les erreurs audio (navigateurs qui ne supportent pas l'API Web Audio)
+    console.log('Audio non supporté par ce navigateur');
+  }
+}
 
 onMounted(async () => {
   await fetchReservations();
@@ -442,6 +487,44 @@ onMounted(async () => {
       openNegotiationChat(reservation);
       // Nettoyer l'URL
       router.replace({ query: {} });
+    }
+  }
+  
+  // Vérifier si on doit mettre en surbrillance une réservation
+  const highlightId = route.query.highlight;
+  if (highlightId) {
+    const reservationId = parseInt(highlightId);
+    
+    // Vérifier si la réservation existe dans la liste
+    const reservationExists = reservations.value.some(r => r.id === reservationId);
+    
+    if (reservationExists) {
+      highlightedReservationId.value = reservationId;
+      
+      // Jouer un son de notification
+      playNotificationSound();
+      
+      // Attendre que les réservations soient chargées puis scroller vers la réservation
+      await nextTick();
+      setTimeout(() => {
+        const highlightedRow = document.querySelector('.highlighted-reservation');
+        if (highlightedRow) {
+          highlightedRow.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center' 
+          });
+        }
+      }, 100);
+      
+      // Nettoyer l'URL après 3 secondes
+      setTimeout(() => {
+        highlightedReservationId.value = null;
+        router.replace({ query: {} });
+      }, 3000);
+    } else {
+      // Si la réservation n'existe pas, nettoyer l'URL immédiatement
+      router.replace({ query: {} });
+      toast.warning('Réservation non trouvée.');
     }
   }
 });
@@ -1080,5 +1163,77 @@ function statusClass(status) {
   position: relative;
   width: 100%;
   min-height: 100vh;
+}
+
+/* Effet de surbrillance pour les réservations */
+.highlighted-reservation {
+  animation: highlightPulse 3s ease-in-out;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.2)) !important;
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.3);
+  position: relative;
+}
+
+.highlighted-reservation::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  right: -2px;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(239, 68, 68, 0.1));
+  border-radius: 8px;
+  z-index: -1;
+  animation: glowPulse 1.5s ease-in-out infinite;
+}
+
+.highlighted-reservation::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: #f97316;
+  animation: borderGlow 1.5s ease-in-out infinite;
+}
+
+@keyframes highlightPulse {
+  0% {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.4), rgba(239, 68, 68, 0.4));
+    transform: scale(1);
+    box-shadow: 0 0 30px rgba(249, 115, 22, 0.5);
+  }
+  50% {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.2));
+    transform: scale(1.02);
+    box-shadow: 0 0 20px rgba(249, 115, 22, 0.3);
+  }
+  100% {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(239, 68, 68, 0.1));
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.2);
+  }
+}
+
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.01);
+  }
+}
+
+@keyframes borderGlow {
+  0%, 100% {
+    opacity: 0.8;
+    box-shadow: 0 0 5px rgba(249, 115, 22, 0.5);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 15px rgba(249, 115, 22, 0.8);
+  }
 }
 </style> 

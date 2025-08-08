@@ -131,4 +131,11 @@ FacadesRoute::post('/password/reset', function (Request $request) {
 });
 
 Route::middleware(['auth:sanctum', 'active'])->delete('/terrains/images/{id}', [App\Http\Controllers\TerrainController::class, 'destroyImage']);
-Route::middleware(['auth:sanctum', 'active'])->delete('/terrains/{terrainId}/photos', [App\Http\Controllers\TerrainController::class, 'destroyImageByUrl']); 
+Route::middleware(['auth:sanctum', 'active'])->delete('/terrains/{terrainId}/photos', [App\Http\Controllers\TerrainController::class, 'destroyImageByUrl']);
+
+// Routes pour les abonnements
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::get('/subscriptions', [App\Http\Controllers\SubscriptionController::class, 'index']);
+    Route::post('/subscriptions/calculate-price', [App\Http\Controllers\SubscriptionController::class, 'calculatePrice']);
+    Route::apiResource('subscriptions', App\Http\Controllers\SubscriptionController::class)->except(['index']);
+}); 
