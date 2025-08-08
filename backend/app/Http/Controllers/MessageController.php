@@ -116,8 +116,8 @@ class MessageController extends Controller
             $existingHistories = \App\Models\PriceHistory::where('reservation_id', $reservation->id)->count();
             
             if ($existingHistories === 0) {
-                // Première proposition : old_price = prix de base du terrain
-                $oldPrice = $reservation->terrain->price;
+                // Première proposition : old_price = prix calculé selon la nouvelle logique
+                $oldPrice = $this->calculatePriceWithMinutes($reservation->start_time, $reservation->end_time, $reservation->terrain);
             } else {
                 // Proposition suivante : old_price = prix actuel de la réservation
                 $oldPrice = $reservation->price;

@@ -207,14 +207,25 @@ async function handleNotificationClick(notification) {
         window.location.href = '/superadmin/app-reviews';
       }
     } else if (notification.data?.reservation_id) {
-      // Rediriger vers la page appropriée selon le rôle et le type de notification
-      if (userStore.user?.role === 'admin') {
-        // Pour les admins, rediriger vers la page des réservations
-        // Cela inclut : nouvelles réservations, négociations, réponses aux négociations
-        window.location.href = '/admin/reservations';
-      } else if (userStore.user?.role === 'client') {
-        // Pour les clients, rediriger vers leur dashboard
-        window.location.href = '/client/dashboard';
+      // Vérifier si c'est une notification de message (contient sender_name ou sender_role)
+      const isMessageNotification = notification.data?.sender_name || notification.data?.sender_role;
+      
+      if (isMessageNotification) {
+        // C'est une notification de message - ouvrir directement la messagerie
+        if (userStore.user?.role === 'admin') {
+          // Pour les admins, rediriger vers la page des réservations avec ouverture automatique de la messagerie
+          window.location.href = `/admin/reservations?openChat=${notification.data.reservation_id}`;
+        } else if (userStore.user?.role === 'client') {
+          // Pour les clients, rediriger vers leurs réservations avec ouverture automatique de la messagerie
+          window.location.href = `/client/reservations?openChat=${notification.data.reservation_id}`;
+        }
+      } else {
+        // Autres types de notifications de réservation (nouvelles réservations, etc.)
+        if (userStore.user?.role === 'admin') {
+          window.location.href = '/admin/reservations';
+        } else if (userStore.user?.role === 'client') {
+          window.location.href = '/client/dashboard';
+        }
       }
     }
     

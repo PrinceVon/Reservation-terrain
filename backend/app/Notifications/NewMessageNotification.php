@@ -3,52 +3,56 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use App\Models\Reservation;
+use App\Models\Message;
 
 class NewMessageNotification extends Notification
 {
     use Queueable;
 
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct()
+    public $reservation;
+    public $message;
+
+    public function __construct(Reservation $reservation, Message $message)
     {
-        //
+        $this->reservation = $reservation;
+        $this->message = $message;
     }
 
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
+    public function via($notifiable)
     {
-        return ['mail'];
+        return ['database'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
-    public function toMail(object $notifiable): MailMessage
+    public function toArray($notifiable)
     {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
+        $senderName = $this->message->user->name;
+        $senderRole = $this->message->user->role;
+        
+        if ($senderRole === 'admin') {
+            $messageText = "Nouveau message de l'admin {$senderName}";
+            if ($this->message->proposed_price) {
+                $messageText .= " - Nouvelle proposition : {$this->message->proposed_price} FCFA";
+            }
+        } else {
+            $messageText = "Nouveau message du client {$senderName}";
+            if ($this->message->proposed_price) {
+                $messageText .= " - Nouvelle proposition : {$this->message->proposed_price} FCFA";
+            }
+        }
 
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
-    {
         return [
-            //
+            'reservation_id' => $this->reservation->id,
+            'terrain' => $this->reservation->terrain->name,
+            'date' => $this->reservation->date,
+            'start_time' => $this->reservation->start_time,
+            'end_time' => $this->reservation->end_time,
+            'message' => $messageText,
+            'sender_name' => $senderName,
+            'sender_role' => $senderRole,
+            'message_content' => $this->message->content,
+            'proposed_price' => $this->message->proposed_price
         ];
     }
 }

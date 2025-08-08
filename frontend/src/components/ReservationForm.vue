@@ -37,39 +37,71 @@
       </div>
 
       <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Créneau horaire</label>
+        <label class="block font-bold mb-1 text-gray-900 text-base">Heure de début</label>
+        <input
+          type="time"
+          v-model="startTime"
+          class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
+          @change="calculateEndTimeAndPrice"
+          placeholder="--:--"
+        />
+      </div>
+
+      <div class="mb-4">
+        <label class="block font-bold mb-1 text-gray-900 text-base">Durée</label>
         <div class="flex gap-2 items-center">
-          <input
-            type="time"
-            v-model="startTime"
-            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
-            @change="validateSlot"
-            placeholder="--:--"
-          />
-          <span class="text-gray-900 font-bold">à</span>
-          <input
-            type="time"
-            v-model="endTime"
-            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
-            @change="validateSlot"
-            placeholder="--:--"
-          />
-        </div>
-
-        <div v-if="slotConflict" class="text-red-600 text-sm mt-1 font-bold">
-          Ce créneau est déjà réservé.
-        </div>
-
-        <div v-if="occupiedSlots.length > 0" class="text-xs text-gray-700 mt-2 font-semibold">
-          <span class="text-gray-900">Créneaux déjà réservés ce jour :</span>
-          <span v-for="slot in occupiedSlots" :key="slot.id" class="inline-block mr-2 text-gray-900">
-            {{ formatTime(slot.start_time) }} - {{ formatTime(slot.end_time) }}
-          </span>
+          <select 
+            v-model="durationHours" 
+            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600"
+            @change="calculateEndTimeAndPrice"
+          >
+            <option value="0">0h</option>
+            <option value="1">1h</option>
+            <option value="2">2h</option>
+            <option value="3">3h</option>
+            <option value="4">4h</option>
+            <option value="5">5h</option>
+            <option value="6">6h</option>
+            <option value="7">7h</option>
+            <option value="8">8h</option>
+            <option value="9">9h</option>
+            <option value="10">10h</option>
+            <option value="11">11h</option>
+            <option value="12">12h</option>
+          </select>
+          <span class="text-gray-900 font-bold">et</span>
+          <select 
+            v-model="durationMinutes" 
+            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600"
+            @change="calculateEndTimeAndPrice"
+          >
+            <option value="0">0min</option>
+            <option value="15">15min</option>
+            <option value="30">30min</option>
+          </select>
         </div>
       </div>
-      <button type="button" @click="showPricePreview" class="mb-4 px-4 py-2 bg-blue-600 text-white font-bold rounded hover:bg-blue-700">Aperçu du prix</button>
-      <div v-if="pricePreview !== null" class="mb-4 p-3 rounded bg-gray-100 text-gray-900 font-bold text-lg border border-blue-300">
-        Prix estimé : {{ pricePreview }} FCFA
+
+      <div class="mb-4">
+        <label class="block font-bold mb-1 text-gray-900 text-base">Heure de fin calculée</label>
+        <div class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-50">
+          {{ calculatedEndTime || '--:--' }}
+        </div>
+      </div>
+
+      <div v-if="slotConflict" class="text-red-600 text-sm mt-1 font-bold">
+        Ce créneau est déjà réservé.
+      </div>
+
+      <div v-if="occupiedSlots.length > 0" class="text-xs text-gray-700 mt-2 font-semibold">
+        <span class="text-gray-900">Créneaux déjà réservés ce jour :</span>
+        <span v-for="slot in occupiedSlots" :key="slot.id" class="inline-block mr-2 text-gray-900">
+          {{ formatTime(slot.start_time) }} - {{ formatTime(slot.end_time) }}
+        </span>
+      </div>
+
+      <div v-if="calculatedPrice !== null" class="mb-4 p-3 rounded bg-blue-100 text-blue-900 font-bold text-lg border border-blue-300">
+        Prix calculé : {{ calculatedPrice }} FCFA
       </div>
       <div v-if="priceError" class="mb-4 p-3 rounded bg-red-100 text-red-700 font-bold border border-red-300">
         {{ priceError }}
@@ -78,14 +110,14 @@
       <div class="flex gap-4 mt-4">
         <button
           type="submit"
-          :disabled="slotConflict || loading"
+          :disabled="slotConflict || loading || !canSubmit"
           class="bg-green-600 text-white px-6 py-2 rounded font-bold text-lg hover:bg-green-700 disabled:opacity-50"
         >
           Réserver
         </button>
         <button
           type="button"
-          :disabled="slotConflict || loading"
+          :disabled="slotConflict || loading || !canSubmit"
           class="bg-yellow-500 text-white px-6 py-2 rounded font-bold text-lg hover:bg-yellow-600 disabled:opacity-50"
           @click="openNegotiationModal"
         >
@@ -183,16 +215,16 @@
           </div>
         </v-card>
       </v-dialog>
-
-      <div v-if="success" class="mt-4 text-green-600 font-bold">Réservation enregistrée !</div>
-      <div v-if="error" class="mt-4 text-red-600 font-bold">{{ error }}</div>
     </form>
   </div>
 </template>
 
 <script setup>
 import { ref, watch, onMounted, computed } from 'vue';
+import { useToast } from 'vue-toastification';
 import api from '@/plugins/axios';
+
+const toast = useToast();
 
 const props = defineProps({
   terrainId: Number,
@@ -206,14 +238,13 @@ const selectedTerrainId = ref(props.terrainId || '');
 const date = ref('');
 const endDate = ref('');
 const startTime = ref('');
-const endTime = ref('');
+const durationHours = ref('1');
+const durationMinutes = ref('0');
+const calculatedEndTime = ref('');
 const occupiedSlots = ref([]);
 const slotConflict = ref(false);
 const loading = ref(false);
-const success = ref(false);
-const error = ref('');
 const calculatedPrice = ref(null);
-const pricePreview = ref(null);
 const priceError = ref('');
 
 const showNegotiationModal = ref(false);
@@ -224,6 +255,15 @@ const negotiationSuccess = ref(false);
 
 const today = computed(() => new Date().toISOString().split('T')[0]);
 
+const canSubmit = computed(() => {
+  return startTime.value && 
+         durationHours.value !== '' && 
+         durationMinutes.value !== '' && 
+         calculatedEndTime.value && 
+         calculatedPrice.value > 0 && 
+         !slotConflict.value;
+});
+
 onMounted(async () => {
   if (!props.terrainId) {
     const res = await api.get('/terrains');
@@ -231,8 +271,8 @@ onMounted(async () => {
   }
 });
 
-watch([selectedTerrainId, date, startTime, endTime], () => {
-  calculatePrice();
+watch([selectedTerrainId, date, startTime, durationHours, durationMinutes], () => {
+  calculateEndTimeAndPrice();
 });
 
 watch(date, () => {
@@ -240,6 +280,33 @@ watch(date, () => {
     fetchOccupiedSlots();
   }
 });
+
+function calculateEndTimeAndPrice() {
+  calculatedEndTime.value = '';
+  calculatedPrice.value = null;
+  priceError.value = '';
+  
+  if (!startTime.value || durationHours.value === '' || durationMinutes.value === '') {
+    return;
+  }
+
+  // Calculer l'heure de fin
+  const [startH, startM] = startTime.value.split(':').map(Number);
+  const totalStartMinutes = startH * 60 + startM;
+  const totalDurationMinutes = parseInt(durationHours.value) * 60 + parseInt(durationMinutes.value);
+  const totalEndMinutes = totalStartMinutes + totalDurationMinutes;
+  
+  const endH = Math.floor(totalEndMinutes / 60) % 24;
+  const endM = totalEndMinutes % 60;
+  
+  calculatedEndTime.value = `${endH.toString().padStart(2, '0')}:${endM.toString().padStart(2, '0')}`;
+  
+  // Calculer le prix
+  calculatePrice();
+  
+  // Valider le créneau
+  validateSlot();
+}
 
 async function fetchOccupiedSlots() {
   occupiedSlots.value = [];
@@ -271,12 +338,12 @@ async function fetchOccupiedSlots() {
 
 function validateSlot() {
   slotConflict.value = false;
-  if (!startTime.value || !endTime.value) return;
+  if (!startTime.value || !calculatedEndTime.value) return;
+  
   const start = startTime.value;
-  const end = endTime.value;
+  const end = calculatedEndTime.value;
   
   // Logique corrigée : permettre les réservations consécutives
-  // Une réservation peut commencer exactement quand une autre se termine
   slotConflict.value = occupiedSlots.value.some(slot => {
     // Convertir en minutes pour comparaison numérique
     const startMinutes = parseInt(start.split(':')[0]) * 60 + parseInt(start.split(':')[1]);
@@ -285,23 +352,16 @@ function validateSlot() {
     const slotEndMinutes = parseInt(slot.end_time.split(':')[0]) * 60 + parseInt(slot.end_time.split(':')[1]);
     
     // Gestion spéciale pour les réservations qui traversent minuit
-    // Si la nouvelle réservation traverse minuit (endMinutes < startMinutes)
     if (endMinutes < startMinutes) {
-      // Vérifier si le slot existant traverse aussi minuit
       if (slotEndMinutes < slotStartMinutes) {
-        // Les deux traversent minuit - il y a conflit si elles se chevauchent
         return (startMinutes < slotEndMinutes && endMinutes > slotStartMinutes);
       } else {
-        // Seule la nouvelle traverse minuit - conflit si elle commence avant la fin du slot existant
         return startMinutes < slotEndMinutes;
       }
     } else {
-      // La nouvelle réservation ne traverse pas minuit
       if (slotEndMinutes < slotStartMinutes) {
-        // Le slot existant traverse minuit - conflit si la nouvelle se termine après le début du slot
         return endMinutes > slotStartMinutes;
       } else {
-        // Aucune ne traverse minuit - logique normale
         const condition1 = startMinutes < slotEndMinutes;
         const condition2 = endMinutes > slotStartMinutes;
         return condition1 && condition2;
@@ -312,76 +372,23 @@ function validateSlot() {
 
 function calculatePrice() {
   calculatedPrice.value = null;
+  priceError.value = '';
 
-  const terrain = terrains.value.find(t => t.id === (selectedTerrainId.value || props.terrainId));
-  if (!terrain || !date.value || !startTime.value || !endTime.value) return;
+  const terrain = terrains.value.find(t => t.id === (selectedTerrainId.value || props.terrainId)) || props.terrain;
+  if (!terrain || !startTime.value || !calculatedEndTime.value) return;
 
   const [startH, startM] = startTime.value.split(':').map(Number);
-  const [endH, endM] = endTime.value.split(':').map(Number);
+  const [endH, endM] = calculatedEndTime.value.split(':').map(Number);
 
   const startMinutes = startH * 60 + startM;
   const endMinutes = endH * 60 + endM;
 
   if (endMinutes <= startMinutes) return;
 
-  let total = 0;
-
-  for (let m = startMinutes; m < endMinutes; m++) {
-    const hour = Math.floor(m / 60);
-    if (hour >= 6 && hour < 18) {
-      total += terrain.day_price / 60;
-    } else {
-      total += terrain.night_price / 60;
-    }
-  }
-
-  calculatedPrice.value = Math.round(total);
-}
-
-function formatTime(t) {
-  if (!t) return '-';
-  return t.slice(0, 5);
-}
-
-function showPricePreview() {
-  priceError.value = '';
-  pricePreview.value = null;
-  // Utiliser props.terrain si présent, sinon chercher dans la liste
-  let terrain = props.terrain;
-  if (!terrain) {
-    const terrainIdToUse = props.terrainId || selectedTerrainId.value;
-    terrain = terrains.value.find(t => t.id === terrainIdToUse);
-  }
-  if (!terrain) {
-    priceError.value = 'Veuillez sélectionner un terrain.';
-    return;
-  }
-  if (!date.value) {
-    priceError.value = 'Veuillez sélectionner une date.';
-    return;
-  }
-  if (!startTime.value || !endTime.value) {
-    priceError.value = 'Veuillez sélectionner une heure de début et de fin.';
-    return;
-  }
-  if (!/^\d{2}:\d{2}$/.test(startTime.value) || !/^\d{2}:\d{2}$/.test(endTime.value)) {
-    priceError.value = 'Format d\'heure invalide.';
-    return;
-  }
-  const start = parseInt(startTime.value.split(':')[0]);
-  const end = parseInt(endTime.value.split(':')[0]);
+  // Calculer la durée totale en minutes
+  const totalDurationMinutes = endMinutes - startMinutes;
   
-  // Validation spéciale pour les réservations passant minuit
-  if (isNaN(start) || isNaN(end)) {
-    priceError.value = 'Veuillez choisir un créneau horaire valide.';
-    return;
-  }
-  
-  // Si la réservation passe minuit (end < start), vérifier qu'une date de fin est spécifiée
-  if (end < start && !endDate.value) {
-    priceError.value = 'Pour une réservation passant minuit, veuillez spécifier une date de fin.';
-    return;
-  }
+  // Calculer le prix selon la durée
   let total = 0;
   
   // Si c'est une réservation multi-jours
@@ -392,19 +399,19 @@ function showPricePreview() {
     // Calculer pour chaque jour
     const currentDate = new Date(startDate);
     while (currentDate <= endDateObj) {
-      let dayStart = start;
-      let dayEnd = end;
+      let dayStart = startH;
+      let dayEnd = endH;
       
       // Si c'est le premier jour, commencer à start
       if (currentDate.getTime() === startDate.getTime()) {
-        dayStart = start;
+        dayStart = startH;
       } else {
         dayStart = 0;
       }
       
       // Si c'est le dernier jour, finir à end
       if (currentDate.getTime() === endDateObj.getTime()) {
-        dayEnd = end;
+        dayEnd = endH;
       } else {
         dayEnd = 24;
       }
@@ -422,7 +429,7 @@ function showPricePreview() {
     }
   } else {
     // Réservation sur une seule journée
-    for (let hour = start; hour < end; hour++) {
+    for (let hour = startH; hour < endH; hour++) {
       if (hour >= 6 && hour < 18) {
         total += terrain.day_price;
       } else {
@@ -430,52 +437,92 @@ function showPricePreview() {
       }
     }
   }
-  pricePreview.value = total;
+  
+  // Ajuster le prix selon la durée exacte (15min = 1/4, 30min = 1/2)
+  const hours = Math.floor(totalDurationMinutes / 60);
+  const minutes = totalDurationMinutes % 60;
+  
+  // Déterminer le prix horaire selon l'heure de début
+  const startHour = startH;
+  const hourlyPrice = (startHour >= 6 && startHour < 18) ? terrain.day_price : terrain.night_price;
+  
+  let finalPrice = 0;
+  
+  // Si moins d'une heure, calculer proportionnellement
+  if (hours === 0) {
+    if (minutes === 15) {
+      finalPrice = hourlyPrice / 4; // 15min = 1/4 du prix horaire
+    } else if (minutes === 30) {
+      finalPrice = hourlyPrice / 2; // 30min = 1/2 du prix horaire
+    }
+  } else {
+    // Pour les heures complètes + minutes
+    if (minutes === 15) {
+      finalPrice = (hours * hourlyPrice) + (hourlyPrice / 4); // heures + 1/4 d'heure
+    } else if (minutes === 30) {
+      finalPrice = (hours * hourlyPrice) + (hourlyPrice / 2); // heures + 1/2 d'heure
+    } else {
+      // Heures complètes uniquement
+      finalPrice = hours * hourlyPrice;
+    }
+  }
+  
+  calculatedPrice.value = Math.round(finalPrice);
+}
+
+function formatTime(t) {
+  if (!t) return '-';
+  return t.slice(0, 5);
 }
 
 async function submitReservation() {
-  error.value = '';
-  success.value = false;
-  if (slotConflict.value) return;
+  if (slotConflict.value || !canSubmit.value) return;
+  
   loading.value = true;
   try {
-    // Correction ici :
     const terrain_id = props.terrain ? props.terrain.id : (selectedTerrainId.value || props.terrainId);
     await api.post('/reservations', {
       terrain_id,
       date: date.value,
       end_date: endDate.value || null,
       start_time: startTime.value,
-      end_time: endTime.value,
+      end_time: calculatedEndTime.value,
     });
-    success.value = true;
+    
+    toast.success('Réservation enregistrée avec succès !');
     emit('reserved');
+    
     // Reset form
     startTime.value = '';
-    endTime.value = '';
+    durationHours.value = '1';
+    durationMinutes.value = '0';
+    calculatedEndTime.value = '';
+    calculatedPrice.value = null;
     fetchOccupiedSlots();
   } catch (e) {
-    error.value = e.response?.data?.message || 'Erreur lors de la réservation.';
+    toast.error(e.response?.data?.message || 'Erreur lors de la réservation.');
   } finally {
     loading.value = false;
   }
 }
 
 function openNegotiationModal() {
-  negotiationPrice.value = pricePreview.value || calculatedPrice.value || '';
+  negotiationPrice.value = calculatedPrice.value || '';
   negotiationMessage.value = '';
   negotiationError.value = '';
   negotiationSuccess.value = false;
   showNegotiationModal.value = true;
 }
+
 function closeNegotiationModal() {
   showNegotiationModal.value = false;
 }
+
 async function submitNegotiation() {
   negotiationError.value = '';
   negotiationSuccess.value = false;
   const terrainIdToUse = props.terrainId || selectedTerrainId.value || (props.terrain && props.terrain.id);
-  if (!terrainIdToUse || !date.value || !startTime.value || !endTime.value) {
+  if (!terrainIdToUse || !date.value || !startTime.value || !calculatedEndTime.value) {
     negotiationError.value = 'Veuillez remplir tous les champs.';
     return;
   }
@@ -485,18 +532,18 @@ async function submitNegotiation() {
       date: date.value,
       end_date: endDate.value || null,
       start_time: startTime.value,
-      end_time: endTime.value,
+      end_time: calculatedEndTime.value,
       proposed_price: negotiationPrice.value,
       message: negotiationMessage.value,
     });
     negotiationSuccess.value = true;
-    // Optionnel : émettre un événement ou rediriger vers la messagerie de négociation
+    toast.success('Proposition de négociation envoyée avec succès !');
     setTimeout(() => {
       showNegotiationModal.value = false;
-      // emit('negotiationStarted', res.data); // à utiliser si besoin
     }, 1200);
   } catch (e) {
     negotiationError.value = e.response?.data?.message || 'Erreur lors de la négociation.';
+    toast.error(negotiationError.value);
   }
 }
 </script>

@@ -391,6 +391,7 @@
 
 <script setup>
 import { ref, onMounted, computed, onUnmounted, nextTick } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
@@ -403,6 +404,8 @@ import { getFedaPayConfig } from '@/config/fedapay';
 
 const userStore = useUserStore();
 const toast = useToast();
+const router = useRouter();
+const route = useRoute();
 const reservations = ref([]);
 const loading = ref(true);
 // Ajout d'une propriété calculée pour trier les réservations par date décroissante
@@ -429,6 +432,18 @@ const hoverRating = ref(0);
 onMounted(async () => {
   await fetchReservations();
   setupEchoListeners();
+  
+  // Vérifier si on doit ouvrir automatiquement une messagerie
+  const openChatId = route.query.openChat;
+  if (openChatId) {
+    // Trouver la réservation correspondante
+    const reservation = reservations.value.find(r => r.id == openChatId && r.status === 'en négociation');
+    if (reservation) {
+      openNegotiationChat(reservation);
+      // Nettoyer l'URL
+      router.replace({ query: {} });
+    }
+  }
 });
 
 onUnmounted(() => {

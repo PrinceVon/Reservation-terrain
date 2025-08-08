@@ -61,6 +61,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
 import NegotiationChat from '@/components/NegotiationChat.vue';
@@ -69,6 +70,8 @@ import { useToast } from 'vue-toastification';
 
 const userStore = useUserStore();
 const toast = useToast();
+const router = useRouter();
+const route = useRoute();
 const reservations = ref([]);
 const loading = ref(true);
 const approvingId = ref(null);
@@ -154,11 +157,23 @@ function openNegotiationChat(reservation) {
   showNegotiationChat.value = true;
 }
 
-onMounted(() => {
-  fetchReservations();
-  fetchNegotiations();
+onMounted(async () => {
+  await fetchReservations();
+  await fetchNegotiations();
   fetchNotifications();
   setupEchoListeners();
+  
+  // Vérifier si on doit ouvrir automatiquement une messagerie
+  const openChatId = route.query.openChat;
+  if (openChatId) {
+    // Trouver la réservation correspondante
+    const reservation = negotiations.value.find(neg => neg.id == openChatId);
+    if (reservation) {
+      openNegotiationChat(reservation);
+      // Nettoyer l'URL
+      router.replace({ query: {} });
+    }
+  }
 });
 
 onUnmounted(() => {

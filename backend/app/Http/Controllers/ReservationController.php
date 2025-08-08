@@ -237,6 +237,9 @@ class ReservationController extends Controller
             }
         }
 
+        // Calculer le prix avec la même logique que le frontend
+        $calculatedPrice = $this->calculatePriceWithMinutes($request->start_time, $request->end_time, $terrain);
+        
         $reservation = Reservation::create([
             'user_id' => Auth::id(),
             'terrain_id' => $request->terrain_id,
@@ -244,7 +247,7 @@ class ReservationController extends Controller
             'end_date' => $endDate,
             'start_time' => $request->start_time,
             'end_time' => $request->end_time,
-            'price' => $total,
+            'price' => $calculatedPrice,
             'status' => 'en attente',
         ]);
 
@@ -407,7 +410,7 @@ class ReservationController extends Controller
         // Historique du prix
         \App\Models\PriceHistory::create([
             'reservation_id' => $reservation->id,
-            'old_price' => $reservation->terrain->price, // Prix de base du terrain
+            'old_price' => $this->calculatePriceWithMinutes($request->start_time, $request->end_time, $reservation->terrain), // Prix calculé selon la nouvelle logique
             'new_price' => $request->proposed_price,
         ]);
         // Notifier tous les admins de la localité du terrain
@@ -582,5 +585,48 @@ class ReservationController extends Controller
             \Log::error('Erreur paiement FedaPay: ' . $e->getMessage());
             return response()->json(['message' => 'Erreur lors du traitement du paiement.'], 500);
         }
+    }
+
+    /**
+     * Calculer le prix avec prise en compte des minutes (15min, 30min)
+     */
+    private function calculatePriceWithMinutes($startTime, $endTime, $terrain)
+    {
+        $start = Carbon::createFromFormat('H:i', $startTime);
+        $end = Carbon::createFromFormat('H:i', $endTime);
+        
+        // Calculer la durée totale en minutes
+        $totalMinutes = $start->diffInMinutes($end);
+        
+        // Déterminer le prix horaire selon l'heure de début
+        $startHour = (int)$start->format('H');
+        $hourlyPrice = ($startHour >= 6 && $startHour < 18) ? $terrain->day_price : $terrain->night_price;
+        
+        // Calculer les heures et minutes
+        $hours = floor($totalMinutes / 60);
+        $minutes = $totalMinutes % 60;
+        
+        $finalPrice = 0;
+        
+        // Si moins d'une heure, calculer proportionnellement
+        if ($hours === 0) {
+            if ($minutes === 15) {
+                $finalPrice = $hourlyPrice / 4; // 15min = 1/4 du prix horaire
+            } elseif ($minutes === 30) {
+                $finalPrice = $hourlyPrice / 2; // 30min = 1/2 du prix horaire
+            }
+        } else {
+            // Pour les heures complètes + minutes
+            if ($minutes === 15) {
+                $finalPrice = ($hours * $hourlyPrice) + ($hourlyPrice / 4); // heures + 1/4 d'heure
+            } elseif ($minutes === 30) {
+                $finalPrice = ($hours * $hourlyPrice) + ($hourlyPrice / 2); // heures + 1/2 d'heure
+            } else {
+                // Heures complètes uniquement
+                $finalPrice = $hours * $hourlyPrice;
+            }
+        }
+        
+        return round($finalPrice);
     }
 }

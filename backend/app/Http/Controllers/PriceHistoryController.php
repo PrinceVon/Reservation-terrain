@@ -21,21 +21,37 @@ class PriceHistoryController extends Controller
             return response()->json(['message' => 'Réservation non trouvée.'], 404);
         }
         
-        // Calcul dynamique du prix de base (comme dans ReservationController@store)
+        // Calcul dynamique du prix de base avec la nouvelle logique (15min/30min)
         $terrain = $reservation->terrain;
         $start = Carbon::createFromFormat('H:i:s', $reservation->start_time);
         $end = Carbon::createFromFormat('H:i:s', $reservation->end_time);
+        
+        $totalMinutes = $start->diffInMinutes($end);
+        $startHour = (int)$start->format('H');
+        $hourlyPrice = ($startHour >= 6 && $startHour < 18) ? $terrain->day_price : $terrain->night_price;
+        
+        $hours = floor($totalMinutes / 60);
+        $minutes = $totalMinutes % 60;
+        
         $basePrice = 0;
-        $current = $start->copy();
-        while ($current < $end) {
-            $hour = (int)$current->format('H');
-            if ($hour >= 6 && $hour < 18) {
-                $basePrice += $terrain->day_price;
-            } else {
-                $basePrice += $terrain->night_price;
+        
+        if ($hours === 0) {
+            if ($minutes === 15) {
+                $basePrice = $hourlyPrice / 4;
+            } elseif ($minutes === 30) {
+                $basePrice = $hourlyPrice / 2;
             }
-            $current->addHour();
+        } else {
+            if ($minutes === 15) {
+                $basePrice = ($hours * $hourlyPrice) + ($hourlyPrice / 4);
+            } elseif ($minutes === 30) {
+                $basePrice = ($hours * $hourlyPrice) + ($hourlyPrice / 2);
+            } else {
+                $basePrice = $hours * $hourlyPrice;
+            }
         }
+        
+        $basePrice = round($basePrice);
         
         $histories = PriceHistory::where('reservation_id', $reservationId)->orderBy('created_at')->get();
         
