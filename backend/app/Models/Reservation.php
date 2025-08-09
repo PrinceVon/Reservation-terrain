@@ -10,6 +10,7 @@ class Reservation extends Model
         'user_id',
         'terrain_id',
         'admin_id',
+        'subscription_id',
         'date',
         'end_date',
         'start_time',
@@ -20,6 +21,7 @@ class Reservation extends Model
         'payment_method',
         'paid_at',
         'tmoney_number',
+        'rejection_reason',
     ];
 
     public function terrain()
@@ -37,13 +39,19 @@ class Reservation extends Model
         return $this->belongsTo(User::class, 'admin_id');
     }
 
-    // Si tu utilises une constante pour les statuts, ajoute 'en négociation'
+    public function subscription()
+    {
+        return $this->belongsTo(Subscription::class);
+    }
+
+    // Statuts possibles pour les réservations
     public const STATUSES = [
         'en attente',
-        'en négociation',
-        'approuvée',
-        'payée',
+        'approuvée', 
         'rejetée',
         'terminée',
+        'en négociation',
+        'payée',
+        'annulée'
     ];
 }

@@ -254,7 +254,7 @@ onMounted(async () => {
   
   try {
     const res = await Promise.race([
-      api.get('/terrains'),
+      api.get('/terrains', { params: { onlyAvailable: true } }),
       timeoutPromise
     ]);
     

@@ -100,7 +100,7 @@
                             </div>
                             
                             <!-- Prix mensuel -->
-                            <div class="text-right">
+                        <div class="text-right">
                               <div class="text-2xl font-bold text-orange-400">
                                 {{ formatPrice(subscription.price_per_month) }} FCFA
                               </div>
@@ -109,6 +109,18 @@
                               <div class="text-xs text-green-400 mt-1">
                                 💰 Économie ~{{ calculateSavings(subscription) }} FCFA
                               </div>
+                          <div class="mt-3 space-y-2">
+                            <div v-if="subscription.status === 'approuvée'">
+                              <button @click="openPayModal(subscription)" class="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300">
+                                Payer l'abonnement
+                              </button>
+                            </div>
+                            <div v-if="subscription.status === 'payée'">
+                              <button @click="openReceipt(subscription)" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300">
+                                Voir le reçu
+                              </button>
+                            </div>
+                          </div>
                             </div>
                           </div>
 
@@ -150,9 +162,13 @@
                                 <span 
                                   :class="[
                                     'px-3 py-1 rounded-full text-xs font-semibold',
-                                    subscription.status === 'active' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : '',
-                                    subscription.status === 'inactive' ? 'bg-gray-500/20 text-gray-400 border border-gray-500/30' : '',
-                                    subscription.status === 'cancelled' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : ''
+                                    subscription.status === 'en attente' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' : '',
+                                    subscription.status === 'approuvée' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : '',
+                                    subscription.status === 'rejetée' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : '',
+                                    subscription.status === 'terminée' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' : '',
+                                    subscription.status === 'en négociation' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : '',
+                                    subscription.status === 'payée' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : '',
+                                    subscription.status === 'annulée' ? 'bg-gray-500/20 text-gray-400 border border-gray-500/30' : ''
                                   ]"
                                 >
                                   {{ getStatusLabel(subscription.status) }}
@@ -173,32 +189,32 @@
                               </div>
                             </div>
                           </div>
+
+                          <!-- Motif de rejet -->
+                          <div v-if="subscription.status === 'rejetée' && subscription.rejection_reason" class="mb-4">
+                            <div class="bg-red-500/20 border border-red-500/30 rounded-lg p-3">
+                              <div class="flex items-start space-x-2">
+                                <span class="text-red-400 text-lg">❌</span>
+                                <div class="flex-1">
+                                  <div class="text-red-300 font-semibold text-sm mb-1">Motif du rejet :</div>
+                                  <div class="text-red-200 text-sm leading-relaxed">{{ subscription.rejection_reason }}</div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
                        </div>
 
                        <!-- Actions -->
-                       <div class="flex flex-col sm:flex-row gap-2 lg:flex-col">
-                         <button
+                        <div class="flex flex-col sm:flex-row gap-2 lg:flex-col">
+                         <!-- <button
                            @click="editSubscription(subscription)"
                            class="px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg font-semibold hover:bg-blue-500/30 transition-all duration-300"
                          >
                            Modifier
-                         </button>
+                         </button> -->
+                         
                          <button
-                           v-if="subscription.status === 'active'"
-                           @click="toggleSubscriptionStatus(subscription.id, 'inactive')"
-                           class="px-4 py-2 bg-yellow-500/20 text-yellow-400 rounded-lg font-semibold hover:bg-yellow-500/30 transition-all duration-300"
-                         >
-                           Pause
-                         </button>
-                         <button
-                           v-else-if="subscription.status === 'inactive'"
-                           @click="toggleSubscriptionStatus(subscription.id, 'active')"
-                           class="px-4 py-2 bg-green-500/20 text-green-400 rounded-lg font-semibold hover:bg-green-500/30 transition-all duration-300"
-                         >
-                           Reprendre
-                         </button>
-                         <button
-                           @click="deleteSubscription(subscription.id)"
+                           @click="openDeleteModal(subscription)"
                            class="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg font-semibold hover:bg-red-500/30 transition-all duration-300"
                          >
                            Supprimer
@@ -214,7 +230,7 @@
        </div>
      </div>
 
-     <!-- Modal de création d'abonnement -->
+      <!-- Modal de création d'abonnement -->
      <div v-if="showCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeCreateModal"></div>
        <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
@@ -334,12 +350,13 @@
                    </div>
                    <div class="flex justify-between">
                      <span class="text-gray-300">Durée par séance :</span>
-                     <span class="text-white font-semibold">{{ priceCalculation.hours_per_day }}h</span>
+                     <span class="text-white font-semibold">{{ formatDuration(priceCalculation.hours_per_day) }}</span>
                    </div>
                    <div class="flex justify-between">
                      <span class="text-gray-300">Nombre de séances :</span>
                      <span class="text-white font-semibold">{{ priceCalculation.total_occurrences }}</span>
                    </div>
+
                    
                    <!-- Période d'abonnement -->
                    <div class="bg-white/5 rounded-lg p-3 border border-white/10">
@@ -410,24 +427,323 @@
          </div>
        </div>
      </div>
+
+      <!-- Modal de paiement abonnement -->
+      <div v-if="showPayModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closePayModal"></div>
+        <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full p-8">
+          <div class="text-center mb-6">
+            <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <span class="text-3xl">💳</span>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2">Paiement de l'abonnement</h2>
+            <p class="text-gray-300">Montant: <span class="text-purple-400 font-bold">{{ formatPrice(selectedSubscription?.price_per_month || 0) }} FCFA</span></p>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-lg font-bold text-gray-300 mb-3">Numéro de Téléphone (TMoney)</label>
+              <input v-model="tmoneyNumber" type="text" placeholder="Entrez votre numéro TMoney" class="w-full px-4 py-3 text-lg border-2 border-purple-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300" />
+              <p class="text-sm text-gray-400 mt-2">Ce numéro sera enregistré avec le paiement</p>
+            </div>
+            <div id="subscription-fedapay" class="w-full"></div>
+          </div>
+          <div class="flex gap-4 pt-6">
+            <button @click="closePayModal" class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300">Annuler</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal reçu abonnement -->
+      <div v-if="showReceiptModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeReceiptModal"></div>
+        <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col">
+          <div class="p-8 pb-4 flex-shrink-0">
+            <div class="text-center">
+              <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-3xl">📄</span>
+              </div>
+              <h2 class="text-2xl font-black text-white mb-2">Reçu d'abonnement</h2>
+              <p class="text-gray-300">Détails de votre inscription</p>
+            </div>
+          </div>
+          <div v-if="receiptSubscription" class="flex-1 overflow-y-auto px-8 pb-8">
+            <div class="space-y-6">
+              <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+                <div class="grid grid-cols-1 gap-4">
+                  <div class="flex justify-between"><span class="text-gray-300">Abonnement n° :</span><span class="text-white font-semibold">{{ receiptSubscription.id }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Terrain :</span><span class="text-white font-semibold">{{ receiptSubscription.terrain?.name }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Localité :</span><span class="text-white font-semibold">{{ receiptSubscription.terrain?.location?.name }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Période :</span><span class="text-white font-semibold">{{ formatDate(receiptSubscription.start_date) }} - fin du mois</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Jours :</span><span class="text-white font-semibold">{{ formatSelectedDays(receiptSubscription.selected_days || []) }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Heures :</span><span class="text-white font-semibold">{{ receiptSubscription.start_time }} - {{ receiptSubscription.end_time }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Montant payé :</span><span class="text-orange-400 font-bold text-lg">{{ formatPrice(receiptSubscription.price_per_month) }} FCFA</span></div>
+                  <div class="flex justify-between" v-if="receiptTmoney"><span class="text-gray-300">Numéro TMoney :</span><span class="text-white font-semibold">{{ receiptTmoney }}</span></div>
+                  <div class="flex justify-between"><span class="text-gray-300">Statut :</span><span class="px-3 py-1 rounded-full text-sm font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">{{ getStatusLabel(receiptSubscription.status) }}</span></div>
+                </div>
+              </div>
+              <div class="flex justify-center">
+                <div class="bg-white p-4 rounded-xl">
+                  <QrcodeVue :value="receiptQrToken" :size="120" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="p-8 pt-4 flex-shrink-0">
+            <div class="flex gap-4">
+              <button @click="downloadSubscriptionReceiptPDF" class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300">Télécharger PDF</button>
+              <button @click="closeReceiptModal" class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300">Fermer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal de suppression d'abonnement -->
+     <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+       <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeDeleteModal"></div>
+       <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full animate-fade-in-up">
+         <!-- Header -->
+         <div class="p-8 pb-4 flex-shrink-0">
+           <div class="text-center">
+             <div class="w-20 h-20 bg-gradient-to-r from-red-500 to-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+               <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+               </svg>
+             </div>
+             <h2 class="text-2xl font-black text-white mb-3">Supprimer l'abonnement</h2>
+             <p class="text-gray-300 leading-relaxed">
+               Êtes-vous sûr de vouloir supprimer cet abonnement ? Cette action est irréversible.
+             </p>
+           </div>
+         </div>
+
+         <!-- Contenu -->
+         <div class="px-8 pb-4">
+           <div v-if="subscriptionToDelete" class="bg-white/5 rounded-xl p-4 border border-white/10">
+             <div class="flex items-center justify-between mb-3">
+               <span class="text-gray-300 font-medium">Terrain :</span>
+               <span class="text-white font-semibold">{{ subscriptionToDelete.terrain?.name }}</span>
+             </div>
+             <div class="flex items-center justify-between mb-3">
+               <span class="text-gray-300 font-medium">Jours :</span>
+               <span class="text-white font-semibold">{{ formatSelectedDays(subscriptionToDelete.selected_days) }}</span>
+             </div>
+             <div class="flex items-center justify-between mb-3">
+               <span class="text-gray-300 font-medium">Horaire :</span>
+               <span class="text-white font-semibold">{{ subscriptionToDelete.start_time }} - {{ subscriptionToDelete.end_time }}</span>
+             </div>
+             <div class="flex items-center justify-between mb-3">
+               <span class="text-gray-300 font-medium">Prix mensuel :</span>
+               <span class="text-white font-semibold">{{ formatPrice(subscriptionToDelete.price_per_month) }} FCFA</span>
+             </div>
+             
+             <!-- Montant restant à payer -->
+             <div v-if="calculateRemainingAmount(subscriptionToDelete) > 0" class="mt-4 p-3 bg-orange-500/10 border border-orange-500/20 rounded-lg">
+               <div class="flex items-center justify-between">
+                 <span class="text-orange-300 font-medium">Montant restant :</span>
+                 <span class="text-orange-400 font-bold text-lg">{{ formatPrice(calculateRemainingAmount(subscriptionToDelete)) }} FCFA</span>
+               </div>
+               <p class="text-orange-300 text-sm mt-1">
+                 Ce montant sera facturé pour les jours restants du mois en cours.
+               </p>
+             </div>
+           </div>
+         </div>
+
+         <!-- Footer -->
+         <div class="p-8 pt-4 flex-shrink-0">
+           <div class="flex gap-4">
+             <button
+               @click="closeDeleteModal"
+               :disabled="isDeleting"
+               class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+             >
+               Annuler
+             </button>
+             <button
+               @click="deleteSubscription"
+               :disabled="isDeleting"
+               class="flex-1 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-semibold hover:from-red-600 hover:to-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-2"
+             >
+               <div v-if="isDeleting" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+               {{ isDeleting ? 'Suppression...' : 'Supprimer définitivement' }}
+             </button>
+           </div>
+         </div>
+       </div>
+     </div>
+
+     <!-- Modal de conflits -->
+     <div v-if="showConflictModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+       <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeConflictModal"></div>
+       <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col animate-fade-in-up">
+         <!-- Header -->
+         <div class="p-8 pb-4 flex-shrink-0">
+           <div class="text-center">
+             <div class="w-20 h-20 bg-gradient-to-r from-red-500 to-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+               <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+               </svg>
+             </div>
+             <h2 class="text-2xl font-black text-white mb-3">Conflits Détectés</h2>
+             <p class="text-gray-300 leading-relaxed">
+               Des conflits ont été détectés avec des réservations existantes. Veuillez modifier vos paramètres ou choisir d'autres créneaux.
+             </p>
+           </div>
+         </div>
+
+         <!-- Contenu scrollable -->
+         <div class="flex-1 overflow-y-auto px-8 pb-8">
+           <div v-if="conflictDetails" class="space-y-6">
+             <!-- Résumé des conflits -->
+             <div class="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+               <div class="flex items-center space-x-2 mb-2">
+                 <span class="text-red-400">⚠️</span>
+                 <span class="text-red-300 font-semibold">Résumé des conflits</span>
+               </div>
+               <div class="text-white text-sm">
+                 <p>• {{ conflictDetails.length }} jour(s) avec conflit(s)</p>
+                 <p>• {{ conflictDetails.reduce((total, day) => total + day.total_conflicts, 0) }} conflit(s) total</p>
+               </div>
+             </div>
+
+             <!-- Détail par jour -->
+             <div v-for="(dayConflict, dayIndex) in conflictDetails" :key="dayIndex" class="bg-white/5 rounded-xl p-6 border border-white/10">
+               <!-- En-tête du jour -->
+               <div class="flex items-center justify-between mb-4">
+                 <div class="flex items-center space-x-3">
+                   <div class="w-10 h-10 bg-gradient-to-r from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
+                     <span class="text-white font-bold text-sm">{{ dayConflict.day_name.charAt(0) }}</span>
+                   </div>
+                   <div>
+                     <h3 class="text-lg font-bold text-white">{{ dayConflict.day_name }}</h3>
+                     <p class="text-gray-300 text-sm">{{ dayConflict.date }}</p>
+                   </div>
+                 </div>
+                 <div class="text-right">
+                   <span class="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-sm font-semibold">
+                     {{ dayConflict.total_conflicts }} conflit(s)
+                   </span>
+                 </div>
+               </div>
+
+               <!-- Liste des conflits -->
+               <div class="space-y-3">
+                 <div v-for="(conflict, conflictIndex) in dayConflict.conflicts" :key="conflictIndex" class="bg-white/5 rounded-lg p-4 border border-white/10">
+                   <div class="flex items-start justify-between mb-3">
+                     <div class="flex items-center space-x-2">
+                       <span :class="`px-2 py-1 rounded-full text-xs font-semibold border ${getConflictTypeColor(conflict.conflict_type)}`">
+                         {{ getConflictTypeLabel(conflict.conflict_type) }}
+                       </span>
+                       <span class="text-gray-400 text-sm">#{{ conflict.reservation_id }}</span>
+                     </div>
+                     <div class="text-right">
+                       <div class="text-white font-semibold">{{ conflict.start_time }} - {{ conflict.end_time }}</div>
+                       <div class="text-gray-400 text-xs">{{ conflict.user_name }}</div>
+                     </div>
+                   </div>
+                   
+                   <!-- Raison du conflit -->
+                   <div class="bg-white/5 rounded-lg p-3 border border-white/10">
+                     <div class="flex items-start space-x-2">
+                       <span class="text-orange-400 mt-0.5">💡</span>
+                       <div>
+                         <div class="text-gray-300 text-sm font-medium mb-1">Raison du conflit :</div>
+                         <div class="text-white text-sm leading-relaxed">
+                           {{ conflict.conflict_reason }}
+                         </div>
+                       </div>
+                     </div>
+                   </div>
+
+                   <!-- Statut de la réservation -->
+                   <div class="mt-3 flex items-center justify-between">
+                     <span class="text-gray-400 text-sm">Statut :</span>
+                     <span :class="`px-2 py-1 rounded-full text-xs font-semibold ${
+                       conflict.status === 'approuvée' ? 'bg-green-500/20 text-green-400 border border-green-500/30' :
+                       conflict.status === 'en attente' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' :
+                       conflict.status === 'payée' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
+                       'bg-gray-500/20 text-gray-400 border border-gray-500/30'
+                     }`">
+                       {{ conflict.status }}
+                     </span>
+                   </div>
+                 </div>
+               </div>
+             </div>
+
+             <!-- Suggestions -->
+             <div class="bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl p-6 border border-blue-500/20">
+               <div class="flex items-center space-x-2 mb-3">
+                 <span class="text-blue-400">💡</span>
+                 <span class="text-blue-300 font-semibold">Suggestions pour résoudre les conflits</span>
+               </div>
+               <div class="text-white text-sm space-y-2">
+                 <p>• Modifiez les jours sélectionnés pour éviter les conflits</p>
+                 <p>• Changez l'heure de début ou la durée de vos séances</p>
+                 <p>• Considérez un autre terrain disponible</p>
+                 <p>• Contactez l'administrateur pour plus d'options</p>
+               </div>
+             </div>
+           </div>
+         </div>
+
+         <!-- Footer -->
+         <div class="p-8 pt-4 flex-shrink-0">
+           <div class="flex gap-4">
+             <button
+               @click="closeConflictModal"
+               class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+             >
+               Fermer
+             </button>
+             <button
+               @click="closeConflictModal"
+               class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-purple-600 transition-all duration-300"
+             >
+               Modifier l'abonnement
+             </button>
+           </div>
+         </div>
+       </div>
+     </div>
    </div>
  </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, nextTick } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useToast } from 'vue-toastification';
 import api from '@/plugins/axios';
+import QrcodeVue from 'qrcode.vue';
+import { getFedaPayConfig } from '@/config/fedapay';
+import jsPDF from 'jspdf';
+import QRCode from 'qrcode';
+import logoImg from '@/assets/images/Five_city_logo-modified_2.png';
 
 const userStore = useUserStore();
 const toast = useToast();
 
 const subscriptions = ref([]);
 const loading = ref(true);
+const showPayModal = ref(false);
+const selectedSubscription = ref(null);
+const fedapayWidget = ref(null);
+const subscriptionQrTokens = ref({});
+const tmoneyNumber = ref('');
+const showReceiptModal = ref(false);
+const receiptSubscription = ref(null);
+const receiptQrToken = ref('');
+const receiptTmoney = ref('');
+const receiptPaidAt = ref('');
 const showCreateModal = ref(false);
+const showDeleteModal = ref(false);
+const showConflictModal = ref(false);
+const subscriptionToDelete = ref(null);
 const terrains = ref([]);
 const priceCalculation = ref(null);
+const conflictDetails = ref(null);
 const isCreating = ref(false);
+const isDeleting = ref(false);
 
 // Formulaire d'abonnement
 const newSubscription = ref({
@@ -451,11 +767,15 @@ const minMonth = computed(() => {
 
 // Vérifier si on peut créer l'abonnement
 const canCreateSubscription = computed(() => {
+  const hours = parseInt(newSubscription.value.duration_hours) || 0;
+  const minutes = parseInt(newSubscription.value.duration_minutes) || 0;
+  const hasDuration = hours > 0 || minutes > 0;
+  
   return newSubscription.value.terrain_id &&
          newSubscription.value.month &&
          newSubscription.value.selected_days.length > 0 &&
          newSubscription.value.start_time &&
-         newSubscription.value.duration_hours > 0;
+         hasDuration;
 });
 
 onMounted(async () => {
@@ -470,11 +790,109 @@ async function fetchSubscriptions() {
   try {
     const res = await api.get('/subscriptions');
     subscriptions.value = res.data;
+    // Charger les jetons QR pour les abonnements payés
+    for (const s of subscriptions.value) {
+      if (s.status === 'payée') {
+        try {
+          const tok = await api.get(`/subscriptions/${s.id}/qr-token`);
+          subscriptionQrTokens.value[s.id] = tok.data.token;
+        } catch {}
+      }
+    }
   } catch (e) {
     subscriptions.value = [];
   } finally {
     loading.value = false;
   }
+}
+
+function openReceipt(subscription) {
+  receiptSubscription.value = subscription;
+  showReceiptModal.value = true;
+  api.get(`/subscriptions/${subscription.id}/qr-token`).then(r => {
+    receiptQrToken.value = r.data.token;
+  }).catch(() => {
+    receiptQrToken.value = '';
+  });
+  // Charger le tmoney_number depuis une réservation liée payée (si présente)
+  api.get('/reservations', { params: { subscription_id: subscription.id } }).then(r => {
+    const withTmoney = (r.data || []).find(x => x.tmoney_number);
+    receiptTmoney.value = withTmoney ? withTmoney.tmoney_number : '';
+    const withPaidAt = (r.data || []).find(x => x.paid_at);
+    receiptPaidAt.value = withPaidAt ? new Date(withPaidAt.paid_at).toLocaleString('fr-FR') : '';
+  }).catch(() => { receiptTmoney.value = ''; });
+}
+function closeReceiptModal() {
+  showReceiptModal.value = false;
+  receiptSubscription.value = null;
+  receiptQrToken.value = '';
+}
+
+async function downloadSubscriptionReceiptPDF() {
+  if (!receiptSubscription.value) return;
+  const s = receiptSubscription.value;
+  const doc = new jsPDF();
+  // Couleurs identiques au reçu réservation
+  const primaryColor = [15, 23, 42]; // slate-900
+  const accentColor = [249, 115, 22]; // orange-500
+  const textColor = [51, 65, 85]; // slate-700
+  const lightTextColor = [100, 116, 139]; // slate-500
+
+  // En-tête avec fond et logo
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 0, 210, 40, 'F');
+  try {
+    const res = await fetch(logoImg);
+    const blob = await res.blob();
+    const dataUrl = await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); });
+    doc.addImage(dataUrl, 'PNG', 20, 8, 24, 24);
+  } catch {}
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(24); doc.setFont('helvetica', 'bold'); doc.text('FIVE CITY SPORTS', 50, 25);
+  doc.setFontSize(12); doc.setFont('helvetica', 'normal'); doc.text('Réservation de terrains de sport', 50, 35);
+
+  // Titre
+  doc.setTextColor(...accentColor);
+  doc.setFontSize(20); doc.setFont('helvetica', 'bold'); doc.text('REÇU D\'ABONNEMENT', 20, 60);
+  doc.setDrawColor(...accentColor); doc.setLineWidth(0.5); doc.line(20, 65, 190, 65);
+
+  // Informations
+  let y = 85;
+  doc.setTextColor(...textColor); doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold'); doc.text('Abonnement n° :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(String(s.id), 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Client :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(userStore.user?.name || '-', 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Email :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(userStore.user?.email || '-', 80, y); y += 20;
+  doc.setFont('helvetica', 'bold'); doc.text('Terrain :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(s.terrain?.name || '-', 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Localité :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(s.terrain?.location?.name || '-', 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Période :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(`${formatDate(s.start_date)} - fin du mois`, 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Jours :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(formatSelectedDays(s.selected_days || []), 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Heures :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(`${s.start_time} - ${s.end_time}`, 80, y); y += 15;
+  doc.setFont('helvetica', 'bold'); doc.text('Montant payé :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(`${formatPrice(s.price_per_month)} FCFA`, 80, y); y += 15;
+  if (receiptPaidAt.value) { doc.setFont('helvetica', 'bold'); doc.text('Payé le :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(receiptPaidAt.value, 80, y); y += 15; }
+  if (receiptTmoney.value) { doc.setFont('helvetica', 'bold'); doc.text('Numéro TMoney :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(receiptTmoney.value, 80, y); y += 15; }
+  doc.setFont('helvetica', 'bold'); doc.text('Statut :', 20, y); doc.setFont('helvetica', 'normal'); doc.text(getStatusLabel(s.status), 80, y); y += 20;
+ 
+
+  // QR code (token chiffré)
+  try {
+    const token = receiptQrToken.value || '';
+    const qrDataUrl = await QRCode.toDataURL(token || '');
+    doc.addImage(qrDataUrl, 'PNG', 140, 85, 45, 45);
+    doc.setTextColor(...lightTextColor); doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.text('Code QR pour vérification', 140, 135);
+  } catch {}
+
+  // Pied de page identique au reçu réservation
+  doc.setFillColor(...primaryColor);
+  doc.rect(0, 270, 210, 30, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+  doc.text('FIVE CITY SPORTS - Réservation de terrains de sport', 20, 280);
+  doc.text('Merci de votre confiance !', 20, 290);
+  doc.setDrawColor(...accentColor); doc.setLineWidth(0.3); doc.line(20, 285, 190, 285);
+  doc.setTextColor(...lightTextColor); doc.setFontSize(8);
+  doc.text('Ce document est généré automatiquement et fait foi de paiement.', 20, 300);
+  doc.text(`Document généré le ${new Date().toLocaleString('fr-FR')}`, 20, 305);
+
+  doc.save(`recu_abonnement_${s.id}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
 async function fetchTerrains() {
@@ -498,7 +916,17 @@ async function calculatePrice() {
 
   // Calculer l'heure de fin à partir de la durée
   const startTime = new Date(`2000-01-01T${newSubscription.value.start_time}`);
-  const durationMs = (newSubscription.value.duration_hours * 60 + newSubscription.value.duration_minutes) * 60 * 1000;
+  // Convertir en nombres pour s'assurer du bon calcul
+  const hours = parseInt(newSubscription.value.duration_hours) || 0;
+  const minutes = parseInt(newSubscription.value.duration_minutes) || 0;
+  
+  // Vérifier que la durée totale n'est pas 0
+  if (hours === 0 && minutes === 0) {
+    priceCalculation.value = null;
+    return;
+  }
+  
+  const durationMs = (hours * 60 + minutes) * 60 * 1000;
   const endTime = new Date(startTime.getTime() + durationMs);
   const endTimeString = endTime.toTimeString().slice(0, 5);
 
@@ -551,12 +979,96 @@ function resetForm() {
   priceCalculation.value = null;
 }
 
+function openPayModal(subscription) {
+  selectedSubscription.value = subscription;
+  showPayModal.value = true;
+  nextTick(() => initSubscriptionPayment());
+}
+
+function closePayModal() {
+  showPayModal.value = false;
+  selectedSubscription.value = null;
+  fedapayWidget.value = null;
+}
+
+function initSubscriptionPayment() {
+  if (!window.FedaPay) {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.fedapay.com/checkout.js?v=1.1.7';
+    script.onload = () => createSubscriptionWidget();
+    document.head.appendChild(script);
+  } else {
+    createSubscriptionWidget();
+  }
+}
+
+function createSubscriptionWidget() {
+  if (!selectedSubscription.value || !window.FedaPay) return;
+  const container = document.getElementById('subscription-fedapay');
+  if (!container) return;
+  container.innerHTML = '';
+  const button = document.createElement('button');
+  button.id = 'subscription-fedapay-button';
+  button.className = 'w-full px-6 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300';
+  button.textContent = `Payer ${formatPrice(selectedSubscription.value.price_per_month)} FCFA`;
+  container.appendChild(button);
+  const cfg = getFedaPayConfig();
+  const config = { 
+    public_key: cfg.public_key, 
+    environment: cfg.environment, 
+    transaction: { 
+      amount: selectedSubscription.value.price_per_month, 
+      description: `Abonnement ${selectedSubscription.value.terrain?.name || ''}`, 
+      currency: 'XOF' 
+    }, 
+    customer: {
+      email: userStore.user?.email || '',
+      firstname: userStore.user?.name?.split(' ')[0] || '',
+      lastname: userStore.user?.name?.split(' ').slice(1).join(' ') || ''
+    },
+    onComplete: handleSubscriptionPaymentComplete 
+  };
+  try {
+    fedapayWidget.value = window.FedaPay.init('#subscription-fedapay-button', config);
+  } catch (e) {
+    toast.error('Erreur initialisation paiement');
+  }
+}
+
+async function handleSubscriptionPaymentComplete(reason) {
+  if (!(reason && reason.reason === 'CHECKOUT COMPLETE' && reason.transaction)) {
+    toast.error('Paiement annulé ou échoué');
+    closePayModal();
+    return;
+  }
+  try {
+    const transactionId = String(reason.transaction.id || `fedapay_${Date.now()}`);
+    const amount = selectedSubscription.value.price_per_month;
+    await api.post(`/subscriptions/${selectedSubscription.value.id}/pay-fedapay`, { transaction_id: transactionId, amount, status: 'payée', tmoney_number: tmoneyNumber.value || null });
+    toast.success('Abonnement payé avec succès');
+    closePayModal();
+    await fetchSubscriptions();
+  } catch (e) {
+    toast.error(e.response?.data?.message || 'Erreur paiement abonnement');
+  }
+}
+
 async function createSubscription() {
   if (!canCreateSubscription.value) return;
 
   // Calculer l'heure de fin à partir de la durée
   const startTime = new Date(`2000-01-01T${newSubscription.value.start_time}`);
-  const durationMs = (newSubscription.value.duration_hours * 60 + newSubscription.value.duration_minutes) * 60 * 1000;
+  // Convertir en nombres pour s'assurer du bon calcul
+  const hours = parseInt(newSubscription.value.duration_hours) || 0;
+  const minutes = parseInt(newSubscription.value.duration_minutes) || 0;
+  
+  // Vérifier que la durée totale n'est pas 0
+  if (hours === 0 && minutes === 0) {
+    toast.error('La durée doit être supérieure à 0');
+    return;
+  }
+  
+  const durationMs = (hours * 60 + minutes) * 60 * 1000;
   const endTime = new Date(startTime.getTime() + durationMs);
   const endTimeString = endTime.toTimeString().slice(0, 5);
 
@@ -592,7 +1104,8 @@ async function createSubscription() {
     closeCreateModal();
   } catch (e) {
     if (e.response?.status === 409) {
-      toast.error('Conflits détectés avec des réservations existantes');
+      conflictDetails.value = e.response.data.conflicts;
+      showConflictModal.value = true;
     } else {
       toast.error('Erreur lors de la création de l\'abonnement');
     }
@@ -617,11 +1130,30 @@ function formatDate(dateString) {
 
 function getStatusLabel(status) {
   const labels = {
-    'active': 'Actif',
-    'inactive': 'En pause',
-    'cancelled': 'Annulé'
+    'en attente': 'En attente',
+    'approuvée': 'Approuvée',
+    'rejetée': 'Rejetée',
+    'terminée': 'Terminée',
+    'en négociation': 'En négociation',
+    'payée': 'Payée',
+    'annulée': 'Annulée'
   };
   return labels[status] || status;
+}
+
+function formatDuration(hours) {
+  if (!hours) return '0h';
+  
+  const wholeHours = Math.floor(hours);
+  const minutes = Math.round((hours - wholeHours) * 60);
+  
+  if (wholeHours === 0) {
+    return `${minutes}min`;
+  } else if (minutes === 0) {
+    return `${wholeHours}h`;
+  } else {
+    return `${wholeHours}h ${minutes}min`;
+  }
 }
 
 // Nouvelles fonctions pour l'amélioration de l'affichage
@@ -680,24 +1212,86 @@ async function toggleSubscriptionStatus(subscriptionId, newStatus) {
   }
 }
 
-async function deleteSubscription(subscriptionId) {
-  if (!confirm('Êtes-vous sûr de vouloir supprimer cet abonnement ?')) {
-    return;
-  }
+function openDeleteModal(subscription) {
+  subscriptionToDelete.value = subscription;
+  showDeleteModal.value = true;
+}
+
+function closeDeleteModal() {
+  showDeleteModal.value = false;
+  subscriptionToDelete.value = null;
+}
+
+function closeConflictModal() {
+  showConflictModal.value = false;
+  conflictDetails.value = null;
+}
+
+function getConflictTypeLabel(conflictType) {
+  const labels = {
+    'complete_overlap': 'Conflit complet',
+    'start_overlap': 'Conflit de début',
+    'end_overlap': 'Conflit de fin',
+    'encapsulation': 'Conflit d\'encapsulation',
+    'unknown': 'Conflit inconnu'
+  };
+  return labels[conflictType] || conflictType;
+}
+
+function getConflictTypeColor(conflictType) {
+  const colors = {
+    'complete_overlap': 'bg-red-500/20 text-red-400 border-red-500/30',
+    'start_overlap': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+    'end_overlap': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+    'encapsulation': 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+    'unknown': 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+  };
+  return colors[conflictType] || colors.unknown;
+}
+
+async function deleteSubscription() {
+  if (!subscriptionToDelete.value) return;
   
+  isDeleting.value = true;
   try {
-    await api.delete(`/subscriptions/${subscriptionId}`);
+    await api.delete(`/subscriptions/${subscriptionToDelete.value.id}`);
     
     // Retirer l'abonnement de la liste
-    const index = subscriptions.value.findIndex(s => s.id === subscriptionId);
+    const index = subscriptions.value.findIndex(s => s.id === subscriptionToDelete.value.id);
     if (index !== -1) {
       subscriptions.value.splice(index, 1);
     }
     
     toast.success('Abonnement supprimé avec succès');
+    closeDeleteModal();
   } catch (e) {
     toast.error('Erreur lors de la suppression de l\'abonnement');
+  } finally {
+    isDeleting.value = false;
   }
+}
+
+// Calculer le montant restant à payer pour l'abonnement
+function calculateRemainingAmount(subscription) {
+  if (!subscription || !subscription.price_per_month) return 0;
+  
+  const today = new Date();
+  const startDate = new Date(subscription.start_date);
+  const endOfMonth = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
+  
+  // Si l'abonnement a commencé ce mois-ci
+  if (startDate.getMonth() === today.getMonth() && startDate.getFullYear() === today.getFullYear()) {
+    // Calculer le nombre de jours restants dans le mois
+    const daysInMonth = endOfMonth.getDate();
+    const daysRemaining = daysInMonth - today.getDate() + 1;
+    const totalDaysInMonth = endOfMonth.getDate();
+    
+    // Calculer le montant proportionnel
+    const remainingAmount = (subscription.price_per_month / totalDaysInMonth) * daysRemaining;
+    return Math.max(0, Math.round(remainingAmount));
+  }
+  
+  return 0; // Pas de montant restant si l'abonnement n'a pas commencé ce mois-ci
 }
 </script>
 

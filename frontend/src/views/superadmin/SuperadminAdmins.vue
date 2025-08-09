@@ -32,7 +32,7 @@
       </div>
     </div>
     <!-- Modal formulaire -->
-    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showForm = false">
       <div class="bg-white rounded shadow-lg w-full max-w-lg p-6 relative">
         <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
         <h2 class="text-xl font-bold mb-4 text-purple-700">{{ editingAdmin ? 'Éditer l\'admin' : 'Ajouter un admin' }}</h2>
@@ -63,7 +63,7 @@
       </div>
     </div>
     <!-- Modal confirmation suppression -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showDeleteModal = false">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer cet admin ? Cette action est irréversible.</p>

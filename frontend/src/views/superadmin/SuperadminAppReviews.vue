@@ -149,7 +149,7 @@
   </div>
 
   <!-- Modal de confirmation de suppression -->
-  <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-50">
+  <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showDeleteModal = false">
     <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
       <div class="flex items-center mb-4">
         <div class="flex-shrink-0">

@@ -196,7 +196,17 @@ async function handleNotificationClick(notification) {
     }
     
     // Rediriger selon le type de notification
-    if (notification.data?.type === 'new_review') {
+    if (notification.data?.type === 'new_subscription') {
+      // Rediriger vers la page de gestion des abonnements avec surbrillance
+      if (userStore.user?.role === 'admin') {
+        window.location.href = `/admin/subscriptions?highlight=${notification.data.subscription_id}`;
+      }
+    } else if (notification.data?.type === 'subscription_status_changed') {
+      // Rediriger vers la page des abonnements du client
+      if (userStore.user?.role === 'client') {
+        window.location.href = '/client/subscriptions';
+      }
+    } else if (notification.data?.type === 'new_review') {
       // Rediriger vers la page de gestion des avis de terrains
       if (userStore.user?.role === 'admin') {
         window.location.href = '/admin/reviews';
@@ -222,7 +232,8 @@ async function handleNotificationClick(notification) {
       } else {
         // Autres types de notifications de réservation (nouvelles réservations, etc.)
         if (userStore.user?.role === 'admin') {
-          window.location.href = '/admin/reservations';
+          // Pour les admins, rediriger avec surbrillance de la réservation
+          window.location.href = `/admin/reservations?highlight=${notification.data.reservation_id}`;
         } else if (userStore.user?.role === 'client') {
           // Rediriger vers les réservations avec l'ID de la réservation en surbrillance
           window.location.href = `/client/reservations?highlight=${notification.data.reservation_id}`;

@@ -6,33 +6,61 @@
     </div>
     <div v-if="loading" class="text-center py-8 text-gray-900 text-lg font-semibold">Chargement...</div>
     <div v-else>
-      <div v-if="terrains.length === 0" class="text-gray-700">Aucun terrain pour l'instant.</div>
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div v-for="terrain in terrains" :key="terrain.id" class="bg-white rounded shadow p-4 flex flex-col">
-          <Carousel v-if="terrain.photos && terrain.photos.length" :items-to-show="1" :wrap-around="true" class="mb-2">
-            <Slide v-for="(photo, idx) in terrain.photos" :key="idx">
-              <div class="relative group">
-                <img :src="photo" alt="Photo terrain" class="w-full h-40 object-cover rounded cursor-pointer" @click="openImageModal(photo, terrain.photos)" />
-                <button @click.stop="deleteImage(terrain.id, photo)" class="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1 opacity-80 hover:opacity-100 group-hover:block hidden">
-                  &times;
-                </button>
-              </div>
-            </Slide>
-          </Carousel>
-          <div class="font-bold text-lg text-gray-900 mb-1">{{ terrain.name }}</div>
-          <div class="text-gray-700 mb-1">{{ terrain.description }}</div>
-          <div class="text-sm text-gray-500 mb-1">Localité : {{ terrain.location?.name }}</div>
-          <div class="text-sm text-gray-500 mb-1">Tarif jour : <span class="text-green-700 font-bold">{{ terrain.day_price }} FCFA</span></div>
-          <div class="text-sm text-gray-500 mb-1">Tarif nuit : <span class="text-blue-700 font-bold">{{ terrain.night_price }} FCFA</span></div>
-          <div class="mt-auto flex gap-2">
-            <button @click="openForm(terrain)" class="bg-yellow-500 text-white px-3 py-1 rounded font-bold hover:bg-yellow-600 transition">Éditer</button>
-            <button @click="confirmDeleteTerrain(terrain.id)" class="bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700 transition">Supprimer</button>
-          </div>
-        </div>
+      <div class="overflow-x-auto rounded-lg shadow mb-6">
+        <table class="w-full min-w-[1000px] border border-gray-200 bg-white">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="p-3 text-left">Nom</th>
+              <th class="p-3 text-left">Localité</th>
+              <th class="p-3 text-left">Tarif jour</th>
+              <th class="p-3 text-left">Tarif nuit</th>
+              <th class="p-3 text-left">Disponibilité</th>
+              <th class="p-3 text-left">Images</th>
+              <th class="p-3 text-left">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="terrain in terrains" :key="terrain.id" class="hover:bg-green-50 transition">
+              <td class="p-3 font-semibold">{{ terrain.name }}</td>
+              <td class="p-3">{{ terrain.location?.name }}</td>
+              <td class="p-3">{{ terrain.day_price.toLocaleString() }} FCFA</td>
+              <td class="p-3">{{ terrain.night_price.toLocaleString() }} FCFA</td>
+              <td class="p-3">
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center cursor-pointer select-none">
+                    <input type="checkbox" class="sr-only" :checked="terrain.is_available" @change="onToggleAvailability(terrain, $event.target.checked)" />
+                    <span class="w-10 h-5 flex items-center bg-gray-300 rounded-full p-1 duration-300" :class="terrain.is_available ? 'bg-green-500' : 'bg-gray-300'">
+                      <span class="bg-white w-4 h-4 rounded-full shadow transform duration-300" :class="terrain.is_available ? 'translate-x-5' : ''"></span>
+                    </span>
+                  </label>
+                  <span :class="terrain.is_available ? 'text-green-700' : 'text-red-600'" class="text-sm font-semibold">
+                    {{ terrain.is_available ? 'Disponible' : 'Indisponible' }}
+                  </span>
+                </div>
+              </td>
+              <td class="p-3">
+                <div v-if="terrain.images_urls && terrain.images_urls.length">
+                  <div class="flex gap-2 items-center">
+                    <img v-for="(img, idx) in terrain.images_urls.slice(0,2)" :key="idx" :src="img" class="w-14 h-14 object-cover rounded shadow" />
+                    <span v-if="terrain.images_urls.length > 2" class="text-xs text-gray-500">+{{ terrain.images_urls.length - 2 }}</span>
+                  </div>
+                </div>
+                <div v-else class="text-gray-400 italic">Aucune image</div>
+              </td>
+              <td class="p-3 flex gap-2">
+                <button @click="openForm(terrain)" class="px-3 py-1 rounded bg-yellow-100 text-yellow-800 font-medium hover:bg-yellow-200 border border-yellow-200 transition">Éditer</button>
+                <button @click="confirmDeleteTerrain(terrain.id)" class="px-3 py-1 rounded bg-red-100 text-red-800 font-medium hover:bg-red-200 border border-red-200 transition">Supprimer</button>
+              </td>
+            </tr>
+            <tr v-if="terrains.length === 0">
+              <td colspan="7" class="text-center text-gray-400 py-6">Aucun terrain pour l'instant.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
     <!-- Modal formulaire -->
-    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40 p-4">
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm p-4" @click.self="closeForm">
       <div class="bg-white rounded shadow-lg w-full max-w-lg max-h-[90vh] flex flex-col">
         <div class="p-6 border-b border-gray-200 flex-shrink-0">
           <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
@@ -78,8 +106,9 @@
               <div class="grid grid-cols-4 gap-2">
                 <div v-for="(image, idx) in editingTerrain.images_urls" :key="idx" class="relative group">
                   <img :src="image" class="w-16 h-16 object-cover rounded border-2 border-gray-200" />
-                  <button 
-                    @click="deleteExistingImage(idx, image)" 
+                  <button
+                    type="button"
+                    @click.prevent.stop="deleteExistingImage(idx, image)"
                     class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 transition-colors duration-200"
                     title="Supprimer cette photo"
                   >
@@ -100,7 +129,7 @@
       </div>
     </div>
     <!-- Modal image agrandie -->
-    <div v-if="showImageModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-70">
+    <div v-if="showImageModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="closeImageModal">
       <div class="relative max-w-2xl w-full">
         <button @click="closeImageModal" class="absolute top-2 right-2 text-white text-3xl">&times;</button>
         <Carousel :items-to-show="1" :wrap-around="true" v-model="imageModalIndex">
@@ -115,7 +144,7 @@
       </div>
     </div>
     <!-- Modal confirmation suppression -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showDeleteModal = false">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer ce terrain ? Cette action est irréversible.</p>
@@ -146,6 +175,7 @@ const form = reactive({
   location_id: '',
   day_price: 0,
   night_price: 0,
+  is_available: true,
   photosPreview: []
 });
 
@@ -157,8 +187,9 @@ const deleteTerrainId = ref(null);
 const toast = useToast();
 
 function openImageModal(photo, allPhotos) {
-  imageModalList.value = allPhotos;
-  imageModalIndex.value = allPhotos.indexOf(photo);
+  const list = Array.isArray(allPhotos) && allPhotos.length ? allPhotos : [];
+  imageModalList.value = list;
+  imageModalIndex.value = list.indexOf(photo);
   showImageModal.value = true;
 }
 function closeImageModal() {
@@ -194,6 +225,7 @@ function openForm(terrain = null) {
     form.location_id = terrain.location_id;
     form.day_price = terrain.day_price;
     form.night_price = terrain.night_price;
+    form.is_available = terrain.is_available;
     form.photos = [];
     form.photosPreview = []; // On ne charge pas les images existantes ici, elles sont affichées dans la section séparée
   } else {
@@ -214,7 +246,7 @@ function handlePhotoUpload(e) {
 async function fetchTerrains() {
   loading.value = true;
   try {
-    const res = await api.get('/terrains');
+    const res = await api.get('/terrains', { params: { onlyAvailable: false } });
     terrains.value = res.data;
     console.log('Terrains chargés:', terrains.value); // Debug
   } finally {
@@ -233,6 +265,7 @@ async function submitForm() {
   data.append('location_id', form.location_id);
   data.append('day_price', form.day_price);
   data.append('night_price', form.night_price);
+  data.append('is_available', form.is_available);
   form.photos.forEach((file, idx) => data.append('photos[]', file));
   try {
     if (editingTerrain.value) {
@@ -321,6 +354,16 @@ async function deleteExistingImage(idx, imageUrl) {
     toast.success('Photo supprimée avec succès !');
   } catch (e) {
     toast.error('Erreur lors de la suppression de la photo.');
+  }
+}
+
+async function onToggleAvailability(terrain, checked) {
+  try {
+    await api.post(`/terrains/${terrain.id}/availability`, { is_available: checked });
+    terrain.is_available = checked;
+    toast.success(`Terrain ${checked ? 'activé' : 'désactivé'} avec succès`);
+  } catch (e) {
+    toast.error("Erreur lors de la mise à jour de la disponibilité");
   }
 }
 

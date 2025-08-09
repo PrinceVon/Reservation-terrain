@@ -112,6 +112,16 @@ const router = createRouter({
           name: 'admin-reviews',
           component: () => import('@/views/admin/AdminReviews.vue'),
         },
+        {
+          path: 'subscriptions',
+          name: 'admin-subscriptions',
+          component: () => import('@/views/admin/AdminSubscriptions.vue'),
+        },
+        {
+          path: 'subscriptions/:subscriptionId/reservations',
+          name: 'admin-subscription-reservations',
+          component: () => import('@/views/admin/AdminSubscriptionReservations.vue'),
+        },
       ]
     },
     {

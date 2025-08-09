@@ -43,8 +43,9 @@
                   <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                   
                   <!-- Badge de statut -->
-                  <div class="absolute top-4 right-4 bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg">
-                    Disponible
+                  <div class="absolute top-4 right-4 px-4 py-2 rounded-full text-sm font-semibold shadow-lg"
+                       :class="terrain.is_available ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white' : 'bg-gray-300 text-gray-700'">
+                    {{ terrain.is_available ? 'Disponible' : 'Indisponible' }}
                   </div>
                 </div>
               </div>
@@ -111,12 +112,19 @@
           </div>
 
           <!-- Formulaire de réservation -->
-          <div class="mb-12">
+          <div class="mb-12" v-if="terrain.is_available">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réserver ce terrain</h2>
-              <div class="max-w-2xl">
+              <div class="max-w-8xl">
                 <ReservationForm :terrain="terrain" />
               </div>
+            </div>
+          </div>
+          <div v-else class="mb-12">
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl text-center">
+              <h2 class="text-2xl font-bold text-white mb-2">Ce terrain est momentanément indisponible</h2>
+              <p class="text-gray-300">Veuillez consulter nos autres terrains disponibles.</p>
+              <router-link to="/terrains" class="inline-block mt-4 px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold hover:from-orange-600 hover:to-red-600 transition-all duration-300">Voir tous les terrains</router-link>
             </div>
           </div>
 

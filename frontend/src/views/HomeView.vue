@@ -63,7 +63,7 @@ onMounted(async () => {
     <!-- Hero Section Moderne -->
     <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
       <!-- Background animé -->
-              <div class="absolute inset-0">
+          <div class="absolute inset-0">
           <div class="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-red-500/20"></div>
           <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-20"></div>
           <div class="absolute inset-0 bg-black/60"></div>

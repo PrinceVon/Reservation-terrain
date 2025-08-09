@@ -12,6 +12,7 @@ class Terrain extends Model
         'description',
         'day_price',
         'night_price',
+        'is_available',
     ];
 
     public function images()

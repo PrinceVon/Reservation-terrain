@@ -1,221 +1,282 @@
 <template>
-  <div class="w-full bg-white rounded shadow p-6">
-    
-    <h2 class="text-2xl font-bold mb-4 text-green-800">Réserver un terrain</h2>
-    <form @submit.prevent="submitReservation">
-      <div v-if="!props.terrain" class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Terrain</label>
-        <select v-model="selectedTerrainId" class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600" required>
-          <option value="" disabled class="text-gray-700">Choisir un terrain</option>
-          <option v-for="t in terrains" :key="t.id" :value="t.id" class="text-gray-900">{{ t.name }} ({{ t.location?.name }})</option>
-        </select>
+  <div class="w-full flex justify-center">
+    <div class="w-full max-w-screen-2xl mx-auto bg-gradient-to-br from-white via-gray-50 to-white rounded-2xl shadow-2xl border border-gray-100 p-8 md:p-10 lg:p-12">
+      
+      <!-- Header moderne -->
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <span class="text-3xl">⚽</span>
+        </div>
+        <h2 class="text-3xl font-black text-gray-900 mb-2">Réserver un terrain</h2>
+        <p class="text-gray-600">Choisissez votre créneau et réservez en quelques clics</p>
       </div>
-
-      <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Date de début</label>
-        <input
-          type="date"
-          v-model="date"
-          class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
-          :min="today"
-          @change="fetchOccupiedSlots"
-          placeholder="jj/mm/aaaa"
-        />
-      </div>
-
-      <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Date de fin (optionnel)</label>
-        <input
-          type="date"
-          v-model="endDate"
-          class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
-          :min="date"
-          @change="fetchOccupiedSlots"
-          placeholder="jj/mm/aaaa"
-        />
-        <small class="text-gray-600 text-sm">Laissez vide si la réservation se termine le même jour</small>
-      </div>
-
-      <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Heure de début</label>
-        <input
-          type="time"
-          v-model="startTime"
-          class="w-full px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600 placeholder-gray-700"
-          @change="calculateEndTimeAndPrice"
-          placeholder="--:--"
-        />
-      </div>
-
-      <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Durée</label>
-        <div class="flex gap-2 items-center">
+  
+      <form @submit.prevent="submitReservation" class="space-y-6">
+        <!-- Sélection du terrain -->
+        <div v-if="!props.terrain" class="space-y-2">
+          <label class="block text-lg font-bold text-gray-900">🏟️ Terrain</label>
           <select 
-            v-model="durationHours" 
-            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600"
-            @change="calculateEndTimeAndPrice"
+            v-model="selectedTerrainId" 
+            class="w-full px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm" 
+            required
           >
-            <option value="0">0h</option>
-            <option value="1">1h</option>
-            <option value="2">2h</option>
-            <option value="3">3h</option>
-            <option value="4">4h</option>
-            <option value="5">5h</option>
-            <option value="6">6h</option>
-            <option value="7">7h</option>
-            <option value="8">8h</option>
-            <option value="9">9h</option>
-            <option value="10">10h</option>
-            <option value="11">11h</option>
-            <option value="12">12h</option>
-          </select>
-          <span class="text-gray-900 font-bold">et</span>
-          <select 
-            v-model="durationMinutes" 
-            class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-100 focus:bg-white focus:border-green-600"
-            @change="calculateEndTimeAndPrice"
-          >
-            <option value="0">0min</option>
-            <option value="15">15min</option>
-            <option value="30">30min</option>
+            <option value="" disabled class="text-gray-500">Choisir un terrain</option>
+            <option v-for="t in terrains" :key="t.id" :value="t.id" class="text-gray-900">{{ t.name }} ({{ t.location?.name }})</option>
           </select>
         </div>
-      </div>
-
-      <div class="mb-4">
-        <label class="block font-bold mb-1 text-gray-900 text-base">Heure de fin calculée</label>
-        <div class="px-3 py-2 border rounded text-gray-900 text-base bg-gray-50">
-          {{ calculatedEndTime || '--:--' }}
+  
+        <!-- Dates -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="block text-lg font-bold text-gray-900">📅 Date de début</label>
+            <input
+              type="date"
+              v-model="date"
+              class="w-full px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm"
+              :min="today"
+              @change="fetchOccupiedSlots"
+            />
+          </div>
+  
+          <div class="space-y-2">
+            <label class="block text-lg font-bold text-gray-900">📅 Date de fin (optionnel)</label>
+            <input
+              type="date"
+              v-model="endDate"
+              class="w-full px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm"
+              :min="date"
+              @change="fetchOccupiedSlots"
+            />
+            <small class="text-gray-500 text-sm">Laissez vide si la réservation se termine le même jour</small>
+          </div>
         </div>
-      </div>
-
-      <div v-if="slotConflict" class="text-red-600 text-sm mt-1 font-bold">
-        Ce créneau est déjà réservé.
-      </div>
-
-      <div v-if="occupiedSlots.length > 0" class="text-xs text-gray-700 mt-2 font-semibold">
-        <span class="text-gray-900">Créneaux déjà réservés ce jour :</span>
-        <span v-for="slot in occupiedSlots" :key="slot.id" class="inline-block mr-2 text-gray-900">
-          {{ formatTime(slot.start_time) }} - {{ formatTime(slot.end_time) }}
-        </span>
-      </div>
-
-      <div v-if="calculatedPrice !== null" class="mb-4 p-3 rounded bg-blue-100 text-blue-900 font-bold text-lg border border-blue-300">
-        Prix calculé : {{ calculatedPrice }} FCFA
-      </div>
-      <div v-if="priceError" class="mb-4 p-3 rounded bg-red-100 text-red-700 font-bold border border-red-300">
-        {{ priceError }}
-      </div>
-      <br>
-      <div class="flex gap-4 mt-4">
-        <button
-          type="submit"
-          :disabled="slotConflict || loading || !canSubmit"
-          class="bg-green-600 text-white px-6 py-2 rounded font-bold text-lg hover:bg-green-700 disabled:opacity-50"
-        >
-          Réserver
-        </button>
-        <button
-          type="button"
-          :disabled="slotConflict || loading || !canSubmit"
-          class="bg-yellow-500 text-white px-6 py-2 rounded font-bold text-lg hover:bg-yellow-600 disabled:opacity-50"
-          @click="openNegotiationModal"
-        >
-          Négocier
-        </button>
-      </div>
-
-      <v-dialog v-model="showNegotiationModal" max-width="600" persistent>
-        <v-card class="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-2xl shadow-2xl">
-          <!-- Header moderne -->
-          <div class="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 rounded-t-2xl">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                  <span class="text-2xl">💰</span>
-                </div>
-                <div>
-                  <h2 class="text-2xl font-black text-white">Négocier le prix</h2>
-                  <p class="text-yellow-100 text-sm">Proposez un prix personnalisé</p>
-                </div>
-              </div>
-              <button @click="closeNegotiationModal" class="text-white hover:text-yellow-200 transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
+  
+        <!-- Heure et durée -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="block text-lg font-bold text-gray-900">🕐 Heure de début</label>
+            <input
+              type="time"
+              v-model="startTime"
+              class="w-full px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm"
+              @change="calculateEndTimeAndPrice"
+            />
+          </div>
+  
+          <div class="space-y-2">
+            <label class="block text-lg font-bold text-gray-900">⏱️ Durée</label>
+            <div class="flex gap-3 items-center">
+              <select 
+                v-model="durationHours" 
+                class="flex-1 px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm"
+                @change="calculateEndTimeAndPrice"
+              >
+                <option value="0">0h</option>
+                <option value="1">1h</option>
+                <option value="2">2h</option>
+                <option value="3">3h</option>
+                <option value="4">4h</option>
+                <option value="5">5h</option>
+                <option value="6">6h</option>
+                <option value="7">7h</option>
+                <option value="8">8h</option>
+                <option value="9">9h</option>
+                <option value="10">10h</option>
+                <option value="11">11h</option>
+                <option value="12">12h</option>
+              </select>
+              <span class="text-gray-600 font-bold text-lg">et</span>
+              <select 
+                v-model="durationMinutes" 
+                class="flex-1 px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-white focus:border-green-500 focus:ring-4 focus:ring-green-100 transition-all duration-300 shadow-sm"
+                @change="calculateEndTimeAndPrice"
+              >
+                <option value="0">0min</option>
+                <option value="15">15min</option>
+                <option value="30">30min</option>
+              </select>
             </div>
           </div>
-
-          <!-- Contenu -->
-          <div class="p-8">
-            <div class="space-y-6">
-              <!-- Prix proposé -->
+        </div>
+  
+        <!-- Heure de fin calculée -->
+        <div class="space-y-2">
+          <label class="block text-lg font-bold text-gray-900">🕐 Heure de fin calculée</label>
+          <div class="px-4 py-4 text-lg border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-700 font-semibold">
+            {{ calculatedEndTime || '--:--' }}
+          </div>
+        </div>
+  
+        <!-- Messages d'erreur et conflits -->
+        <div v-if="slotConflict" class="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="text-red-600 text-xl">⚠️</span>
+            <span class="text-red-700 font-bold">Ce créneau est déjà réservé.</span>
+          </div>
+        </div>
+  
+        <div v-if="occupiedSlots.length > 0" class="p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-blue-600 text-xl">📋</span>
+            <span class="text-blue-700 font-bold">Créneaux déjà réservés ce jour :</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span v-for="slot in occupiedSlots" :key="slot.id" class="px-3 py-1 bg-blue-100 text-blue-800 rounded-lg text-sm font-semibold">
+              {{ formatTime(slot.start_time) }} - {{ formatTime(slot.end_time) }}
+            </span>
+          </div>
+        </div>
+  
+        <!-- Prix calculé -->
+        <div v-if="calculatedPrice !== null" class="p-6 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="text-green-600 text-2xl">💰</span>
               <div>
-                <label class="block text-lg font-bold text-gray-800 mb-3">Prix proposé (FCFA)</label>
-                <div class="relative">
-                  <input
-                    v-model="negotiationPrice"
-                    type="number"
-                    min="0"
+                <div class="text-green-700 font-bold text-lg">Prix calculé</div>
+                <div class="text-green-600 text-sm">Basé sur la durée et l'horaire</div>
+              </div>
+            </div>
+            <div class="text-3xl font-black text-green-600">{{ calculatedPrice }} FCFA</div>
+          </div>
+        </div>
+  
+        <div v-if="priceError" class="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="text-red-600 text-xl">❌</span>
+            <span class="text-red-700 font-bold">{{ priceError }}</span>
+          </div>
+        </div>
+  
+        <!-- Boutons d'action -->
+        <div class="flex flex-col md:flex-row gap-4 pt-6">
+          <button
+            type="submit"
+            :disabled="slotConflict || loading || !canSubmit"
+            class="flex-1 px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-bold text-lg hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg transform hover:scale-105"
+          >
+            <span v-if="loading" class="flex items-center justify-center gap-2">
+              <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              Réservation...
+            </span>
+            <span v-else class="flex items-center justify-center gap-2">
+              <span class="text-xl">✅</span>
+              Réserver
+            </span>
+          </button>
+          <button
+            type="button"
+            :disabled="slotConflict || loading || !canSubmit"
+            class="flex-1 px-8 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl font-bold text-lg hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg transform hover:scale-105"
+            @click="openNegotiationModal"
+          >
+            <span class="flex items-center justify-center gap-2">
+              <span class="text-xl">💰</span>
+              Négocier
+            </span>
+          </button>
+        </div>
+  
+        <!-- Modal de négociation -->
+        <div v-if="showNegotiationModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div class="bg-gradient-to-br from-yellow-50 via-orange-50 to-yellow-50 rounded-3xl border-2 border-yellow-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+            <!-- Header moderne -->
+            <div class="bg-gradient-to-r from-yellow-500 to-orange-500 p-8">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                  <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg">
+                    <span class="text-3xl">💰</span>
+                  </div>
+                  <div>
+                    <h2 class="text-3xl font-black text-white mb-1">Négocier le prix</h2>
+                    <p class="text-yellow-100 text-lg">Proposez un prix personnalisé</p>
+                  </div>
+                </div>
+                <button @click="closeNegotiationModal" class="text-white hover:text-yellow-200 transition-colors p-2 rounded-full hover:bg-white/10" type="button">
+                  <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+  
+            <!-- Contenu -->
+            <div class="p-8">
+              <div class="space-y-8">
+                <!-- Prix proposé -->
+                <div class="space-y-3">
+                  <label class="block text-xl font-bold text-gray-900">💵 Prix proposé (FCFA)</label>
+                  <div class="relative">
+                    <input
+                      v-model="negotiationPrice"
+                      type="number"
+                      min="0"
+                      required
+                      class="w-full px-6 py-5 text-xl border-4 border-yellow-400 rounded-2xl bg-white focus:border-yellow-600 focus:ring-4 focus:ring-yellow-200 transition-all duration-300 shadow-lg"
+                      placeholder="Entrez votre prix"
+                      @keydown.enter.prevent
+                    />
+                    <div class="absolute right-6 top-1/2 transform -translate-y-1/2 text-yellow-700 font-bold text-lg">
+                      FCFA
+                    </div>
+                  </div>
+                </div>
+  
+                <!-- Message -->
+                <div class="space-y-3">
+                  <label class="block text-xl font-bold text-gray-900">💬 Message à l'admin</label>
+                  <textarea
+                    v-model="negotiationMessage"
                     required
-                    class="w-full px-4 py-4 text-lg border-4 border-yellow-500 rounded-xl bg-white focus:border-yellow-700 focus:ring-4 focus:ring-yellow-300 transition-all duration-300 shadow-lg"
-                    placeholder="Entrez votre prix"
-                  />
-                  <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-yellow-700 font-bold">
-                    FCFA
+                    rows="5"
+                    class="w-full px-6 py-5 text-lg border-4 border-yellow-400 rounded-2xl bg-white focus:border-yellow-600 focus:ring-4 focus:ring-yellow-200 transition-all duration-300 resize-none shadow-lg"
+                    placeholder="Expliquez pourquoi vous proposez ce prix..."
+                    @keydown.enter.stop
+                  ></textarea>
+                </div>
+  
+                <!-- Messages d'erreur/succès -->
+                <div v-if="negotiationError" class="p-6 bg-red-50 border-2 border-red-300 rounded-2xl">
+                  <div class="flex items-center gap-3">
+                    <span class="text-red-600 text-2xl">⚠️</span>
+                    <span class="text-red-700 font-bold text-lg">{{ negotiationError }}</span>
+                  </div>
+                </div>
+                
+                <div v-if="negotiationSuccess" class="p-6 bg-green-50 border-2 border-green-300 rounded-2xl">
+                  <div class="flex items-center gap-3">
+                    <span class="text-green-600 text-2xl">✅</span>
+                    <span class="text-green-700 font-bold text-lg">Proposition envoyée avec succès !</span>
                   </div>
                 </div>
               </div>
-
-              <!-- Message -->
-              <div>
-                <label class="block text-lg font-bold text-gray-800 mb-3">Message à l'admin</label>
-                <textarea
-                  v-model="negotiationMessage"
-                  required
-                  rows="4"
-                  class="w-full px-4 py-4 text-lg border-4 border-yellow-500 rounded-xl bg-white focus:border-yellow-700 focus:ring-4 focus:ring-yellow-300 transition-all duration-300 resize-none shadow-lg"
-                  placeholder="Expliquez pourquoi vous proposez ce prix..."
-                ></textarea>
+  
+              <!-- Actions -->
+              <div class="flex gap-4 mt-10">
+                <button
+                  @click="closeNegotiationModal"
+                  class="flex-1 px-8 py-5 bg-gray-200 text-gray-700 font-bold text-lg rounded-2xl hover:bg-gray-300 transition-all duration-300 shadow-lg"
+                  type="button"
+                >
+                  Annuler
+                </button>
+                <button
+                  @click="submitNegotiation"
+                  :disabled="!negotiationPrice || !negotiationMessage"
+                  class="flex-1 px-8 py-5 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-bold text-lg rounded-2xl hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg transform hover:scale-105"
+                  type="button"
+                >
+                  <span class="flex items-center justify-center gap-2">
+                    <span class="text-xl">📤</span>
+                    Envoyer la proposition
+                  </span>
+                </button>
               </div>
-
-              <!-- Messages d'erreur/succès -->
-              <div v-if="negotiationError" class="p-4 bg-red-100 border-2 border-red-300 rounded-xl">
-                <div class="flex items-center gap-2">
-                  <span class="text-red-600">⚠️</span>
-                  <span class="text-red-700 font-semibold">{{ negotiationError }}</span>
-                </div>
-              </div>
-              
-              <div v-if="negotiationSuccess" class="p-4 bg-green-100 border-2 border-green-300 rounded-xl">
-                <div class="flex items-center gap-2">
-                  <span class="text-green-600">✅</span>
-                  <span class="text-green-700 font-semibold">Proposition envoyée avec succès !</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex gap-4 mt-8">
-              <button
-                @click="closeNegotiationModal"
-                class="flex-1 px-6 py-4 bg-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-300 transition-all duration-300"
-              >
-                Annuler
-              </button>
-              <button
-                @click="submitNegotiation"
-                :disabled="!negotiationPrice || !negotiationMessage"
-                class="flex-1 px-6 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-bold rounded-xl hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg"
-              >
-                Envoyer la proposition
-              </button>
             </div>
           </div>
-        </v-card>
-      </v-dialog>
-    </form>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -266,7 +327,7 @@ const canSubmit = computed(() => {
 
 onMounted(async () => {
   if (!props.terrainId) {
-    const res = await api.get('/terrains');
+    const res = await api.get('/terrains', { params: { onlyAvailable: true } });
     terrains.value = res.data;
   }
 });

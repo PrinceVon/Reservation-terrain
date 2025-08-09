@@ -15,19 +15,52 @@ class TerrainController extends Controller
      */
     public function index()
     {
-        // Invalider le cache si demandé
+        // Invalider le cache si demandé (clé legacy non utilisée mais on respecte le param)
         if (request()->has('_t')) {
-            cache()->forget('terrains_list');
+            cache()->forget('terrains_list_available');
+            cache()->forget('terrains_list_all');
         }
-        
-        // Optimisation avec cache et eager loading
-        $cacheKey = 'terrains_list';
+
+        $user = auth()->user();
+        $role = $user?->role;
+
+        // Par défaut: clients/visiteurs ne voient que les disponibles. Admin/Superadmin voient tout.
+        $defaultOnlyAvailable = ($role === 'admin' || $role === 'superadmin') ? '0' : '1';
+        $onlyAvailable = filter_var(request('onlyAvailable', $defaultOnlyAvailable), FILTER_VALIDATE_BOOLEAN);
+
+        // Filtre optionnel par localité (pour superadmin) et filtrage forcé (pour admin)
+        $requestedLocationId = request('location_id');
+
+        // Clé de cache tenant compte du rôle et de la localité
+        $cacheKeyParts = [
+            'terrains_list',
+            $onlyAvailable ? 'available' : 'all',
+        ];
+        if ($role === 'admin' && $user?->location_id) {
+            $cacheKeyParts[] = 'loc_'.$user->location_id;
+        } elseif ($role === 'superadmin' && $requestedLocationId) {
+            $cacheKeyParts[] = 'loc_'.$requestedLocationId;
+        }
+        $cacheKey = implode('_', $cacheKeyParts);
         $cacheDuration = 300; // 5 minutes
-        
-        $terrains = cache()->remember($cacheKey, $cacheDuration, function () {
-            return \App\Models\Terrain::with(['images', 'location'])
-                ->select('id', 'name', 'description', 'location_id', 'day_price', 'night_price')
-                ->get()
+
+        $terrains = cache()->remember($cacheKey, $cacheDuration, function () use ($onlyAvailable, $role, $user, $requestedLocationId) {
+            $query = \App\Models\Terrain::with(['images', 'location'])
+                ->select('id', 'name', 'description', 'location_id', 'day_price', 'night_price', 'is_available');
+
+            // Filtrage par disponibilité
+            if ($onlyAvailable) {
+                $query->where('is_available', true);
+            }
+
+            // Filtrage par rôle
+            if ($role === 'admin' && $user?->location_id) {
+                $query->where('location_id', $user->location_id);
+            } elseif ($role === 'superadmin' && $requestedLocationId) {
+                $query->where('location_id', $requestedLocationId);
+            }
+
+            return $query->get()
                 ->map(function ($terrain) {
                     $terrain->images_urls = $terrain->images->map(function($img) {
                         return url('storage/' . ltrim($img->path, '/'));
@@ -35,7 +68,7 @@ class TerrainController extends Controller
                     return $terrain;
                 });
         });
-        
+
         return response()->json($terrains);
     }
 
@@ -44,7 +77,7 @@ class TerrainController extends Controller
      */
     public function store(Request $request)
     {
-        $terrain = Terrain::create($request->only(['name', 'description', 'location_id', 'day_price', 'night_price']));
+        $terrain = Terrain::create($request->only(['name', 'description', 'location_id', 'day_price', 'night_price', 'is_available']));
         // Ajout d'images
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $file) {
@@ -53,8 +86,13 @@ class TerrainController extends Controller
             }
         }
         
-        // Invalider le cache
-        cache()->forget('terrains_list');
+        // Invalider le cache (global et par localité)
+        cache()->forget('terrains_list_available');
+        cache()->forget('terrains_list_all');
+        if ($terrain->location_id) {
+            cache()->forget('terrains_list_available_loc_' . $terrain->location_id);
+            cache()->forget('terrains_list_all_loc_' . $terrain->location_id);
+        }
         
         return $terrain->load('images', 'location');
     }
@@ -80,7 +118,7 @@ class TerrainController extends Controller
     public function update(Request $request, $id)
     {
         $terrain = Terrain::findOrFail($id);
-        $terrain->update($request->only(['name', 'description', 'location_id', 'day_price', 'night_price']));
+        $terrain->update($request->only(['name', 'description', 'location_id', 'day_price', 'night_price', 'is_available']));
         // Ajout d'images
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $file) {
@@ -89,8 +127,13 @@ class TerrainController extends Controller
             }
         }
         
-        // Invalider le cache
-        cache()->forget('terrains_list');
+        // Invalider le cache (global et par localité)
+        cache()->forget('terrains_list_available');
+        cache()->forget('terrains_list_all');
+        if ($terrain->location_id) {
+            cache()->forget('terrains_list_available_loc_' . $terrain->location_id);
+            cache()->forget('terrains_list_all_loc_' . $terrain->location_id);
+        }
         
         return $terrain->load('images', 'location');
     }
@@ -129,8 +172,13 @@ class TerrainController extends Controller
             
             $terrain->delete();
             
-            // Invalider le cache
-            cache()->forget('terrains_list');
+            // Invalider le cache (global et par localité)
+            cache()->forget('terrains_list_available');
+            cache()->forget('terrains_list_all');
+            if ($terrain->location_id) {
+                cache()->forget('terrains_list_available_loc_' . $terrain->location_id);
+                cache()->forget('terrains_list_all_loc_' . $terrain->location_id);
+            }
             
             return response()->json(['message' => 'Terrain supprimé avec succès.']);
             
@@ -185,5 +233,25 @@ class TerrainController extends Controller
         $image->delete();
         
         return response()->json(['message' => 'Image supprimée avec succès.']);
+    }
+
+    /**
+     * Basculer la disponibilité d'un terrain (admin/superadmin)
+     */
+    public function toggleAvailability(Request $request, $id)
+    {
+        $terrain = Terrain::findOrFail($id);
+        $request->validate([
+            'is_available' => 'required|boolean'
+        ]);
+        $terrain->is_available = (bool) $request->is_available;
+        $terrain->save();
+        cache()->forget('terrains_list_available');
+        cache()->forget('terrains_list_all');
+        if ($terrain->location_id) {
+            cache()->forget('terrains_list_available_loc_' . $terrain->location_id);
+            cache()->forget('terrains_list_all_loc_' . $terrain->location_id);
+        }
+        return response()->json(['message' => 'Disponibilité mise à jour.', 'terrain' => $terrain]);
     }
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl shadow-2xl p-8 border-2 border-blue-200 overflow-y-auto">
-    <!-- Header moderne -->
+    <!-- Header moderne avec détails de réservation -->
     <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 rounded-t-2xl -m-8 mb-6 flex-shrink-0">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -10,6 +10,43 @@
           <div>
             <h2 class="text-2xl font-black text-white">Négociation de réservation</h2>
             <p class="text-blue-100 text-sm">Discutez et négociez le prix</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Détails de la réservation -->
+      <div v-if="reservation.terrain" class="mt-4 p-4 bg-white/10 rounded-xl border border-white/20">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-white">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🏟️</span>
+            <div>
+              <div class="text-sm text-blue-100">Terrain</div>
+              <div class="font-bold">{{ reservation.terrain?.name }}</div>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📅</span>
+            <div>
+              <div class="text-sm text-blue-100">Date</div>
+              <div class="font-bold">{{ formatDate(reservation.date) }}</div>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🕐</span>
+            <div>
+              <div class="text-sm text-blue-100">Heures</div>
+              <div class="font-bold">{{ formatTime(reservation.start_time) }} - {{ formatTime(reservation.end_time) }}</div>
+            </div>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <span class="text-lg">👤</span>
+            <div>
+              <div class="text-sm text-blue-100">Client</div>
+              <div class="font-bold">{{ reservation.user?.name || 'N/A' }}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -294,5 +331,10 @@ function formatDate(date, withTime = false) {
   if (!date) return '-';
   const d = new Date(date);
   return withTime ? d.toLocaleString('fr-FR') : d.toLocaleDateString('fr-FR');
+}
+
+function formatTime(time) {
+  if (!time) return '-';
+  return time.slice(0, 5); // Format HH:mm
 }
 </script> 

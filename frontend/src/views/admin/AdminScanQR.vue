@@ -1,6 +1,6 @@
 <template>
   <div class="p-8 max-w-xl mx-auto">
-    <h1 class="text-2xl font-bold text-green-700 mb-6">Scanner un QR Code</h1>
+    <h1 class="text-2xl font-bold text-green-700 mb-6">Scanner un QR Code (Réservation / Abonnement)</h1>
     <!-- Bloc de scan html5-qrcode -->
     <div class="mb-6">
       <button v-if="!html5QrCodeActive" @click="startHtml5Qrcode" class="bg-purple-600 text-white px-4 py-2 rounded font-bold hover:bg-purple-700 mb-2">
@@ -10,17 +10,23 @@
         Arrêter le scan (html5-qrcode)
       </button>
       <div :id="html5QrCodeId" class="rounded shadow border border-gray-200 mt-2"></div>
-      <div v-if="html5QrCodeResult" class="mt-2 text-green-700">QR détecté (html5-qrcode): {{ html5QrCodeResult }}</div>
       <div v-if="html5QrCodeError && !shouldHideHtml5QrcodeError" class="mt-2 text-red-600">Erreur html5-qrcode: {{ html5QrCodeError }}</div>
     </div>
 
     <!-- Résultat du scan -->
     <div v-if="scanned" class="mb-4">
-      <div v-if="success" class="text-green-700 font-bold text-lg mb-2">
-        Réservation validée et marquée comme terminée !
-      </div>
-      <div v-else-if="error" class="text-red-600 font-bold text-lg mb-2">
-        {{ error }}
+      <div v-if="reservationDetails" class="mt-4 border rounded p-4 bg-white">
+        <h2 class="font-bold text-lg mb-2">Détails de la réservation</h2>
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <div class="text-gray-600">ID</div><div class="font-semibold">{{ reservationDetails.id }}</div>
+          <div class="text-gray-600">Terrain</div><div class="font-semibold">{{ reservationDetails.terrain?.name }}</div>
+          <div class="text-gray-600">Localité</div><div class="font-semibold">{{ reservationDetails.terrain?.location?.name }}</div>
+          <div class="text-gray-600">Date</div><div class="font-semibold">{{ reservationDetails.date }}</div>
+          <div class="text-gray-600">Heure</div><div class="font-semibold">{{ reservationDetails.start_time }} - {{ reservationDetails.end_time }}</div>
+          <div class="text-gray-600">Montant</div><div class="font-semibold">{{ reservationDetails.price }} FCFA</div>
+          <div class="text-gray-600">Client</div><div class="font-semibold">{{ reservationDetails.user?.name }} ({{ reservationDetails.user?.email }})</div>
+          <div class="text-gray-600">Statut</div><div class="font-semibold">{{ reservationDetails.status }}</div>
+        </div>
       </div>
     </div>
   </div>
@@ -30,10 +36,12 @@
 import { ref, onBeforeUnmount, computed } from 'vue';
 import api from '@/plugins/axios';
 import { Html5Qrcode } from 'html5-qrcode';
+import { useToast } from 'vue-toastification';
 
 const scanned = ref(false);
 const success = ref(false);
 const error = ref('');
+const reservationDetails = ref(null);
 
 // html5-qrcode
 const html5QrCode = ref(null);
@@ -42,6 +50,7 @@ const html5QrCodeResult = ref('');
 const html5QrCodeError = ref('');
 const html5QrCodeActive = ref(false);
 const html5QrCodeId = 'html5qr-video';
+const toast = useToast();
 
 // Ajout d'un computed pour masquer l'erreur NotFoundException
 const shouldHideHtml5QrcodeError = computed(() => {
@@ -60,27 +69,45 @@ function startHtml5Qrcode() {
     { fps: 10, qrbox: 250 },
     async (decodedText, decodedResult) => {
       if (scanned.value) return;
-      html5QrCodeResult.value = decodedText;
+      // Ne pas afficher le contenu brut du QR code
       scanned.value = true;
       error.value = '';
       success.value = false;
-      let data;
+      // Essayer d'abord de traiter comme un jeton chiffré
       try {
-        data = JSON.parse(decodedText);
-      } catch (e) {
-        error.value = 'QR code invalide (html5-qrcode).';
-        return;
-      }
-      if (!data.id) {
-        error.value = 'QR code non reconnu (html5-qrcode).';
-        return;
-      }
-      try {
-        await api.patch(`/reservations/${data.id}/mark-completed`);
+        // Essayer d'abord abonnement
+        const subRes = await api.post('/subscriptions/qr/scan', { token: decodedText });
         success.value = true;
+        reservationDetails.value = subRes.data.reservation || null;
         html5QrCodeError.value = '';
-      } catch (e) {
-        error.value = e.response?.data?.message || 'Erreur lors de la validation (html5-qrcode).';
+        toast.success(subRes.data.message || 'Séance validée');
+      } catch (e1) {
+        try {
+          const res = await api.post('/reservations/qr/scan', { token: decodedText });
+          success.value = true;
+          reservationDetails.value = res.data.reservation;
+          html5QrCodeError.value = '';
+          toast.success('Réservation validée et marquée comme terminée !');
+        } catch (e) {
+        // Fallback: compat ancien QR non chiffré { id }
+        try {
+          const data = JSON.parse(decodedText);
+          if (!data.id) throw new Error('no id');
+          const res2 = await api.patch(`/reservations/${data.id}/mark-completed`);
+          success.value = true;
+          reservationDetails.value = res2.data;
+          toast.success('Réservation validée et marquée comme terminée !');
+        } catch (err) {
+          const msg = (e && e.response && e.response.data && e.response.data.message)
+            || (e1 && e1.response && e1.response.data && e1.response.data.message)
+            || (err && err.response && err.response.data && err.response.data.message)
+            || 'Erreur lors de la validation (html5-qrcode).';
+          error.value = msg;
+          const lower = typeof msg === 'string' ? msg.toLowerCase() : '';
+          if (lower.includes('déjà terminée') || lower.includes('abonnement déjà terminé')) toast.info(msg);
+          else toast.error(msg);
+        }
+      }
       }
       stopHtml5Qrcode();
     },
@@ -133,22 +160,36 @@ async function onDecode(result) {
   scanned.value = true;
   error.value = '';
   success.value = false;
-  let data;
   try {
-    data = JSON.parse(result);
-  } catch (e) {
-    error.value = 'QR code invalide (test).';
-    return;
-  }
-  if (!data.id) {
-    error.value = 'QR code non reconnu (test).';
-    return;
-  }
-  try {
-    await api.patch(`/reservations/${data.id}/mark-completed`);
+    const subRes = await api.post('/subscriptions/qr/scan', { token: result });
     success.value = true;
-  } catch (e) {
-    error.value = e.response?.data?.message || 'Erreur lors de la validation (test).';
+    reservationDetails.value = subRes.data.reservation || null;
+    toast.success(subRes.data.message || 'Séance validée');
+  } catch (e1) {
+    try {
+      const res = await api.post('/reservations/qr/scan', { token: result });
+      success.value = true;
+      reservationDetails.value = res.data.reservation;
+      toast.success('Réservation validée et marquée comme terminée !');
+    } catch (e) {
+    // Fallback test: JSON id
+    try {
+      const data = JSON.parse(result);
+      const res2 = await api.patch(`/reservations/${data.id}/mark-completed`);
+      success.value = true;
+      reservationDetails.value = res2.data;
+      toast.success('Réservation validée et marquée comme terminée !');
+    } catch (err) {
+      const msg = (e && e.response && e.response.data && e.response.data.message)
+        || (e1 && e1.response && e1.response.data && e1.response.data.message)
+        || (err && err.response && err.response.data && err.response.data.message)
+        || 'Erreur lors de la validation (test).';
+      error.value = msg;
+      const lower = typeof msg === 'string' ? msg.toLowerCase() : '';
+      if (lower.includes('déjà terminée') || lower.includes('abonnement déjà terminé')) toast.info(msg);
+      else toast.error(msg);
+    }
+  }
   }
 }
 </script> 

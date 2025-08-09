@@ -7,11 +7,14 @@ use App\Models\Terrain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use App\Notifications\NewReservationNotification;
 use App\Notifications\ReservationAlreadyApprovedNotification;
 use App\Models\User;
 use App\Events\NewReservationEvent;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 
 class ReservationController extends Controller
 {
@@ -26,6 +29,9 @@ class ReservationController extends Controller
         }
         if ($request->has('terrain_id')) {
             $query->where('terrain_id', $request->terrain_id);
+        }
+        if ($request->has('subscription_id')) {
+            $query->where('subscription_id', $request->subscription_id);
         }
         $reservations = $query->get();
         
@@ -149,8 +155,8 @@ class ReservationController extends Controller
         $conflictingReservations = $conflictingReservations->get();
         
         // LOGS DÉTAILLÉS POUR DÉBOGUER
-        \Log::info('=== DÉBOGUAGE CONFLIT RÉSERVATION ===');
-        \Log::info('Nouvelle réservation demandée:', [
+        Log::info('=== DÉBOGUAGE CONFLIT RÉSERVATION ===');
+        Log::info('Nouvelle réservation demandée:', [
             'terrain_id' => $request->terrain_id,
             'date' => $request->date,
             'end_date' => $endDate,
@@ -159,7 +165,7 @@ class ReservationController extends Controller
             'traverse_minuit' => $endTime->lt($startTime)
         ]);
         
-        \Log::info('Réservations existantes trouvées:', $conflictingReservations->map(function($res) {
+        Log::info('Réservations existantes trouvées:', $conflictingReservations->map(function($res) {
             return [
                 'id' => $res->id,
                 'date' => $res->date,
@@ -170,16 +176,16 @@ class ReservationController extends Controller
             ];
         })->toArray());
         
-        \Log::info('Nombre de conflits détectés:', ['count' => $conflictingReservations->count()]);
+        Log::info('Nombre de conflits détectés:', ['count' => $conflictingReservations->count()]);
         
         $exists = $conflictingReservations->isNotEmpty();
         if ($exists) {
-            \Log::info('CONFLIT DÉTECTÉ - Réservation refusée');
+            Log::info('CONFLIT DÉTECTÉ - Réservation refusée');
             return response()->json(['message' => 'Ce créneau est déjà réservé.'], 409);
         }
         
-        \Log::info('AUCUN CONFLIT - Réservation autorisée');
-        \Log::info('=== FIN DÉBOGUAGE ===');
+        Log::info('AUCUN CONFLIT - Réservation autorisée');
+        Log::info('=== FIN DÉBOGUAGE ===');
 
         // Calcul du tarif selon l'heure (jour/nuit) - Gestion multi-jours
         $terrain = Terrain::findOrFail($request->terrain_id);
@@ -277,7 +283,7 @@ class ReservationController extends Controller
      */
     public function show($id)
     {
-        $reservation = Reservation::with('terrain.location')->findOrFail($id);
+        $reservation = Reservation::with(['terrain.location','user'])->findOrFail($id);
         return response()->json($reservation);
     }
 
@@ -355,6 +361,17 @@ class ReservationController extends Controller
      */
     public function reject(Request $request, $id)
     {
+        $validator = Validator::make($request->all(), [
+            'rejection_reason' => 'required|string|max:500'
+        ], [
+            'rejection_reason.required' => 'Le motif de rejet est obligatoire.',
+            'rejection_reason.max' => 'Le motif de rejet ne peut pas dépasser 500 caractères.'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
         $reservation = Reservation::with('terrain')->findOrFail($id);
         // Vérifier que la réservation est encore en attente
         if ($reservation->status !== 'en attente') {
@@ -365,8 +382,10 @@ class ReservationController extends Controller
         if ($admin->role !== 'admin' || $admin->location_id !== $reservation->terrain->location->id) {
             return response()->json(['message' => 'Vous n\'êtes pas autorisé à rejeter cette réservation.'], 403);
         }
+        
         $reservation->status = 'rejetée';
         $reservation->admin_id = $admin->id;
+        $reservation->rejection_reason = $request->rejection_reason;
         $reservation->save();
         
         // Notifier le client que sa réservation a été rejetée
@@ -391,6 +410,16 @@ class ReservationController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
+
+        // Supprimer toute réservation en attente existante pour le même créneau et le même utilisateur
+        Reservation::where('user_id', Auth::id())
+            ->where('terrain_id', $request->terrain_id)
+            ->where('date', $request->date)
+            ->where('start_time', $request->start_time)
+            ->where('end_time', $request->end_time)
+            ->where('status', 'en attente')
+            ->delete();
+
         // Créer la réservation en négociation
         $reservation = Reservation::create([
             'user_id' => Auth::id(),
@@ -401,24 +430,28 @@ class ReservationController extends Controller
             'price' => $request->proposed_price,
             'status' => 'en négociation',
         ]);
+
         // Enregistrer le premier message de négociation
         \App\Models\Message::create([
             'reservation_id' => $reservation->id,
             'user_id' => Auth::id(),
             'content' => $request->message,
         ]);
+
         // Historique du prix
         \App\Models\PriceHistory::create([
             'reservation_id' => $reservation->id,
             'old_price' => $this->calculatePriceWithMinutes($request->start_time, $request->end_time, $reservation->terrain), // Prix calculé selon la nouvelle logique
             'new_price' => $request->proposed_price,
         ]);
+
         // Notifier tous les admins de la localité du terrain
         $terrain = $reservation->terrain()->with('location')->first();
         $admins = \App\Models\User::where('role', 'admin')->where('location_id', $terrain->location_id)->get();
         foreach ($admins as $admin) {
             $admin->notify(new \App\Notifications\NewNegotiationRequestNotification($reservation));
         }
+
         return response()->json($reservation->load('terrain'), 201);
     }
 
@@ -502,13 +535,78 @@ class ReservationController extends Controller
         ) {
             return response()->json(['message' => 'Accès refusé.'], 403);
         }
-        // Vérifier que la réservation est payée
-        if ($reservation->status !== 'payée') {
-            return response()->json(['message' => 'La réservation n\'est pas à l\'état "payée".'], 409);
+        // Gérer les cas de statut
+        if ($reservation->status === 'terminée') {
+            return response()->json(['message' => 'Réservation déjà terminée'], 409);
+        }
+        if (!in_array($reservation->status, ['payée', 'approuvée'])) {
+            return response()->json(['message' => 'La réservation doit être "payée" ou "approuvée" pour être marquée comme terminée.'], 409);
         }
         $reservation->status = 'terminée';
         $reservation->save();
-        return response()->json($reservation->load('terrain'));
+        return response()->json($reservation->load(['terrain.location','user']));
+    }
+
+    /**
+     * Générer un jeton QR chiffré pour une réservation (utilisé pour reçu/code QR).
+     */
+    public function qrToken(Request $request, $id)
+    {
+        $reservation = Reservation::with(['terrain.location','user'])->findOrFail($id);
+        $user = Auth::user();
+        // Seul le propriétaire, un admin de la localité ou un superadmin peut demander le jeton
+        if ($user->id !== $reservation->user_id && !($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id) && $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        // Payload minimal + nonce
+        $payload = [
+            'rid' => $reservation->id,
+            'ts' => now()->timestamp,
+            'n' => Str::random(8),
+        ];
+        $token = Crypt::encryptString(json_encode($payload));
+        return response()->json(['token' => $token]);
+    }
+
+    /**
+     * Scanner/valider un QR: déchiffrer le jeton, marquer la réservation terminée si autorisé, retourner détails.
+     */
+    public function scanQr(Request $request)
+    {
+        $request->validate([
+            'token' => 'required|string',
+        ]);
+        $user = Auth::user();
+        try {
+            $decoded = json_decode(Crypt::decryptString($request->token), true);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'QR invalide.'], 422);
+        }
+        if (!$decoded || empty($decoded['rid'])) {
+            return response()->json(['message' => 'QR non reconnu.'], 422);
+        }
+        $reservation = Reservation::with(['terrain.location','user'])->find($decoded['rid']);
+        if (!$reservation) {
+            return response()->json(['message' => 'Réservation introuvable.'], 404);
+        }
+        // Si scanné par autre moyen (pas notre app), ils ne peuvent pas déchiffrer => verront une chaîne chiffrée illisible
+        // Ici, on est dans notre app: vérifier autorisations admin/superadmin
+        if (!($user->role === 'superadmin' || ($user->role === 'admin' && $user->location_id == $reservation->terrain->location_id))) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        // Valider si approuvée/payée et gérer déjà terminée
+        if ($reservation->status === 'terminée') {
+            return response()->json(['message' => 'Réservation déjà terminée'], 409);
+        }
+        if (!in_array($reservation->status, ['payée', 'approuvée'])) {
+            return response()->json(['message' => 'La réservation doit être approuvée ou payée.'], 409);
+        }
+        $reservation->status = 'terminée';
+        $reservation->save();
+        return response()->json([
+            'message' => 'Réservation validée et terminée.',
+            'reservation' => $reservation->load(['terrain.location','user'])
+        ]);
     }
 
     /**
@@ -582,7 +680,7 @@ class ReservationController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            \Log::error('Erreur paiement FedaPay: ' . $e->getMessage());
+            Log::error('Erreur paiement FedaPay: ' . $e->getMessage());
             return response()->json(['message' => 'Erreur lors du traitement du paiement.'], 500);
         }
     }

@@ -127,6 +127,15 @@
                 Messagerie
               </button>
             </template>
+
+            <template v-else-if="r.status === 'rejetée'">
+              <button 
+                @click="showRejectionReason(r)"
+                class="px-6 py-3 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-xl font-semibold hover:from-red-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
+              >
+                Voir le motif
+              </button>
+            </template>
           </td>
         </tr>
 
@@ -294,8 +303,8 @@
             </div>
 
             <div class="flex justify-center">
-              <div class="bg-white p-4 rounded-xl">
-                <QrcodeVue :value="JSON.stringify({ id: receiptReservation.id })" :size="120" />
+              <div id="receipt-qr" class="bg-white p-4 rounded-xl">
+                <QrcodeVue :value="qrValue" :size="120" />
               </div>
             </div>
           </div>
@@ -404,6 +413,42 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal pour afficher la raison de rejet -->
+    <div v-if="showRejectionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeRejectionModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full p-8">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">❌</span>
+          </div>
+          <h2 class="text-2xl font-black text-white mb-2">Réservation Rejetée</h2>
+          <p class="text-gray-300">Voici le motif du rejet de votre réservation</p>
+        </div>
+
+        <div class="space-y-6">
+          <div class="bg-gradient-to-r from-red-500/20 to-pink-500/20 border border-red-500/30 rounded-xl p-4">
+            <div class="text-sm text-gray-400 mb-2">Détails de la réservation :</div>
+            <div class="text-white font-semibold">{{ selectedRejectionReservation?.terrain?.name }}</div>
+            <div class="text-gray-300 text-sm">{{ formatDate(selectedRejectionReservation?.date) }} - {{ formatTime(selectedRejectionReservation?.start_time) }} à {{ formatTime(selectedRejectionReservation?.end_time) }}</div>
+          </div>
+
+          <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+            <div class="text-red-400 font-semibold mb-2">Motif du rejet :</div>
+            <div class="text-red-200 text-sm leading-relaxed">{{ selectedRejectionReservation?.rejection_reason || 'Aucun motif spécifié' }}</div>
+          </div>
+
+          <div class="flex gap-4 pt-4">
+            <button
+              @click="closeRejectionModal"
+              class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -437,9 +482,12 @@ const showNegotiationChat = ref(false);
 const selectedNegotiation = ref(null);
 const showReceiptModal = ref(false);
 const receiptReservation = ref(null);
+const qrValue = ref('');
 const showReviewModal = ref(false);
 const isSubmittingReview = ref(false);
 const highlightedReservationId = ref(null);
+const showRejectionModal = ref(false);
+const selectedRejectionReservation = ref(null);
 
 const newReview = ref({
   rating: 0,
@@ -728,6 +776,12 @@ function openReceipt(reservation) {
   // Récupère la réservation complète pour avoir terrain/localité à jour
   api.get(`/reservations/${reservation.id}`).then(res => {
     receiptReservation.value = res.data;
+    // Récupérer le jeton QR chiffré pour le QR code
+    api.get(`/reservations/${reservation.id}/qr-token`).then(r => {
+      qrValue.value = r.data.token;
+    }).catch(() => {
+      qrValue.value = JSON.stringify({ id: reservation.id });
+    });
     showReceiptModal.value = true;
   });
 }
@@ -746,6 +800,16 @@ function closeReviewModal() {
   showReviewModal.value = false;
   selectedReservation.value = null;
   newReview.value = { rating: 0, comment: '' };
+}
+
+function showRejectionReason(reservation) {
+  selectedRejectionReservation.value = reservation;
+  showRejectionModal.value = true;
+}
+
+function closeRejectionModal() {
+  showRejectionModal.value = false;
+  selectedRejectionReservation.value = null;
 }
 
 async function submitReview() {
@@ -776,6 +840,16 @@ async function submitReview() {
 async function downloadReceiptPDF() {
   if (!receiptReservation.value) return;
   const r = receiptReservation.value;
+  // S'assurer que le token QR chiffré est disponible et identique à celui du reçu
+  try {
+    if (!qrValue.value) {
+      const tok = await api.get(`/reservations/${r.id}/qr-token`);
+      qrValue.value = tok.data.token;
+    }
+  } catch (e) {
+    // Fallback si token indisponible (rare)
+    qrValue.value = JSON.stringify({ id: r.id });
+  }
   const doc = new jsPDF();
   
   // Configuration des couleurs
@@ -917,18 +991,23 @@ async function downloadReceiptPDF() {
   doc.text(new Date().toLocaleString('fr-FR'), 80, y);
   y += 25;
   
-  // QR Code (déplacé plus à droite et plus bas)
-  const qrValue = JSON.stringify({ id: r.id });
+  // QR Code pour le PDF: utiliser en priorité l'image du reçu (exactement identique)
   try {
-    const qrDataUrl = await QRCode.toDataURL(qrValue, {
-      width: 80,
-      margin: 2,
-      color: {
-        dark: '#0f172a',
-        light: '#ffffff'
-      }
-    });
-    doc.addImage(qrDataUrl, 'PNG', 140, 85, 50, 50);
+    const qrCanvas = document.querySelector('#receipt-qr canvas');
+    if (qrCanvas) {
+      const qrDataUrl = qrCanvas.toDataURL('image/png');
+      // Taille réduite pour une meilleure détection
+      doc.addImage(qrDataUrl, 'PNG', 145, 90, 45, 45);
+    } else {
+      // Fallback: régénérer le QR avec le même token
+      const qrToken = qrValue.value || JSON.stringify({ id: r.id });
+      const qrDataUrl = await QRCode.toDataURL(qrToken, {
+        width: 90,
+        margin: 4,
+        color: { dark: '#000000', light: '#ffffff' }
+      });
+      doc.addImage(qrDataUrl, 'PNG', 145, 90, 45, 45);
+    }
     
     // Légende QR Code
     doc.setTextColor(...lightTextColor);

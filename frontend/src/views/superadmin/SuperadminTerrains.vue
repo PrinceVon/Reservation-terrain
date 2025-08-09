@@ -1,15 +1,25 @@
 <template>
   <div class="p-8 max-w-6xl mx-auto">
-    <h1 class="text-2xl font-bold text-purple-700 mb-8">Gestion des Terrains (Superadmin)</h1>
-    <button @click="openForm()" class="mb-6 bg-purple-700 text-white px-6 py-2 rounded font-bold hover:bg-purple-800 transition">Ajouter un terrain</button>
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <h1 class="text-2xl font-bold text-purple-700">Gestion des Terrains (Superadmin)</h1>
+      <div class="flex items-center gap-3">
+        <label class="text-sm font-semibold text-gray-700">Localité</label>
+        <select v-model="selectedLocationId" @change="onChangeLocation" class="border rounded px-3 py-2 text-sm">
+          <option value="" class="bg-white text-blue-900">Toutes</option>
+          <option v-for="loc in locations" :key="loc.id" :value="loc.id" class="bg-white text-blue-900">{{ loc.name }}</option>
+        </select>
+        <button @click="openForm()" class="bg-purple-700 text-white px-4 py-2 rounded font-bold hover:bg-purple-800 transition">Ajouter un terrain</button>
+      </div>
+    </div>
     <div class="overflow-x-auto rounded-lg shadow mb-8">
-      <table class="w-full min-w-[900px] border border-gray-200 bg-white">
+      <table class="w-full min-w-[1000px] border border-gray-200 bg-white">
         <thead>
           <tr class="bg-gray-50">
             <th class="p-3 text-left">Nom</th>
             <th class="p-3 text-left">Localité</th>
             <th class="p-3 text-left">Tarif jour</th>
             <th class="p-3 text-left">Tarif nuit</th>
+            <th class="p-3 text-left">Disponibilité</th>
             <th class="p-3 text-left">Images</th>
             <th class="p-3 text-left">Actions</th>
           </tr>
@@ -20,6 +30,19 @@
             <td class="p-3">{{ terrain.location?.name }}</td>
             <td class="p-3">{{ terrain.day_price.toLocaleString() }} FCFA</td>
             <td class="p-3">{{ terrain.night_price.toLocaleString() }} FCFA</td>
+            <td class="p-3">
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center cursor-pointer select-none">
+                  <input type="checkbox" class="sr-only" :checked="terrain.is_available" @change="onToggleAvailability(terrain, $event.target.checked)" />
+                  <span class="w-10 h-5 flex items-center bg-gray-300 rounded-full p-1 duration-300" :class="terrain.is_available ? 'bg-green-500' : 'bg-gray-300'">
+                    <span class="bg-white w-4 h-4 rounded-full shadow transform duration-300" :class="terrain.is_available ? 'translate-x-5' : ''"></span>
+                  </span>
+                </label>
+                <span :class="terrain.is_available ? 'text-green-700' : 'text-red-600'" class="text-sm font-semibold">
+                  {{ terrain.is_available ? 'Disponible' : 'Indisponible' }}
+                </span>
+              </div>
+            </td>
             <td class="p-3">
               <div v-if="terrain.images_urls && terrain.images_urls.length">
                 <div class="flex gap-2 items-center">
@@ -42,7 +65,7 @@
     </div>
 
     <!-- Modal formulaire -->
-    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40 p-4">
+    <div v-if="showForm" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm p-4" @click.self="closeForm">
       <div class="bg-white rounded shadow-lg w-full max-w-lg max-h-[90vh] flex flex-col">
         <div class="p-6 border-b border-gray-200 flex-shrink-0">
           <button @click="closeForm" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
@@ -88,8 +111,9 @@
               <div class="grid grid-cols-4 gap-2">
                 <div v-for="(image, idx) in editingTerrain.images_urls" :key="idx" class="relative group">
                   <img :src="image" class="w-16 h-16 object-cover rounded border-2 border-gray-200" />
-                  <button 
-                    @click="deleteExistingImage(idx, image)" 
+                  <button
+                    type="button"
+                    @click.prevent.stop="deleteExistingImage(idx, image)"
                     class="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 transition-colors duration-200"
                     title="Supprimer cette photo"
                   >
@@ -110,7 +134,7 @@
       </div>
     </div>
     <!-- Modal confirmation suppression -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
+    <div v-if="showDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showDeleteModal = false">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer ce terrain ? Cette action est irréversible.</p>
@@ -121,7 +145,7 @@
       </div>
     </div>
     <!-- Modal confirmation suppression image -->
-    <div v-if="showImageDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-30">
+    <div v-if="showImageDeleteModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showImageDeleteModal = false">
       <div class="bg-white rounded shadow-lg p-6 max-w-sm w-full">
         <h2 class="text-lg font-bold mb-4 text-red-700">Confirmer la suppression</h2>
         <p class="mb-6">Voulez-vous vraiment supprimer cette image ? Cette action est irréversible.</p>
@@ -141,6 +165,7 @@ import { useToast } from 'vue-toastification';
 
 const terrains = ref([]);
 const locations = ref([]);
+const selectedLocationId = ref('');
 const showForm = ref(false);
 const editingTerrain = ref(null);
 const form = reactive({
@@ -162,9 +187,11 @@ const toast = useToast();
 
 const fetchTerrains = async () => {
   try {
-    const res = await api.get('/terrains', {
-      params: { _t: Date.now() } // Force le rafraîchissement
-    });
+    const params = { _t: Date.now(), onlyAvailable: false };
+    if (selectedLocationId.value) {
+      params.location_id = selectedLocationId.value;
+    }
+    const res = await api.get('/terrains', { params });
     terrains.value = res.data;
   } catch (error) {
     toast.error('Erreur lors du chargement des terrains.');
@@ -257,6 +284,20 @@ async function deleteExistingImage(idx, imageUrl) {
     }
   } catch (e) {
     toast.error('Erreur lors de la suppression de la photo.');
+  }
+}
+
+function onChangeLocation() {
+  fetchTerrains();
+}
+
+async function onToggleAvailability(terrain, checked) {
+  try {
+    await api.post(`/terrains/${terrain.id}/availability`, { is_available: checked });
+    terrain.is_available = checked;
+    toast.success(`Terrain ${checked ? 'activé' : 'désactivé'} avec succès`);
+  } catch (e) {
+    toast.error('Erreur lors de la mise à jour de la disponibilité');
   }
 }
 

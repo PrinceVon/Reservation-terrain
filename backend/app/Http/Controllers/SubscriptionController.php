@@ -7,6 +7,7 @@ use App\Models\Terrain;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Crypt;
 
 class SubscriptionController extends Controller
 {
@@ -33,7 +34,7 @@ class SubscriptionController extends Controller
             'selected_days' => 'required|array|min:1',
             'selected_days.*' => 'integer|between:0,6',
             'start_time' => 'required|date_format:H:i',
-            'end_time' => 'required|date_format:H:i|after:start_time',
+            'end_time' => 'required|date_format:H:i|after_or_equal:start_time',
             'start_date' => 'required|date|after_or_equal:today'
         ]);
 
@@ -100,7 +101,7 @@ class SubscriptionController extends Controller
             'selected_days' => 'required|array|min:1',
             'selected_days.*' => 'integer|between:0,6',
             'start_time' => 'required|date_format:H:i',
-            'end_time' => 'required|date_format:H:i|after:start_time',
+            'end_time' => 'required|date_format:H:i|after_or_equal:start_time',
             'start_date' => 'required|date|after_or_equal:today',
             'notes' => 'nullable|string|max:500'
         ]);
@@ -138,7 +139,7 @@ class SubscriptionController extends Controller
         
         $monthlyPrice = $pricePerHour * $hoursPerDay * $totalOccurrences;
 
-        // Créer l'abonnement
+        // Créer l'abonnement avec statut "en attente"
         $subscription = Subscription::create([
             'user_id' => Auth::id(),
             'terrain_id' => $request->terrain_id,
@@ -147,8 +148,15 @@ class SubscriptionController extends Controller
             'end_time' => $request->end_time,
             'price_per_month' => $monthlyPrice,
             'start_date' => $request->start_date,
+            'status' => 'en attente', // Statut initial
             'notes' => $request->notes
         ]);
+
+        // Créer toutes les réservations pour cet abonnement
+        $this->createAllReservationsForSubscription($subscription);
+
+        // Notifier les admins de la localité
+        $this->notifyAdminsOfNewSubscription($subscription);
 
         return response()->json($subscription->load('terrain', 'terrain.location'), 201);
     }
@@ -215,34 +223,372 @@ class SubscriptionController extends Controller
     {
         $start = Carbon::parse($startDate);
         $end = $start->copy()->endOfMonth();
-        
+
         $conflicts = [];
-        
+
         for ($date = $start->copy(); $date <= $end; $date->addDay()) {
-            if (in_array($date->dayOfWeek, $selectedDays)) {
-                $existingReservations = \App\Models\Reservation::where('terrain_id', $terrainId)
-                    ->where('date', $date->format('Y-m-d'))
-                    ->where('status', '!=', 'rejetée')
-                    ->where(function($query) use ($startTime, $endTime) {
-                        $query->whereBetween('start_time', [$startTime, $endTime])
-                              ->orWhereBetween('end_time', [$startTime, $endTime])
-                              ->orWhere(function($q) use ($startTime, $endTime) {
-                                  $q->where('start_time', '<=', $startTime)
-                                    ->where('end_time', '>=', $endTime);
-                              });
-                    })
-                    ->get();
+            if (!in_array($date->dayOfWeek, $selectedDays)) {
+                continue;
+            }
+
+            // Rechercher uniquement les réservations bloquantes et qui se chevauchent strictement
+            $existingReservations = \App\Models\Reservation::where('terrain_id', $terrainId)
+                ->where('date', $date->format('Y-m-d'))
+                ->whereIn('status', ['en attente', 'approuvée', 'payée', 'en négociation'])
+                ->where(function ($q) use ($startTime, $endTime) {
+                    // Chevauchement strict: (existing.start < new.end) AND (existing.end > new.start)
+                    $q->where('start_time', '<', $endTime)
+                      ->where('end_time', '>', $startTime);
+                })
+                ->with(['user', 'terrain'])
+                ->get();
+
+            if ($existingReservations->isEmpty()) {
+                continue;
+            }
+
+            $conflictDetails = [];
+            foreach ($existingReservations as $reservation) {
+                $conflictType = $this->determineConflictType($startTime, $endTime, $reservation->start_time, $reservation->end_time);
+                $conflictDetails[] = [
+                    'reservation_id' => $reservation->id,
+                    'user_name' => $reservation->user->name ?? 'Utilisateur inconnu',
+                    'start_time' => $reservation->start_time,
+                    'end_time' => $reservation->end_time,
+                    'status' => $reservation->status,
+                    'conflict_type' => $conflictType,
+                    'conflict_reason' => $this->getConflictReason($conflictType, $reservation->start_time, $reservation->end_time, $startTime, $endTime),
+                ];
+            }
+
+            $conflicts[] = [
+                'date' => $date->format('d/m/Y'),
+                'day_name' => $this->getFrenchDayName($date->dayOfWeek),
+                'day_of_week' => $date->dayOfWeek,
+                'conflicts' => $conflictDetails,
+                'total_conflicts' => $existingReservations->count(),
+            ];
+        }
+
+        return $conflicts;
+    }
+    
+    /**
+     * Déterminer le type de conflit
+     */
+    private function determineConflictType($newStart, $newEnd, $existingStart, $existingEnd)
+    {
+        $newStartTime = Carbon::parse($newStart);
+        $newEndTime = Carbon::parse($newEnd);
+        $existingStartTime = Carbon::parse($existingStart);
+        $existingEndTime = Carbon::parse($existingEnd);
+        
+        // Pas de conflit si la nouvelle réservation touche mais ne chevauche pas (bords inclusifs) :
+        if ($newEndTime->equalTo($existingStartTime) || $newStartTime->equalTo($existingEndTime)) {
+            return 'none';
+        }
+
+        // Conflit s'il y a chevauchement strict (intervalle ouvert)
+        if ($newStartTime->lt($existingEndTime) && $newEndTime->gt($existingStartTime)) {
+            // Spécifier le type pour info
+            if ($newStartTime->gte($existingStartTime) && $newEndTime->lte($existingEndTime)) return 'complete_overlap';
+            if ($newStartTime->gte($existingStartTime) && $newStartTime->lt($existingEndTime)) return 'start_overlap';
+            if ($newEndTime->gt($existingStartTime) && $newEndTime->lte($existingEndTime)) return 'end_overlap';
+            if ($newStartTime->lte($existingStartTime) && $newEndTime->gte($existingEndTime)) return 'encapsulation';
+        }
+
+        return 'none';
+    }
+    
+    /**
+     * Obtenir la raison du conflit en français
+     */
+    private function getConflictReason($conflictType, $existingStart, $existingEnd, $newStart, $newEnd)
+    {
+        $existingStartTime = Carbon::parse($existingStart)->format('H:i');
+        $existingEndTime = Carbon::parse($existingEnd)->format('H:i');
+        $newStartTime = Carbon::parse($newStart)->format('H:i');
+        $newEndTime = Carbon::parse($newEnd)->format('H:i');
+        
+        switch ($conflictType) {
+            case 'none':
+                return "Pas de conflit";
+            case 'complete_overlap':
+                return "Votre créneau ({$newStartTime}-{$newEndTime}) est entièrement dans une réservation existante ({$existingStartTime}-{$existingEndTime})";
+            
+            case 'start_overlap':
+                return "Votre créneau commence ({$newStartTime}) pendant une réservation existante ({$existingStartTime}-{$existingEndTime})";
+            
+            case 'end_overlap':
+                return "Votre créneau se termine ({$newEndTime}) pendant une réservation existante ({$existingStartTime}-{$existingEndTime})";
+            
+            case 'encapsulation':
+                return "Votre créneau ({$newStartTime}-{$newEndTime}) englobe une réservation existante ({$existingStartTime}-{$existingEndTime})";
+            
+            default:
+                return "Conflit d'horaire avec une réservation existante ({$existingStartTime}-{$existingEndTime})";
+        }
+    }
+    
+    /**
+     * Obtenir le nom du jour en français
+     */
+    private function getFrenchDayName($dayOfWeek)
+    {
+        $days = [
+            0 => 'Dimanche',
+            1 => 'Lundi',
+            2 => 'Mardi',
+            3 => 'Mercredi',
+            4 => 'Jeudi',
+            5 => 'Vendredi',
+            6 => 'Samedi'
+        ];
+        
+        return $days[$dayOfWeek] ?? 'Jour inconnu';
+    }
+
+    /**
+     * Créer toutes les réservations pour un abonnement
+     */
+    private function createAllReservationsForSubscription($subscription)
+    {
+        $startDate = Carbon::parse($subscription->start_date);
+        $endDate = $startDate->copy()->endOfMonth();
+        
+        // Charger le terrain explicitement
+        $terrain = \App\Models\Terrain::find($subscription->terrain_id);
+        if (!$terrain) {
+            throw new \Exception('Terrain non trouvé');
+        }
+        
+        $startTime = Carbon::parse($subscription->start_time);
+        $endTime = Carbon::parse($subscription->end_time);
+        $hoursPerDay = $startTime->diffInMinutes($endTime) / 60;
+        
+        // Déterminer le prix selon l'heure (jour/nuit)
+        $hour = $startTime->hour;
+        $pricePerHour = ($hour >= 6 && $hour < 18) ? $terrain->day_price : $terrain->night_price;
+        $totalPrice = $pricePerHour * $hoursPerDay;
+        
+        $createdReservations = [];
+        
+        // Parcourir chaque jour du mois
+        for ($date = $startDate->copy(); $date <= $endDate; $date->addDay()) {
+            // Vérifier si ce jour correspond aux jours sélectionnés de l'abonnement
+            if (in_array($date->dayOfWeek, $subscription->selected_days)) {
+                // Créer la réservation avec le même statut que l'abonnement
+                $reservation = \App\Models\Reservation::create([
+                    'user_id' => $subscription->user_id,
+                    'terrain_id' => $subscription->terrain_id,
+                    'date' => $date->format('Y-m-d'),
+                    'start_time' => $subscription->start_time,
+                    'end_time' => $subscription->end_time,
+                    'price' => $totalPrice,
+                    'status' => $subscription->status, // Même statut que l'abonnement
+                    'subscription_id' => $subscription->id, // Lier à l'abonnement
+                ]);
                 
-                if ($existingReservations->count() > 0) {
-                    $conflicts[] = [
-                        'date' => $date->format('d/m/Y'),
-                        'day_name' => $date->format('l'),
-                        'reservations' => $existingReservations
-                    ];
-                }
+                $createdReservations[] = $reservation;
             }
         }
         
-        return $conflicts;
+        return $createdReservations;
+    }
+
+    /**
+     * Notifier les admins de la localité d'un nouvel abonnement
+     */
+    private function notifyAdminsOfNewSubscription($subscription)
+    {
+        // Charger le terrain avec sa localité
+        $terrain = \App\Models\Terrain::with('location')->find($subscription->terrain_id);
+        if (!$terrain || !$terrain->location) {
+            \Illuminate\Support\Facades\Log::warning('Impossible de notifier les admins - terrain ou localité non trouvé', [
+                'subscription_id' => $subscription->id,
+                'terrain_id' => $subscription->terrain_id
+            ]);
+            return;
+        }
+        
+        $admins = \App\Models\User::where('role', 'admin')
+            ->where('location_id', $terrain->location_id)
+            ->get();
+        
+        foreach ($admins as $admin) {
+            try {
+                // Créer une notification personnalisée pour les abonnements
+                $admin->notify(new \App\Notifications\NewSubscriptionNotification($subscription));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Erreur lors de la notification admin pour abonnement', [
+                    'admin_id' => $admin->id,
+                    'subscription_id' => $subscription->id,
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Mettre à jour le statut d'un abonnement et de toutes ses réservations
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        $subscription = Subscription::findOrFail($id);
+        
+        $request->validate([
+            'status' => 'required|in:en attente,approuvée,rejetée,terminée,en négociation,payée,annulée'
+        ]);
+        
+        $oldStatus = $subscription->status;
+        $newStatus = $request->status;
+        
+        // Mettre à jour le statut de l'abonnement
+        $subscription->update(['status' => $newStatus]);
+        
+        // Mettre à jour le statut de toutes les réservations liées
+        \App\Models\Reservation::where('subscription_id', $subscription->id)
+            ->update(['status' => $newStatus]);
+        
+        // Notifier le client du changement de statut
+        $this->notifyClientOfStatusChange($subscription, $oldStatus, $newStatus);
+        
+        return response()->json([
+            'message' => 'Statut de l\'abonnement mis à jour avec succès',
+            'subscription' => $subscription->load('terrain', 'terrain.location')
+        ]);
+    }
+
+    /**
+     * Paiement d'un abonnement via FedaPay (simulation comme réservation).
+     * Met l'abonnement et toutes ses réservations au statut "payée".
+     */
+    public function payFedaPay(Request $request, $id)
+    {
+        $subscription = Subscription::where('user_id', Auth::id())->findOrFail($id);
+        $request->validate([
+            'transaction_id' => 'required|string',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'required|in:payée',
+            'tmoney_number' => 'nullable|string|min:6'
+        ]);
+        // Vérifier que l'abonnement est approuvé
+        if ($subscription->status !== 'approuvée') {
+            return response()->json(['message' => 'L\'abonnement doit être approuvé pour être payé.'], 409);
+        }
+        // Option: vérifier montant attendu = price_per_month
+        if ((float)$request->amount != (float)$subscription->price_per_month) {
+            return response()->json(['message' => 'Le montant ne correspond pas au prix de l\'abonnement.'], 422);
+        }
+        // Mettre à jour l'abonnement et les réservations liées
+        $subscription->status = 'payée';
+        $subscription->save();
+        \App\Models\Reservation::where('subscription_id', $subscription->id)
+            ->update([
+                'status' => 'payée',
+                'tmoney_number' => $request->tmoney_number
+            ]);
+        return response()->json([
+            'message' => 'Abonnement payé avec succès.',
+            'subscription' => $subscription->load('terrain','terrain.location')
+        ]);
+    }
+
+    /**
+     * Jeton QR chiffré pour un abonnement.
+     */
+    public function qrToken($id)
+    {
+        $subscription = Subscription::where('user_id', Auth::id())->findOrFail($id);
+        $payload = [
+            'sid' => $subscription->id,
+            'ts' => now()->timestamp,
+        ];
+        $token = Crypt::encryptString(json_encode($payload));
+        return response()->json(['token' => $token]);
+    }
+
+    /**
+     * Scan QR d'abonnement: ne marque "terminée" que la réservation du jour, et termine l'abonnement lorsque toutes ses réservations sont terminées.
+     */
+    public function scanQr(Request $request)
+    {
+        $request->validate(['token' => 'required|string']);
+        try {
+            $decoded = json_decode(Crypt::decryptString($request->token), true);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'QR invalide.'], 422);
+        }
+        if (!$decoded || empty($decoded['sid'])) {
+            return response()->json(['message' => 'QR non reconnu.'], 422);
+        }
+        $subscription = Subscription::with(['terrain.location'])->find($decoded['sid']);
+        if (!$subscription) {
+            return response()->json(['message' => 'Abonnement introuvable.'], 404);
+        }
+        $user = Auth::user();
+        // Autorisations: admin local ou superadmin
+        if (!($user->role === 'superadmin' || ($user->role === 'admin' && $user->location_id == $subscription->terrain->location->id))) {
+            return response()->json(['message' => 'Accès refusé.'], 403);
+        }
+        // Si l'abonnement est déjà terminé
+        if ($subscription->status === 'terminée') {
+            return response()->json(['message' => 'Abonnement déjà terminé'], 409);
+        }
+        // Il faut que l'abonnement soit payé pour valider les séances
+        if ($subscription->status !== 'payée') {
+            return response()->json(['message' => 'L\'abonnement doit être payé pour valider une séance.'], 409);
+        }
+        // Marquer uniquement la réservation du jour comme terminée
+        $today = Carbon::today()->format('Y-m-d');
+        $reservation = \App\Models\Reservation::where('subscription_id', $subscription->id)
+            ->where('date', $today)
+            ->first();
+        if (!$reservation) {
+            return response()->json(['message' => 'Aucune séance pour aujourd\'hui.'], 404);
+        }
+        if ($reservation->status === 'terminée') {
+            // Vérifier si toutes les autres sont terminées
+            $remaining = \App\Models\Reservation::where('subscription_id', $subscription->id)
+                ->where('status', '!=', 'terminée')
+                ->count();
+            if ($remaining === 0) {
+                $subscription->status = 'terminée';
+                $subscription->save();
+                return response()->json(['message' => 'Abonnement terminé', 'subscription' => $subscription]);
+            }
+            return response()->json(['message' => 'Séance du jour déjà terminée'], 409);
+        }
+        if (!in_array($reservation->status, ['payée', 'approuvée'])) {
+            return response()->json(['message' => 'La séance doit être approuvée ou payée.'], 409);
+        }
+        $reservation->status = 'terminée';
+        $reservation->save();
+        // Si toutes les réservations de l'abonnement sont terminées, clore l'abonnement
+        $remaining = \App\Models\Reservation::where('subscription_id', $subscription->id)
+            ->where('status', '!=', 'terminée')
+            ->count();
+        if ($remaining === 0) {
+            $subscription->status = 'terminée';
+            $subscription->save();
+            return response()->json(['message' => 'Séance validée, abonnement terminé', 'subscription' => $subscription]);
+        }
+        return response()->json(['message' => 'Séance du jour validée', 'reservation' => $reservation]);
+    }
+
+    /**
+     * Notifier le client du changement de statut
+     */
+    private function notifyClientOfStatusChange($subscription, $oldStatus, $newStatus)
+    {
+        try {
+            $subscription->user->notify(new \App\Notifications\SubscriptionStatusChangedNotification($subscription, $oldStatus, $newStatus));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Erreur lors de la notification client pour changement de statut', [
+                'user_id' => $subscription->user_id,
+                'subscription_id' => $subscription->id,
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 }

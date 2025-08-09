@@ -41,6 +41,7 @@ Route::get('/terrains', [TerrainController::class, 'index']);
 Route::get('/terrains/{id}', [TerrainController::class, 'show']);
 Route::get('/locations', [\App\Http\Controllers\LocationController::class, 'index']);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('terrains', TerrainController::class)->except(['index', 'show']);
+Route::middleware(['auth:sanctum', 'active'])->post('/terrains/{id}/availability', [TerrainController::class, 'toggleAvailability']);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('reservations', ReservationController::class);
 Route::middleware(['auth:sanctum', 'active'])->apiResource('messages', MessageController::class)->only(['index', 'store']);
 Route::middleware(['auth:sanctum', 'active'])->post('/paiements/{reservation}', [PaymentController::class, 'simulate']);
@@ -84,6 +85,17 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 // Route pour l'approbation d'une réservation par un admin
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/approve', [App\Http\Controllers\ReservationController::class, 'approve']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/reject', [App\Http\Controllers\ReservationController::class, 'reject']);
+
+// Routes pour la gestion des abonnements par les admins
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::get('/admin/subscriptions', [App\Http\Controllers\AdminSubscriptionController::class, 'index']);
+    Route::get('/admin/subscriptions/{id}', [App\Http\Controllers\AdminSubscriptionController::class, 'show']);
+    Route::post('/admin/subscriptions/{id}/approve', [App\Http\Controllers\AdminSubscriptionController::class, 'approve']);
+    Route::post('/admin/subscriptions/{id}/reject', [App\Http\Controllers\AdminSubscriptionController::class, 'reject']);
+    
+    Route::post('/admin/subscriptions/{id}/terminate', [App\Http\Controllers\AdminSubscriptionController::class, 'terminate']);
+Route::get('/admin/subscriptions/{id}/reservations', [App\Http\Controllers\AdminSubscriptionController::class, 'getReservations']);
+});
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-fedapay', [App\Http\Controllers\ReservationController::class, 'payFedaPay']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/negociate', [App\Http\Controllers\ReservationController::class, 'startNegotiation']);
@@ -91,6 +103,11 @@ Route::middleware(['auth:sanctum', 'active'])->post('/negotiations/message', [Ap
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/accept-negotiation', [App\Http\Controllers\ReservationController::class, 'acceptNegotiation']);
 Route::middleware(['auth:sanctum', 'active'])->patch('/reservations/{id}/refuse-negotiation', [App\Http\Controllers\ReservationController::class, 'refuseNegotiation']);
 Route::patch('/reservations/{id}/mark-completed', [\App\Http\Controllers\ReservationController::class, 'markCompleted']);
+Route::post('/reservations/{id}/mark-completed', [\App\Http\Controllers\ReservationController::class, 'markCompleted']);
+
+// QR Codes: génération de jeton chiffré et scan/validation
+Route::middleware(['auth:sanctum', 'active'])->get('/reservations/{id}/qr-token', [\App\Http\Controllers\ReservationController::class, 'qrToken']);
+Route::middleware(['auth:sanctum', 'active'])->post('/reservations/qr/scan', [\App\Http\Controllers\ReservationController::class, 'scanQr']);
 
 // Réinitialisation de mot de passe (API)
 FacadesRoute::post('/password/email', function (Request $request) {
@@ -138,4 +155,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/subscriptions', [App\Http\Controllers\SubscriptionController::class, 'index']);
     Route::post('/subscriptions/calculate-price', [App\Http\Controllers\SubscriptionController::class, 'calculatePrice']);
     Route::apiResource('subscriptions', App\Http\Controllers\SubscriptionController::class)->except(['index']);
+    Route::patch('/subscriptions/{id}/status', [App\Http\Controllers\SubscriptionController::class, 'updateStatus']);
+    // Paiement FedaPay d'un abonnement
+    Route::post('/subscriptions/{id}/pay-fedapay', [App\Http\Controllers\SubscriptionController::class, 'payFedaPay']);
+    // QR Codes pour abonnement
+    Route::get('/subscriptions/{id}/qr-token', [App\Http\Controllers\SubscriptionController::class, 'qrToken']);
+    Route::post('/subscriptions/qr/scan', [App\Http\Controllers\SubscriptionController::class, 'scanQr']);
 }); 

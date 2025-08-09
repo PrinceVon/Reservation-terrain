@@ -17,7 +17,8 @@ class Subscription extends Model
         'status',
         'start_date',
         'end_date',
-        'notes'
+        'notes',
+        'rejection_reason'
     ];
 
     protected $casts = [
@@ -38,6 +39,22 @@ class Subscription extends Model
     {
         return $this->belongsTo(Terrain::class);
     }
+
+    public function reservations()
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    // Statuts possibles pour les abonnements (mêmes que les réservations)
+    public const STATUSES = [
+        'en attente',
+        'approuvée',
+        'rejetée',
+        'terminée',
+        'en négociation',
+        'payée',
+        'annulée'
+    ];
 
     /**
      * Calculer le prix mensuel basé sur les jours sélectionnés

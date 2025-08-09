@@ -37,7 +37,7 @@
       class="bg-white rounded shadow p-2"
     />
     <!-- Modal moderne -->
-    <div v-if="showEventModal" class="fixed inset-0 z-70 flex items-center justify-center bg-black bg-opacity-40">
+    <div v-if="showEventModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showEventModal = false">
       <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md relative animate-fade-in">
         <button @click="showEventModal = false" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
         <h2 class="text-xl font-bold mb-4 text-green-700">Détail de la réservation</h2>
