@@ -74,17 +74,33 @@
             <div v-else class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div class="flex-1">
                 <div class="text-2xl font-bold text-white mb-2">{{ prochaine.terrain?.name || '-' }}</div>
-                <div class="text-gray-300 mb-2">{{ formatDate(prochaine.date) }}</div>
+                <div class="text-gray-300 mb-2">{{ formatDate(prochaine.date) }} • {{ formatTime(prochaine.start_time) }} - {{ formatTime(prochaine.end_time) }}</div>
                 <div class="text-white">
                   Statut : <span :class="statusClass(prochaine.status)">{{ prochaine.status }}</span>
                 </div>
               </div>
-              <router-link 
-                :to="`/terrains/${prochaine.terrain?.id}`" 
-                class="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105"
-              >
-                Voir le terrain
-              </router-link>
+              <div class="flex gap-3">
+                <router-link v-if="prochaine.status === 'approuvée'" 
+                  :to="`/client/reservations?openPay=${prochaine.id}`" 
+                  class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300">
+                  Payer maintenant
+                </router-link>
+                <router-link v-else-if="prochaine.status === 'en négociation'" 
+                  :to="`/client/reservations?openChat=${prochaine.id}`" 
+                  class="px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300">
+                  Ouvrir la messagerie
+                </router-link>
+                <router-link v-else-if="prochaine.status === 'payée'" 
+                  :to="`/client/reservations?highlight=${prochaine.id}`" 
+                  class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-teal-600 transition-all duration-300">
+                  Voir le reçu
+                </router-link>
+                <router-link 
+                  :to="`/terrains/${prochaine.terrain?.id}`" 
+                  class="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold hover:from-orange-600 hover:to-red-600 transition-all duration-300">
+                  Voir le terrain
+                </router-link>
+              </div>
             </div>
           </div>
 
@@ -257,7 +273,7 @@ const reservationsAVenir = computed(() =>
   reservations.value.filter(r => {
     const now = new Date();
     const date = new Date(r.date);
-    return date >= now && (!r.status || r.status === 'à venir' || r.status === 'confirmée');
+    return date >= now && ['approuvée', 'payée'].includes(r.status || '');
   })
 );
 
@@ -275,10 +291,12 @@ function formatTime(timeStr) {
 
 function statusClass(status) {
   if (!status) return 'text-gray-500';
-  if (status === 'confirmée' || status === 'à venir') return 'text-green-700 font-semibold';
-  if (status === 'en attente') return 'text-yellow-600 font-semibold';
-  if (status === 'annulée') return 'text-red-600 font-semibold';
-  return 'text-gray-700';
+  if (status === 'approuvée' || status === 'payée') return 'text-green-400 font-semibold';
+  if (status === 'en attente') return 'text-yellow-400 font-semibold';
+  if (status === 'en négociation') return 'text-blue-400 font-semibold';
+  if (status === 'annulée') return 'text-red-400 font-semibold';
+  if (status === 'terminée') return 'text-purple-400 font-semibold';
+  return 'text-gray-300';
 }
 
 async function deleteNotification(id) {

@@ -63,7 +63,8 @@
                    <div 
                      v-for="subscription in subscriptions" 
                      :key="subscription.id"
-                     class="bg-white/5 backdrop-blur-md rounded-xl p-6 border border-white/10 hover:bg-white/10 transition-all duration-300"
+                     :ref="el => setSubscriptionRef(el, subscription.id)"
+                     :class="['bg-white/5 backdrop-blur-md rounded-xl p-6 border border-white/10 hover:bg-white/10 transition-all duration-300', highlightedSubscriptionId === subscription.id ? 'highlighted-subscription' : '']"
                    >
                      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                                                <!-- Informations principales -->
@@ -713,6 +714,7 @@
 import { ref, onMounted, computed, nextTick } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useToast } from 'vue-toastification';
+import { useRoute, useRouter } from 'vue-router';
 import api from '@/plugins/axios';
 import QrcodeVue from 'qrcode.vue';
 import { getFedaPayConfig } from '@/config/fedapay';
@@ -722,6 +724,8 @@ import logoImg from '@/assets/images/Five_city_logo-modified_2.png';
 
 const userStore = useUserStore();
 const toast = useToast();
+const route = useRoute();
+const router = useRouter();
 
 const subscriptions = ref([]);
 const loading = ref(true);
@@ -744,6 +748,13 @@ const priceCalculation = ref(null);
 const conflictDetails = ref(null);
 const isCreating = ref(false);
 const isDeleting = ref(false);
+
+const highlightedSubscriptionId = ref(null);
+const subscriptionRefs = ref({});
+function setSubscriptionRef(el, id) {
+  if (!el) return;
+  subscriptionRefs.value[id] = el;
+}
 
 // Formulaire d'abonnement
 const newSubscription = ref({
@@ -783,6 +794,27 @@ onMounted(async () => {
     fetchSubscriptions(),
     fetchTerrains()
   ]);
+
+  // Surbrillance via query param
+  const highlight = route.query.highlight;
+  if (highlight) {
+    const id = parseInt(String(highlight));
+    const exists = subscriptions.value.some(s => s.id === id);
+    if (exists) {
+      highlightedSubscriptionId.value = id;
+      await nextTick();
+      const el = subscriptionRefs.value[id];
+      if (el && el.scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      setTimeout(() => {
+        highlightedSubscriptionId.value = null;
+        router.replace({ query: {} });
+      }, 4000);
+    } else {
+      router.replace({ query: {} });
+    }
+  }
 });
 
 async function fetchSubscriptions() {
@@ -1412,5 +1444,27 @@ function calculateRemainingAmount(subscription) {
   position: relative;
   width: 100%;
   min-height: 100vh;
+}
+
+/* Ajout: effet de surbrillance pour un abonnement */
+.highlighted-subscription {
+  animation: subPulse 4s ease-in-out;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.15), rgba(239, 68, 68, 0.15)) !important;
+  border-color: rgba(234, 88, 12, 0.6) !important;
+  box-shadow: 0 0 20px rgba(234, 88, 12, 0.3) !important;
+  position: relative;
+}
+
+.highlighted-subscription::before {
+  content: '🎯';
+  position: absolute;
+  top: 10px; right: 10px;
+  font-size: 1.2rem;
+}
+
+@keyframes subPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.01); }
+  100% { transform: scale(1); }
 }
 </style>

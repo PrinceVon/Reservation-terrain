@@ -348,7 +348,7 @@ onMounted(async () => {
     } else {
       // Si la réservation n'existe pas, nettoyer l'URL immédiatement
       router.replace({ query: {} });
-      toast.warning('Réservation non trouvée.');
+      toast.warning('Fin de la négociation.');
     }
   }
 });

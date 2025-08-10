@@ -204,7 +204,12 @@ async function handleNotificationClick(notification) {
     } else if (notification.data?.type === 'subscription_status_changed') {
       // Rediriger vers la page des abonnements du client
       if (userStore.user?.role === 'client') {
-        window.location.href = '/client/subscriptions';
+        const subId = notification.data.subscription_id;
+        if (subId) {
+          window.location.href = `/client/subscriptions?highlight=${subId}`;
+        } else {
+          window.location.href = '/client/subscriptions';
+        }
       }
     } else if (notification.data?.type === 'new_review') {
       // Rediriger vers la page de gestion des avis de terrains

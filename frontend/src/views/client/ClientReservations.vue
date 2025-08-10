@@ -538,6 +538,18 @@ onMounted(async () => {
     }
   }
   
+  // Vérifier si on doit ouvrir automatiquement le modal de paiement
+  const openPayId = route.query.openPay;
+  if (openPayId) {
+    // Trouver la réservation correspondante
+    const reservation = reservations.value.find(r => r.id == openPayId && r.status === 'approuvée');
+    if (reservation) {
+      openPayment(reservation);
+      // Nettoyer l'URL
+      router.replace({ query: {} });
+    }
+  }
+  
   // Vérifier si on doit mettre en surbrillance une réservation
   const highlightId = route.query.highlight;
   if (highlightId) {

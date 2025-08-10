@@ -27,12 +27,14 @@ class DashboardController extends Controller
         $avis = Review::where('user_id', $user->id)->with('terrain')->orderByDesc('created_at')->get();
         $annulees = $reservations->where('status', 'annulée')->count();
         $terminees = $reservations->where('status', 'terminée')->count();
-        $total_depense = $reservations->whereIn('status', ['terminée', 'confirmée', 'à venir'])->sum('price');
-        $prochaine = $reservations->whereIn('status', ['confirmée', 'à venir'])->filter(function($r) {
+        // Mettre à jour les statuts pris en compte
+        $total_depense = $reservations->whereIn('status', ['terminée', 'approuvée', 'payée'])->sum('price');
+        $prochaine = $reservations->whereIn('status', ['approuvée', 'payée'])->filter(function($r) {
             return strtotime($r->date) >= strtotime(date('Y-m-d'));
         })->sortBy('date')->first();
         $nb_messages = \App\Models\Message::where('user_id', $user->id)->count();
-        $paiements = $reservations->whereIn('status', ['terminée', 'confirmée'])->sortByDesc('date')->values();
+        // Historique des paiements: réserver aux réservations payées
+        $paiements = $reservations->whereIn('status', ['payée'])->sortByDesc('date')->values();
         return response()->json([
             'reservations' => $reservations,
             'avis' => $avis,

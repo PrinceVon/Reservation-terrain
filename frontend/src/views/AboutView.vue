@@ -9,19 +9,30 @@
 
     <!-- Contenu principal -->
     <div class="relative z-20 py-20 px-4">
-      <div class="max-w-4xl mx-auto">
+      <div class="max-w-6xl mx-auto">
         <!-- Header spectaculaire -->
         <div class="text-center mb-16 animate-fade-in-up">
           <h1 class="text-5xl md:text-6xl font-black text-white mb-6 drop-shadow-2xl">
             À propos de <br><span class="bg-gradient-to-r from-orange-300 to-red-300 bg-clip-text text-transparent">FIVE CITY SPORTS</span>
           </h1>
           <p class="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-            La première plateforme de réservation de terrains de sport au Togo. Notre mission : faciliter l'accès aux infrastructures sportives pour tous, en quelques clics.
+            Entreprise émergente togolaise spécialisée dans la gestion et la mise à disposition de terrains de sport, avec des infrastructures stratégiquement implantées à Djidjolé et Adidogome.
           </p>
         </div>
 
-        <!-- Section principale -->
+        <!-- Section Histoire et Mission -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
+          <!-- Notre Histoire -->
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl animate-fade-in-up">
+            <div class="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+              <span class="text-3xl">🏟️</span>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-4 text-center">Notre Histoire</h2>
+            <p class="text-gray-300 text-lg leading-relaxed">
+              FIVE CITY SPORTS est une structure dynamique et innovante qui offre des services sur mesure pour la coordination et la réservation de terrains, en collaboration avec des partenaires locaux et des propriétaires de sites.
+            </p>
+          </div>
+
           <!-- Mission -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl animate-fade-in-up">
             <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
@@ -29,18 +40,155 @@
             </div>
             <h2 class="text-2xl font-black text-white mb-4 text-center">Notre Mission</h2>
             <p class="text-gray-300 text-lg leading-relaxed">
-              Révolutionner l'accès aux terrains de sport au Togo en créant une plateforme moderne, intuitive et accessible à tous les passionnés de sport.
+              Assurer un accès fiable et organisé aux terrains de sport, offrir des services de réservation fiables, rendre l'accès abordable et contribuer au développement du sport au Togo.
             </p>
           </div>
+        </div>
 
-          <!-- Vision -->
-          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl animate-fade-in-up">
-            <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <span class="text-3xl">🌟</span>
+        <!-- Section Services -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
+          <h2 class="text-3xl font-black text-white mb-8 text-center">Nos Services</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Réservations 24h/24 -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">⏰</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Réservations 24h/24</h3>
+              <p class="text-gray-300 text-sm text-center">Système de réservations manuelles disponibles en permanence pour planifier vos activités sportives.</p>
             </div>
-            <h2 class="text-2xl font-black text-white mb-4 text-center">Notre Vision</h2>
-            <p class="text-gray-300 text-lg leading-relaxed">
-              Devenir la référence incontournable pour la réservation de terrains de sport en Afrique de l'Ouest, en connectant les passionnés aux meilleures infrastructures.
+
+            <!-- Terrains de Football -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">⚽</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Terrains de Football</h3>
+              <p class="text-gray-300 text-sm text-center">Infrastructures spécialement conçues pour le football, les entraînements d'équipes et les matchs amicaux.</p>
+            </div>
+
+            <!-- Activités Variées -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">💪</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Activités Variées</h3>
+              <p class="text-gray-300 text-sm text-center">Fitness en plein air, yoga en groupe, afro dance, strong nation et bien plus encore.</p>
+            </div>
+
+            <!-- Événements Communautaires -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">🎉</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Événements Communautaires</h3>
+              <p class="text-gray-300 text-sm text-center">Tournois caritatifs, compétitions locales et initiatives pour soutenir des causes locales.</p>
+            </div>
+
+            <!-- Accompagnement Personnalisé -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">🤝</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Accompagnement Personnalisé</h3>
+              <p class="text-gray-300 text-sm text-center">Services sur mesure pour répondre aux besoins spécifiques de chaque utilisateur.</p>
+            </div>
+
+            <!-- Partenariats Locaux -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-12 h-12 bg-gradient-to-r from-teal-500 to-blue-500 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <span class="text-2xl">🤝</span>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-3 text-center">Partenariats Locaux</h3>
+              <p class="text-gray-300 text-sm text-center">Collaboration avec des partenaires locaux et des propriétaires de sites pour une offre optimale.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Réalisations -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
+          <h2 class="text-3xl font-black text-white mb-8 text-center">Nos Réalisations</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Maracana League -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">⚽</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/22c55e/ffffff?text=Maracana+League -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">Maracana League</h3>
+              <p class="text-gray-300 leading-relaxed">Organisation de la Maracana League sur nos terrains, une compétition visant à promouvoir le football local et à renforcer la communauté sportive.</p>
+            </div>
+
+            <!-- Match de l'Influence -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">🏆</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/3b82f6/ffffff?text=Match+de+l%27Influence -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">Match de l'Influence</h3>
+              <p class="text-gray-300 leading-relaxed">Tenue du match Entrepreneurs vs Acteurs du Showbiz, favorisant les liens entre la jeunesse et les entrepreneurs, contribuant au développement mutuel.</p>
+            </div>
+
+            <!-- 4 Quart Temps -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">💃</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/a855f7/ffffff?text=4+Quart+Temps -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">4 Quart Temps</h3>
+              <p class="text-gray-300 leading-relaxed">Initiative visant à encourager les activités sportives variées comme la mobilité, l'afro dance, le strong nation et l'aérobic pour dynamiser l'utilisation des terrains.</p>
+            </div>
+
+            <!-- Partenariat Healtheatfitness -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-orange-500/20 to-red-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">💪</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/f97316/ffffff?text=Healtheatfitness -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">Partenariat Healtheatfitness</h3>
+              <p class="text-gray-300 leading-relaxed">Établissement d'un partenariat renforçant les efforts pour promouvoir la santé et le fitness à travers des programmes sur nos terrains.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Localisation -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
+          <h2 class="text-3xl font-black text-white mb-8 text-center">Nos Localisations</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Djidjolé -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">📍</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/22c55e/ffffff?text=Djidjolé -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">Djidjolé</h3>
+              <p class="text-gray-300 leading-relaxed">Quartier dynamique de Lomé où la passion pour le sport est omniprésente. Nos terrains sont stratégiquement implantés pour servir cette communauté sportive active.</p>
+            </div>
+
+            <!-- Adidogome -->
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="w-full h-48 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl mb-4 flex items-center justify-center">
+                <span class="text-6xl">📍</span>
+                <!-- Placeholder pour image: https://via.placeholder.com/400x200/3b82f6/ffffff?text=Adidogome -->
+              </div>
+              <h3 class="text-xl font-bold text-white mb-3">Adidogome</h3>
+              <p class="text-gray-300 leading-relaxed">Zone stratégique de Lomé offrant un accès facile aux infrastructures sportives. Nos terrains répondent aux besoins croissants des amateurs de sport de ce quartier animé.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Vision -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
+          <div class="text-center">
+            <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+              <span class="text-4xl">🌟</span>
+            </div>
+            <h2 class="text-3xl font-black text-white mb-6">Notre Vision</h2>
+            <p class="text-gray-300 text-xl leading-relaxed max-w-4xl mx-auto">
+              Devenir la référence incontournable pour la réservation de terrains de sport en Afrique de l'Ouest, en connectant les passionnés aux meilleures infrastructures et en contribuant activement au développement du sport au Togo.
             </p>
           </div>
         </div>
@@ -124,7 +272,7 @@
                 </div>
                 <div>
                   <h3 class="text-xl font-bold text-white mb-3">Quels sports sont disponibles ?</h3>
-                  <p class="text-gray-300 leading-relaxed">Football, et bien d'autres sports pour satisfaire tous les passionnés !</p>
+                  <p class="text-gray-300 leading-relaxed">Football, fitness en plein air, yoga, afro dance, strong nation, aérobic et bien d'autres activités pour satisfaire tous les passionnés !</p>
                 </div>
               </div>
             </div>
@@ -139,6 +287,20 @@
                 <div>
                   <h3 class="text-xl font-bold text-white mb-3">Comment contacter le support ?</h3>
                   <p class="text-gray-300 leading-relaxed">Par téléphone, via nos réseaux sociaux Instagram et TikTok, ou bientôt via notre formulaire de contact en ligne.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xl font-bold text-white mb-3">Les réservations sont-elles disponibles 24h/24 ?</h3>
+                  <p class="text-gray-300 leading-relaxed">Oui, notre système de réservations est disponible en permanence pour vous permettre de planifier vos activités sportives à tout moment.</p>
                 </div>
               </div>
             </div>
