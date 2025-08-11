@@ -85,69 +85,246 @@
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-4xl font-bold text-purple-400 mb-2">{{ stats.reservations_terminees }}</div>
               <div class="text-gray-300 font-semibold">Terminées</div>
-        </div>
+            </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-4xl font-bold text-orange-400 mb-2">{{ stats.reservations_negociation }}</div>
               <div class="text-gray-300 font-semibold">En négociation</div>
-        </div>
-        </div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
+              <div class="text-4xl font-bold text-red-500 mb-2">{{ stats.reservations_annulees }}</div>
+              <div class="text-gray-300 font-semibold">Annulées</div>
+            </div>
+          </div>
           
           <!-- Section des taux -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-5xl font-bold text-green-400 mb-4">{{ stats.taux_acceptation }}%</div>
               <div class="text-gray-300 font-semibold text-lg">Taux d'acceptation</div>
-        </div>
+            </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-5xl font-bold text-red-400 mb-4">{{ stats.taux_refus }}%</div>
               <div class="text-gray-300 font-semibold text-lg">Taux de refus</div>
-        </div>
-      </div>
+            </div>
+          </div>
           
           <!-- Graphiques -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par mois</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
-        </div>
+                <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
+              </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Top terrains réservés</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
-        </div>
-      </div>
+                <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
+              </div>
+            </div>
           </div>
           
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Top localités (nombre de terrains)</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="donut" height="300" :options="donutLocOptions" :series="donutLocSeries" />
-        </div>
+                <apexchart type="donut" height="300" :options="donutLocOptions" :series="donutLocSeries" />
+              </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par statut</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="pie" height="300" :options="pieStatusOptions" :series="pieStatusSeries" />
-        </div>
-      </div>
+                <apexchart type="pie" height="300" :options="pieStatusOptions" :series="pieStatusSeries" />
+              </div>
+            </div>
           </div>
           
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux d'acceptation des réservations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
-        </div>
+                <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
+              </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux de refus des réservations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
+                <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
               </div>
             </div>
+          </div>
+
+          <!-- Nouvelle section : Utilisateurs avec réservations annulées -->
+          <div class="mt-12">
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
+              <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white">Utilisateurs avec le plus de réservations annulées</h2>
+                <button 
+                  @click="refreshCancelledUsers" 
+                  :disabled="loadingCancelledUsers"
+                  class="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-orange-400 text-white rounded-lg transition-colors duration-200 flex items-center gap-2"
+                >
+                  <svg v-if="loadingCancelledUsers" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Actualiser
+                </button>
+              </div>
+              
+              <div v-if="loadingCancelledUsers" class="text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mb-4"></div>
+                <p class="text-gray-300">Chargement des données...</p>
+              </div>
+              
+              <div v-else-if="cancelledUsers.length === 0" class="text-center py-8">
+                <p class="text-gray-300">Aucun utilisateur avec des réservations annulées trouvé.</p>
+              </div>
+              
+              <div v-else class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead>
+                    <tr class="border-b border-white/20">
+                      <th class="pb-3 text-white/80 font-semibold">#</th>
+                      <th class="pb-3 text-white/80 font-semibold">Utilisateur</th>
+                      <th class="pb-3 text-white/80 font-semibold">Rôle</th>
+                      <th class="pb-3 text-white/80 font-semibold">Réservations annulées</th>
+                      <th class="pb-3 text-white/80 font-semibold">Montant total annulé</th>
+                      <th class="pb-3 text-white/80 font-semibold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(user, index) in cancelledUsers" :key="user.id" class="border-b border-white/10 hover:bg-white/5 transition-colors">
+                      <td class="py-3 text-white/70">{{ index + 1 }}</td>
+                      <td class="py-3">
+                        <div>
+                          <div class="text-white font-medium">{{ user.name }}</div>
+                          <div class="text-white/60 text-sm">{{ user.email }}</div>
+                        </div>
+                      </td>
+                      <td class="py-3">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium capitalize"
+                              :class="{
+                                'bg-blue-500/20 text-blue-300': user.role === 'client',
+                                'bg-green-500/20 text-green-300': user.role === 'admin',
+                                'bg-purple-500/20 text-purple-300': user.role === 'superadmin'
+                              }">
+                          {{ user.role }}
+                        </span>
+                      </td>
+                      <td class="py-3 text-white font-semibold">{{ user.cancelled_count }}</td>
+                      <td class="py-3 text-white font-semibold">{{ user.total_cancelled_amount?.toLocaleString() }} FCFA</td>
+                      <td class="py-3">
+                        <button 
+                          @click="viewUserDetails(user)"
+                          class="px-3 py-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-lg transition-colors text-sm"
+                        >
+                          Voir détails
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale détails utilisateur -->
+  <div v-if="showUserModal" class="fixed inset-0 z-50 flex items-center justify-center">
+    <div class="absolute inset-0 bg-black/60" @click="closeUserModal"></div>
+    <div class="relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl w-full max-w-3xl mx-4 p-6 shadow-2xl animate-fade-in-up max-h-[85vh] overflow-y-auto">
+      <div class="flex items-start justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="h-12 w-12 rounded-full bg-gradient-to-r from-orange-400 to-red-400 flex items-center justify-center text-white font-bold text-xl">
+            {{ selectedUserInitials }}
+          </div>
+          <div>
+            <div class="text-white font-semibold text-lg">{{ selectedUser?.name }}</div>
+            <div class="text-white/70 text-sm">{{ selectedUser?.email }}</div>
+          </div>
+        </div>
+        <button @click="closeUserModal" class="text-white/70 hover:text-white">✕</button>
+      </div>
+
+      <div v-if="loadingUserDetails" class="text-center py-10">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mb-4"></div>
+        <p class="text-gray-300">Chargement des détails...</p>
+      </div>
+
+      <div v-else>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="bg-white/10 rounded-xl p-4 border border-white/20 text-center">
+            <div class="text-sm text-white/70">CA payé</div>
+            <div class="text-2xl font-bold text-green-400">{{ userStats?.totals?.ca_paye?.toLocaleString() }} FCFA</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-4 border border-white/20 text-center">
+            <div class="text-sm text-white/70">Annulées</div>
+            <div class="text-2xl font-bold text-red-400">{{ userStats?.totals?.cancelled_count }}</div>
+            <div class="text-xs text-white/60">Montant: {{ userStats?.totals?.cancelled_amount?.toLocaleString() }} FCFA</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-4 border border-white/20 text-center">
+            <div class="text-sm text-white/70">Total réservations</div>
+            <div class="text-2xl font-bold text-blue-400">{{ userStats?.totals?.reservations }}</div>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <h3 class="text-white font-semibold mb-3">Réservations par statut</h3>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div v-for="(row, status) in userStats?.by_status" :key="status" class="bg-white/10 rounded-xl p-3 border border-white/20">
+              <div class="text-xs text-white/60 capitalize">{{ status }}</div>
+              <div class="text-white font-semibold">{{ row.count }} • {{ row.amount?.toLocaleString() }} FCFA</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4" v-if="selectedUser && (selectedUser.deactivation_reason || selectedUser.is_active === false)">
+          <div class="bg-red-500/10 border border-red-400/30 rounded-xl p-4">
+            <div class="text-sm text-red-300 font-semibold">Compte désactivé</div>
+            <div class="text-white/80 text-sm">Motif: {{ selectedUser.deactivation_reason || 'Non renseigné' }}</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-white font-semibold mb-3">10 dernières réservations</h3>
+          <div class="bg-white/5 rounded-xl overflow-hidden border border-white/10">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-white/10">
+                  <th class="px-4 py-2 text-white/70 text-sm">Date</th>
+                  <th class="px-4 py-2 text-white/70 text-sm">Créneau</th>
+                  <th class="px-4 py-2 text-white/70 text-sm">Terrain</th>
+                  <th class="px-4 py-2 text-white/70 text-sm">Statut</th>
+                  <th class="px-4 py-2 text-white/70 text-sm">Prix</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in userStats?.recent_reservations || []" :key="r.id" class="border-b border-white/5">
+                  <td class="px-4 py-2 text-white/90">{{ r.date }}</td>
+                  <td class="px-4 py-2 text-white/70">{{ r.start_time }} - {{ r.end_time }}</td>
+                  <td class="px-4 py-2 text-white/80">{{ r.terrain?.name || '—' }}</td>
+                  <td class="px-4 py-2">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium capitalize"
+                      :class="{
+                        'bg-green-500/20 text-green-300': r.status === 'payée' || r.status === 'terminée',
+                        'bg-blue-500/20 text-blue-300': r.status === 'approuvée',
+                        'bg-yellow-500/20 text-yellow-300': r.status === 'en attente' || r.status === 'en négociation',
+                        'bg-red-500/20 text-red-300': r.status === 'rejetée' || r.status === 'annulée'
+                      }">
+                      {{ r.status }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-2 text-white/90">{{ r.price?.toLocaleString() }} FCFA</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -156,7 +333,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import api from '@/plugins/axios';
 import VueApexCharts from 'vue3-apexcharts';
 
@@ -176,6 +353,7 @@ const stats = ref({
   reservations_rejetees: 0,
   reservations_negociation: 0,
   reservations_terminees: 0,
+  reservations_annulees: 0,
   taux_acceptation: 0,
   taux_refus: 0,
   reservations_by_status: {},
@@ -184,6 +362,44 @@ const stats = ref({
   top_locations: [],
 });
 const loading = ref(true);
+
+// Nouvelles variables pour les utilisateurs avec réservations annulées
+const cancelledUsers = ref([]);
+const loadingCancelledUsers = ref(false);
+
+const showUserModal = ref(false);
+const selectedUser = ref(null);
+const userStats = ref(null);
+const loadingUserDetails = ref(false);
+
+const selectedUserInitials = computed(() => {
+  const name = selectedUser.value?.name || '';
+  return name.split(' ').slice(0,2).map(p => p[0]).join('').toUpperCase() || 'U';
+});
+
+async function openUserModal(user) {
+  selectedUser.value = user;
+  showUserModal.value = true;
+  loadingUserDetails.value = true;
+  try {
+    const { data } = await api.get(`/users/${user.id}/stats`);
+    userStats.value = data;
+    // enrich selectedUser with possible updated fields from payload
+    if (data?.user) {
+      selectedUser.value = { ...selectedUser.value, ...data.user };
+    }
+  } catch (e) {
+    // noop toast optional
+  } finally {
+    loadingUserDetails.value = false;
+  }
+}
+
+function closeUserModal() {
+  showUserModal.value = false;
+  selectedUser.value = null;
+  userStats.value = null;
+}
 
 const barOptions = ref({
   chart: { id: 'reservations-bar', toolbar: { show: false } },
@@ -228,6 +444,27 @@ const refusOptions = ref({
   colors: ['#ef4444'],
 });
 
+// Fonctions pour gérer les utilisateurs avec des réservations annulées
+const fetchCancelledUsers = async () => {
+  loadingCancelledUsers.value = true;
+  try {
+    const response = await api.get('/users/cancelled-reservations');
+    cancelledUsers.value = response.data;
+  } catch (error) {
+    console.error('Erreur lors de la récupération des utilisateurs avec réservations annulées:', error);
+  } finally {
+    loadingCancelledUsers.value = false;
+  }
+};
+
+const refreshCancelledUsers = () => {
+  fetchCancelledUsers();
+};
+
+const viewUserDetails = (user) => {
+  openUserModal(user);
+};
+
 onMounted(async () => {
   loading.value = true;
   try {
@@ -245,6 +482,9 @@ onMounted(async () => {
     // Pie (statuts)
     pieStatusOptions.value.labels = Object.keys(stats.value.reservations_by_status);
     pieStatusSeries.value = Object.values(stats.value.reservations_by_status);
+    
+    // Charger les utilisateurs avec des réservations annulées
+    await fetchCancelledUsers();
   } catch (e) {
     // Optionnel : gestion d'erreur
   } finally {

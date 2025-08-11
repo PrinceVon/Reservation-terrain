@@ -106,10 +106,10 @@
                                 {{ formatPrice(subscription.price_per_month) }} FCFA
                               </div>
                               <div class="text-sm text-gray-400">/mois</div>
-                              <!-- Économie estimée -->
+                              <!-- Économie estimée
                               <div class="text-xs text-green-400 mt-1">
                                 💰 Économie ~{{ calculateSavings(subscription) }} FCFA
-                              </div>
+                              </div> -->
                           <div class="mt-3 space-y-2">
                             <div v-if="subscription.status === 'approuvée'">
                               <button @click="openPayModal(subscription)" class="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300">
@@ -721,6 +721,7 @@ import { getFedaPayConfig } from '@/config/fedapay';
 import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import logoImg from '@/assets/images/Five_city_logo-modified_2.png';
+import { convertToFedaPayAmount } from '@/utils/fedapay';
 
 const userStore = useUserStore();
 const toast = useToast();
@@ -1045,11 +1046,12 @@ function createSubscriptionWidget() {
   button.textContent = `Payer ${formatPrice(selectedSubscription.value.price_per_month)} FCFA`;
   container.appendChild(button);
   const cfg = getFedaPayConfig();
+  
   const config = { 
     public_key: cfg.public_key, 
     environment: cfg.environment, 
     transaction: { 
-      amount: selectedSubscription.value.price_per_month, 
+      amount: Math.round(selectedSubscription.value.price_per_month), // Prix en entier (sans .00)
       description: `Abonnement ${selectedSubscription.value.terrain?.name || ''}`, 
       currency: 'XOF' 
     }, 
@@ -1060,9 +1062,14 @@ function createSubscriptionWidget() {
     },
     onComplete: handleSubscriptionPaymentComplete 
   };
+  
+
+  
   try {
     fedapayWidget.value = window.FedaPay.init('#subscription-fedapay-button', config);
+    console.log('✅ Widget FedaPay initialisé avec succès pour l\'abonnement');
   } catch (e) {
+    console.error('❌ Erreur initialisation FedaPay:', e);
     toast.error('Erreur initialisation paiement');
   }
 }
@@ -1073,14 +1080,26 @@ async function handleSubscriptionPaymentComplete(reason) {
     closePayModal();
     return;
   }
+  
   try {
     const transactionId = String(reason.transaction.id || `fedapay_${Date.now()}`);
-    const amount = selectedSubscription.value.price_per_month;
-    await api.post(`/subscriptions/${selectedSubscription.value.id}/pay-fedapay`, { transaction_id: transactionId, amount, status: 'payée', tmoney_number: tmoneyNumber.value || null });
+    const amount = Math.round(selectedSubscription.value.price_per_month);
+    
+
+    
+    await api.post(`/subscriptions/${selectedSubscription.value.id}/pay-fedapay`, { 
+      transaction_id: transactionId, 
+      amount, 
+      status: 'payée', 
+      tmoney_number: tmoneyNumber.value || null 
+    });
+    
+
     toast.success('Abonnement payé avec succès');
     closePayModal();
     await fetchSubscriptions();
   } catch (e) {
+    console.error('❌ Erreur backend:', e.response?.data || e.message);
     toast.error(e.response?.data?.message || 'Erreur paiement abonnement');
   }
 }

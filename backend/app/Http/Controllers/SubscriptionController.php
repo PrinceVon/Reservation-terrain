@@ -472,22 +472,34 @@ class SubscriptionController extends Controller
             'status' => 'required|in:payée',
             'tmoney_number' => 'nullable|string|min:6'
         ]);
+        
         // Vérifier que l'abonnement est approuvé
         if ($subscription->status !== 'approuvée') {
             return response()->json(['message' => 'L\'abonnement doit être approuvé pour être payé.'], 409);
         }
-        // Option: vérifier montant attendu = price_per_month
-        if ((float)$request->amount != (float)$subscription->price_per_month) {
-            return response()->json(['message' => 'Le montant ne correspond pas au prix de l\'abonnement.'], 422);
+        
+        // Le montant reçu est déjà en FCFA (entier)
+        $amountInFCFA = $request->amount;
+        
+        // Vérifier que le montant correspond au prix de l'abonnement (avec une tolérance de 1 FCFA)
+        if (abs($amountInFCFA - $subscription->price_per_month) > 1) {
+            return response()->json([
+                'message' => 'Le montant ne correspond pas au prix de l\'abonnement.',
+                'expected' => $subscription->price_per_month,
+                'received' => $amountInFCFA
+            ], 422);
         }
+        
         // Mettre à jour l'abonnement et les réservations liées
         $subscription->status = 'payée';
         $subscription->save();
+        
         \App\Models\Reservation::where('subscription_id', $subscription->id)
             ->update([
                 'status' => 'payée',
                 'tmoney_number' => $request->tmoney_number
             ]);
+            
         return response()->json([
             'message' => 'Abonnement payé avec succès.',
             'subscription' => $subscription->load('terrain','terrain.location')

@@ -20,15 +20,20 @@ api.interceptors.response.use(
       // Vérifier si c'est une tentative de login
       const isLoginAttempt = error.config?.url?.includes('/login');
       
-      if (!isLoginAttempt) {
+      // Ne rediriger que si ce n'est PAS une tentative de login ET qu'on n'est pas déjà sur la page de login
+      if (!isLoginAttempt && window.location.pathname !== '/login') {
+        // Nettoyer le token invalide
+        localStorage.removeItem('access_token');
+        // Rediriger vers login seulement si on n'y est pas déjà
         window.location.href = '/login';
       }
     }
-    if (error.response?.status === 403 && error.response?.data?.message?.includes('désactivé')) {
-      localStorage.removeItem('access_token');
-      localStorage.setItem('account_deactivated', '1');
-      window.location.href = '/login';
-    }
+    // SUPPRIMÉ: La redirection automatique en cas d'erreur 403
+    // if (error.response?.status === 403 && error.response?.data?.message?.includes('désactivé')) {
+    //   localStorage.removeItem('access_token');
+    //   localStorage.setItem('account_deactivated', '1');
+    //   window.location.href = '/login';
+    // }
     return Promise.reject(error);
   }
 );

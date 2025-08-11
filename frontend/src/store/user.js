@@ -8,11 +8,19 @@ export const useUserStore = defineStore('user', {
   }),
   actions: {
     async login(email, password) {
-      const response = await api.post('/login', { email, password });
-      this.token = response.data.access_token;
-      localStorage.setItem('access_token', this.token);
-      this.user = response.data.user;
-      return response.data;
+      try {
+        const response = await api.post('/login', { email, password });
+        this.token = response.data.access_token;
+        localStorage.setItem('access_token', this.token);
+        this.user = response.data.user;
+        return response.data;
+      } catch (error) {
+        // Si c'est une erreur de désactivation, la laisser passer
+        if (error.response?.status === 403) {
+          throw error; // Laisser l'erreur passer au composant
+        }
+        throw error;
+      }
     },
     async register(payload) {
       const response = await api.post('/register', payload);
@@ -42,7 +50,17 @@ export const useUserStore = defineStore('user', {
         const response = await api.get('/user');
         this.user = response.data;
       } catch (e) {
-        this.logout();
+        // Ne pas se déconnecter automatiquement en cas d'erreur
+        console.error('Erreur lors de la récupération de l\'utilisateur:', e);
+        
+        // Si c'est une erreur 401 (non autorisé), le token est invalide
+        if (e.response?.status === 401) {
+          // Nettoyer le token invalide sans redirection
+          this.token = null;
+          this.user = null;
+          localStorage.removeItem('access_token');
+        }
+        // Pour les autres erreurs, ne rien faire (pas de redirection)
       }
     },
     async updateProfile(payload) {

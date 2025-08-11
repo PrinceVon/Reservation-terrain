@@ -93,7 +93,7 @@
             <button 
               type="submit" 
               :disabled="loading" 
-              class="w-full py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-xl text-lg shadow-lg hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:transform-none"
+              class="w-full py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-xl text-lg shadow-lg hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed"
             >
               <span v-if="loading" class="flex items-center justify-center">
                 <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
@@ -107,6 +107,28 @@
 
             <div v-if="error" class="mt-4 p-4 bg-red-500/20 border border-red-500/30 rounded-xl text-red-300 text-center font-medium">
               {{ error }}
+            </div>
+            
+            <!-- Affichage du motif de désactivation -->
+            <div v-if="deactivationInfo" class="mt-4 p-6 bg-yellow-500/20 border-2 border-yellow-500/40 rounded-xl text-yellow-800 shadow-lg">
+              <div class="text-center">
+                <div class="flex items-center justify-center mb-3">
+                  <svg class="w-8 h-8 mr-3 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                  </svg>
+                  <span class="font-bold text-xl text-yellow-700">Compte désactivé</span>
+                </div>
+                <div class="bg-white/30 rounded-lg p-4 mb-3">
+                  <p class="text-base font-medium mb-2">{{ deactivationInfo.reason }}</p>
+                  <p class="text-sm opacity-80">Désactivé le {{ formatDate(deactivationInfo.deactivated_at) }}</p>
+                </div>
+                <button 
+                  @click="resetForm" 
+                  class="px-6 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors font-medium"
+                >
+                  Compris
+                </button>
+              </div>
             </div>
           </form>
 
@@ -186,48 +208,47 @@ const password = ref('');
 const showPassword = ref(false);
 const remember = ref(false);
 const error = ref('');
+const deactivationInfo = ref(null);
 const loading = ref(false);
 const userStore = useUserStore();
 const router = useRouter();
 const route = useRoute();
 
-if (typeof window !== 'undefined' && localStorage.getItem('account_deactivated')) {
-  error.value = 'Votre compte est désactivé. Veuillez contacter l\'administrateur.';
-  localStorage.removeItem('account_deactivated');
-}
-
+// Suppression de toute la logique de redirection automatique
 onMounted(async () => {
-  // Gestion du token Google dans l'URL
-  const token = route.query.token;
-  const errorParam = route.query.error;
-  if (token) {
-    // Stocker le token et récupérer l'utilisateur
-    localStorage.setItem('access_token', token);
-    userStore.token = token;
-    await userStore.fetchUser();
-    router.replace('/');
-    return;
-  }
-  if (errorParam) {
-    error.value = decodeURIComponent(errorParam);
-    router.replace({ query: {} });
-  }
+  // Rien ici pour l'instant
 });
 
 const handleLogin = async () => {
   error.value = '';
+  deactivationInfo.value = null;
   loading.value = true;
   
   try {
     await userStore.login(email.value, password.value);
+    // Si on arrive ici, la connexion a réussi
     router.push('/');
   } catch (e) {
+    console.log('Erreur de connexion:', e);
+    
+    // Vérifier si c'est une erreur de désactivation
+    if (e.response?.status === 403 && e.response?.data?.deactivation_reason) {
+      // Compte désactivé
+      deactivationInfo.value = {
+        reason: e.response.data.deactivation_reason,
+        deactivated_at: e.response.data.deactivated_at
+      };
+      error.value = 'Votre compte est désactivé.';
+      // IMPORTANT: Ne pas rediriger !
+      return;
+    }
+    
+    // Autres types d'erreurs
     if (e.response?.data?.errors) {
-      // Gérer les erreurs de validation
       const errors = e.response.data.errors;
       error.value = Object.values(errors).flat().join(', ');
     } else {
-    error.value = e.response?.data?.message || 'Échec de la connexion.';
+      error.value = e.response?.data?.message || 'Échec de la connexion.';
     }
   } finally {
     loading.value = false;
@@ -246,6 +267,24 @@ const handleGoogleLogin = async () => {
     loading.value = false;
   }
 };
+
+const formatDate = (timestamp) => {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const options = { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' };
+  return date.toLocaleDateString('fr-FR', options);
+};
+
+const resetForm = () => {
+  deactivationInfo.value = null;
+  error.value = '';
+  email.value = '';
+  password.value = '';
+};
+
+onMounted(() => {
+  // Initialisation vide pour l'instant
+});
 </script> 
 
 <style scoped>

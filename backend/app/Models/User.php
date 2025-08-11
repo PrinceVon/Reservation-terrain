@@ -27,6 +27,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'profile_picture',
         'location_id',
         'is_active',
+        'deactivation_reason',
+        'deactivated_at',
         'google_id',
         'email_verified_at',
     ];
@@ -50,6 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'deactivated_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

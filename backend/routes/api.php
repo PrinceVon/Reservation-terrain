@@ -69,6 +69,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/rapports', [\App\Http\Controllers\ReportController::class, 'index']);
         // Gestion globale des utilisateurs
         Route::get('/users', [\App\Http\Controllers\SuperadminUserController::class, 'index']);
+        Route::get('/users/cancelled-reservations', [\App\Http\Controllers\SuperadminUserController::class, 'usersWithCancelledReservations']);
+        Route::get('/users/{id}/stats', [\App\Http\Controllers\SuperadminUserController::class, 'userStats']);
         Route::patch('/users/{id}/deactivate', [\App\Http\Controllers\SuperadminUserController::class, 'deactivate']);
         Route::patch('/users/{id}/activate', [\App\Http\Controllers\SuperadminUserController::class, 'activate']);
         Route::delete('/users/{id}', [\App\Http\Controllers\SuperadminUserController::class, 'destroy']);

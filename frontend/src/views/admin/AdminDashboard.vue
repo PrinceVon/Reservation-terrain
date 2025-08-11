@@ -65,23 +65,27 @@
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
               <div class="text-4xl font-bold text-gray-300 mb-2">{{ stats.reservations_terminees }}</div>
               <div class="text-gray-300 font-semibold">Terminées</div>
-        </div>
-      </div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
+              <div class="text-4xl font-bold text-orange-400 mb-2">{{ stats.reservations_annulees }}</div>
+              <div class="text-gray-300 font-semibold">Annulées</div>
+            </div>
+          </div>
 
           <!-- Graphiques -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par mois</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
-        </div>
+                <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
+              </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Top terrains réservés</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
-        </div>
-      </div>
+                <apexchart type="donut" height="300" :options="donutOptions" :series="donutSeries" />
+              </div>
+            </div>
           </div>
 
           <!-- Taux d'acceptation et refus -->
@@ -89,13 +93,13 @@
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux d'acceptation des négociations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
-        </div>
+                <apexchart type="radialBar" height="250" :options="acceptOptions" :series="[stats.taux_acceptation]" />
+              </div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Taux de refus des négociations</h2>
               <div class="bg-white/5 rounded-xl p-4">
-          <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
+                <apexchart type="radialBar" height="250" :options="refusOptions" :series="[stats.taux_refus]" />
               </div>
             </div>
           </div>
@@ -134,6 +138,7 @@ const stats = ref({
   reservations_rejetees: 0,
   reservations_negociation: 0,
   reservations_terminees: 0,
+  reservations_annulees: 0,
   stats_by_status: {},
 });
 const loading = ref(true);

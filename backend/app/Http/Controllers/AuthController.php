@@ -79,7 +79,11 @@ class AuthController extends Controller
         }
 
         if (!$user->is_active) {
-            return response()->json(['message' => 'Votre compte est désactivé.'], 403);
+            return response()->json([
+                'message' => 'Votre compte est désactivé.',
+                'deactivation_reason' => $user->deactivation_reason,
+                'deactivated_at' => $user->deactivated_at
+            ], 403);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;

@@ -27,7 +27,7 @@ class Subscription extends Model
         'end_time' => 'datetime:H:i',
         'start_date' => 'date',
         'end_date' => 'date',
-        'price_per_month' => 'decimal:2'
+        'price_per_month' => 'integer'
     ];
 
     public function user()

@@ -1,3 +1,60 @@
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue';
+
+// Lightbox state
+const showLightbox = ref(false);
+const lightboxImages = ref([]);
+const lightboxIndex = ref(0);
+
+// Chemins des images pour le lightbox
+const imagePaths = {
+  logo: new URL('@/assets/images/Five_city_logo-modified_2.png', import.meta.url).href,
+  gazon: new URL('@/assets/images/🔥🔥 22- 02- 2025 🔥🔥✨✨SAVE THE DATE ✨✨@mr_fadoxtrainer (3).jpg', import.meta.url).href,
+  maracana: new URL('@/assets/images/Capture 2025-08-10 164614.png', import.meta.url).href,
+  influence: new URL('@/assets/images/influence.webp', import.meta.url).href,
+  quartTemps: new URL('@/assets/images/🔥🔥 22- 02- 2025 🔥🔥✨✨SAVE THE DATE ✨✨@mr_fadoxtrainer (6).jpg', import.meta.url).href,
+  healtheatfitness: new URL('@/assets/images/@heatheatfitness  partenariat avec Five City Sports Prix spécial pour les abonnés des deux cent.webp', import.meta.url).href
+};
+
+function openLightbox(images, idx) {
+  lightboxImages.value = images;
+  lightboxIndex.value = idx;
+  showLightbox.value = true;
+}
+
+function closeLightbox() {
+  showLightbox.value = false;
+}
+
+function prevImage() {
+  if (lightboxIndex.value > 0) lightboxIndex.value--;
+  else lightboxIndex.value = lightboxImages.value.length - 1;
+}
+
+function nextImage() {
+  if (lightboxIndex.value < lightboxImages.value.length - 1) lightboxIndex.value++;
+  else lightboxIndex.value = 0;
+}
+
+// Gestion des touches clavier
+const handleKeydown = (event) => {
+  if (showLightbox.value) {
+    if (event.key === 'Escape') closeLightbox();
+    if (event.key === 'ArrowLeft') prevImage();
+    if (event.key === 'ArrowRight') nextImage();
+  }
+};
+
+// Écouter les touches clavier
+onMounted(() => {
+  document.addEventListener('keydown', handleKeydown);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown);
+});
+</script>
+
 <template>
   <div class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
     <!-- Background animé -->
@@ -24,22 +81,26 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
           <!-- Notre Histoire -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl animate-fade-in-up">
-            <div class="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <span class="text-3xl">🏟️</span>
+            <div class="w-full h-32 rounded-xl mb-6 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.logo], 0)">
+              <img src="@/assets/images/Five_city_logo-modified_2.png" 
+                   alt="FIVE CITY SPORTS - Notre Histoire" 
+                   class="w-full h-full object-contain rounded-xl" />
             </div>
             <h2 class="text-2xl font-black text-white mb-4 text-center">Notre Histoire</h2>
-            <p class="text-gray-300 text-lg leading-relaxed">
+            <p class="text-gray-300 text-lg leading-relaxed text-center">
               FIVE CITY SPORTS est une structure dynamique et innovante qui offre des services sur mesure pour la coordination et la réservation de terrains, en collaboration avec des partenaires locaux et des propriétaires de sites.
             </p>
           </div>
 
           <!-- Mission -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl animate-fade-in-up">
-            <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <span class="text-3xl">🎯</span>
+            <div class="w-full h-40 rounded-xl mb-6 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.gazon], 0)">
+              <img src="@/assets/images/🔥🔥 22- 02- 2025 🔥🔥✨✨SAVE THE DATE ✨✨@mr_fadoxtrainer (3).jpg" 
+                   alt="FIVE CITY SPORTS - Notre Mission - Terrains de sport" 
+                   class="w-full h-full object-cover rounded-xl" />
             </div>
             <h2 class="text-2xl font-black text-white mb-4 text-center">Notre Mission</h2>
-            <p class="text-gray-300 text-lg leading-relaxed">
+            <p class="text-gray-300 text-lg leading-relaxed text-center">
               Assurer un accès fiable et organisé aux terrains de sport, offrir des services de réservation fiables, rendre l'accès abordable et contribuer au développement du sport au Togo.
             </p>
           </div>
@@ -56,7 +117,7 @@
                 <span class="text-2xl">⏰</span>
               </div>
               <h3 class="text-lg font-bold text-white mb-3 text-center">Réservations 24h/24</h3>
-              <p class="text-gray-300 text-sm text-center">Système de réservations manuelles disponibles en permanence pour planifier vos activités sportives.</p>
+              <p class="text-gray-300 text-sm text-center">Système de réservations disponibles en permanence pour planifier vos activités sportives.</p>
             </div>
 
             <!-- Terrains de Football -->
@@ -113,9 +174,10 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- Maracana League -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">⚽</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/22c55e/ffffff?text=Maracana+League -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.maracana], 0)">
+                <img src="@/assets/images/Capture 2025-08-10 164614.png" 
+                     alt="Maracana League - Compétition de football" 
+                     class="w-full h-full object-cover rounded-xl" />
               </div>
               <h3 class="text-xl font-bold text-white mb-3">Maracana League</h3>
               <p class="text-gray-300 leading-relaxed">Organisation de la Maracana League sur nos terrains, une compétition visant à promouvoir le football local et à renforcer la communauté sportive.</p>
@@ -123,9 +185,10 @@
 
             <!-- Match de l'Influence -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">🏆</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/3b82f6/ffffff?text=Match+de+l%27Influence -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.influence], 0)">
+                <img src="@/assets/images/influence.webp" 
+                     alt="Match de l'Influence - Entrepreneurs vs Acteurs du Showbiz" 
+                     class="w-full h-full object-cover rounded-xl" />
               </div>
               <h3 class="text-xl font-bold text-white mb-3">Match de l'Influence</h3>
               <p class="text-gray-300 leading-relaxed">Tenue du match Entrepreneurs vs Acteurs du Showbiz, favorisant les liens entre la jeunesse et les entrepreneurs, contribuant au développement mutuel.</p>
@@ -133,65 +196,91 @@
 
             <!-- 4 Quart Temps -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">💃</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/a855f7/ffffff?text=4+Quart+Temps -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.quartTemps], 0)">
+                <img src="@/assets/images/🔥🔥 22- 02- 2025 🔥🔥✨✨SAVE THE DATE ✨✨@mr_fadoxtrainer (6).jpg" 
+                     alt="4 Quart Temps - Activités sportives variées" 
+                     class="w-full h-full object-cover rounded-xl" />
               </div>
               <h3 class="text-xl font-bold text-white mb-3">4 Quart Temps</h3>
               <p class="text-gray-300 leading-relaxed">Initiative visant à encourager les activités sportives variées comme la mobilité, l'afro dance, le strong nation et l'aérobic pour dynamiser l'utilisation des terrains.</p>
             </div>
 
-            <!-- Partenariat Healtheatfitness -->
+            <!-- Partenariat Heat Fitness -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-orange-500/20 to-red-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">💪</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/f97316/ffffff?text=Healtheatfitness -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden cursor-pointer hover:scale-105 transition-transform duration-300" @click="openLightbox([imagePaths.healtheatfitness], 0)">
+                <img src="@/assets/images/@heatheatfitness  partenariat avec Five City Sports Prix spécial pour les abonnés des deux cent.webp" 
+                     alt="Partenariat Healtheatfitness - Santé et fitness" 
+                     class="w-full h-full object-cover rounded-xl" />
               </div>
-              <h3 class="text-xl font-bold text-white mb-3">Partenariat Healtheatfitness</h3>
+              <h3 class="text-xl font-bold text-white mb-3">Partenariat Heat Fitness</h3>
               <p class="text-gray-300 leading-relaxed">Établissement d'un partenariat renforçant les efforts pour promouvoir la santé et le fitness à travers des programmes sur nos terrains.</p>
             </div>
           </div>
         </div>
 
-        <!-- Section Localisation -->
+        <!-- Section Localisation avec Google Maps -->
         <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
           <h2 class="text-3xl font-black text-white mb-8 text-center">Nos Localisations</h2>
           
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- Djidjolé -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">📍</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/22c55e/ffffff?text=Djidjolé -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden">
+                <iframe 
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.6366016112283!2d1.1858135740433136!3d6.179372693808076!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x102159a2e5d32dfb%3A0x645c80f9195f7245!2sFive%20City%20Sports%20Djidjole!5e0!3m2!1sfr!2stg!4v1754824507376!5m2!1sfr!2stg"
+                  width="100%" 
+                  height="100%" 
+                  style="border:0;" 
+                  :allowfullscreen="true" 
+                  :loading="'lazy'" 
+                  referrerpolicy="no-referrer-when-downgrade"
+                  class="rounded-xl">
+                </iframe>
               </div>
               <h3 class="text-xl font-bold text-white mb-3">Djidjolé</h3>
               <p class="text-gray-300 leading-relaxed">Quartier dynamique de Lomé où la passion pour le sport est omniprésente. Nos terrains sont stratégiquement implantés pour servir cette communauté sportive active.</p>
+              <div class="mt-4">
+                <a href="https://www.google.com/maps/place/Five+City+Sports+Djidjole/@6.1793727,1.1858136,17z/data=!3m1!4b1!4m6!3m5!1s0x102159a2e5d32dfb:0x645c80f9195f7245!8m2!3d6.1793727!4d1.1883885!16s%2Fg%2F11w57xx_lz?entry=ttu&g_ep=EgoyMDI1MDgwNi4wIKXMDSoASAFQAw%3D%3D" 
+                   target="_blank" 
+                   class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg text-sm font-semibold hover:from-green-600 hover:to-emerald-600 transition-all duration-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                  </svg>
+                  Voir sur Google Maps
+                </a>
+              </div>
             </div>
 
             <!-- Adidogome -->
             <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20">
-              <div class="w-full h-48 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl mb-4 flex items-center justify-center">
-                <span class="text-6xl">📍</span>
-                <!-- Placeholder pour image: https://via.placeholder.com/400x200/3b82f6/ffffff?text=Adidogome -->
+              <div class="w-full h-48 rounded-xl mb-4 overflow-hidden">
+                <iframe 
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.429562291596!2d1.1436772740436156!3d6.206932693780894!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x102159e6889be53d%3A0x635d57d895e6486d!2sFive%20City%20Sports%20Adidogome!5e0!3m2!1sfr!2stg!4v1754824322389!5m2!1sfr!2stg"
+                  width="100%" 
+                  height="100%" 
+                  style="border:0;" 
+                  :allowfullscreen="true" 
+                  :loading="'lazy'" 
+                  referrerpolicy="no-referrer-when-downgrade"
+                  class="rounded-xl">
+                </iframe>
               </div>
               <h3 class="text-xl font-bold text-white mb-3">Adidogome</h3>
               <p class="text-gray-300 leading-relaxed">Zone stratégique de Lomé offrant un accès facile aux infrastructures sportives. Nos terrains répondent aux besoins croissants des amateurs de sport de ce quartier animé.</p>
+              <div class="mt-4">
+                <a href="https://www.google.com/maps/place/Five+City+Sports+Adidogome/@6.2069327,1.1436773,17z/data=!3m1!4b1!4m6!3m5!1s0x102159e6889be53d:0x635d57d895e6486d!8m2!3d6.2069327!4d1.1462522!16s%2Fg%2F11sd7j0w03?entry=ttu&g_ep=EgoyMDI1MDgwNi4wIKXMDSoASAFQAw%3D%3D" 
+                   target="_blank" 
+                   class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg text-sm font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                  </svg>
+                  Voir sur Google Maps
+                </a>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Section Vision -->
-        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
-          <div class="text-center">
-            <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <span class="text-4xl">🌟</span>
-            </div>
-            <h2 class="text-3xl font-black text-white mb-6">Notre Vision</h2>
-            <p class="text-gray-300 text-xl leading-relaxed max-w-4xl mx-auto">
-              Devenir la référence incontournable pour la réservation de terrains de sport en Afrique de l'Ouest, en connectant les passionnés aux meilleures infrastructures et en contribuant activement au développement du sport au Togo.
-            </p>
-          </div>
-        </div>
 
         <!-- Contact -->
         <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-16 animate-fade-in-up">
@@ -307,6 +396,29 @@
       </div>
       </div>
       </div>
+    </div>
+
+    <!-- Lightbox moderne -->
+    <div v-if="showLightbox" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm" @click="closeLightbox">
+      <button @click.stop="closeLightbox" class="absolute top-6 right-6 text-white text-4xl font-bold hover:text-orange-500 transition-colors duration-300 z-10">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      
+      <button @click.stop="prevImage" class="absolute left-6 top-1/2 -translate-y-1/2 text-white hover:text-orange-500 transition-colors duration-300 z-10">
+        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+      
+      <img :src="lightboxImages[lightboxIndex]" class="max-h-[85vh] max-w-[90vw] rounded-2xl shadow-2xl border-4 border-white/20" @click.stop />
+      
+      <button @click.stop="nextImage" class="absolute right-6 top-1/2 -translate-y-1/2 text-white hover:text-orange-500 transition-colors duration-300 z-10">
+        <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
     </div>
   </div>
 </template>
@@ -440,4 +552,37 @@
 .animate-fade-in-up:nth-child(1) { animation-delay: 0.1s; }
 .animate-fade-in-up:nth-child(2) { animation-delay: 0.2s; }
 .animate-fade-in-up:nth-child(3) { animation-delay: 0.3s; }
+
+/* Styles pour le lightbox */
+.lightbox-enter-active,
+.lightbox-leave-active {
+  transition: all 0.3s ease;
+}
+
+.lightbox-enter-from,
+.lightbox-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+/* Effet de zoom sur les images cliquables */
+.cursor-pointer:hover img {
+  transform: scale(1.05);
+}
+
+/* Animation de la modal lightbox */
+@keyframes lightboxFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fixed.inset-0.z-50 {
+  animation: lightboxFadeIn 0.3s ease-out;
+}
 </style>

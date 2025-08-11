@@ -25,25 +25,63 @@ class DashboardController extends Controller
             ->orderByDesc('date')
             ->get();
         $avis = Review::where('user_id', $user->id)->with('terrain')->orderByDesc('created_at')->get();
-        $annulees = $reservations->where('status', 'annulée')->count();
+        
+        // Statistiques détaillées par statut
+        $total_reservations = $reservations->count();
+        $en_attente = $reservations->where('status', 'en attente')->count();
+        $approuvees = $reservations->where('status', 'approuvée')->count();
+        $payees = $reservations->where('status', 'payée')->count();
         $terminees = $reservations->where('status', 'terminée')->count();
-        // Mettre à jour les statuts pris en compte
-        $total_depense = $reservations->whereIn('status', ['terminée', 'approuvée', 'payée'])->sum('price');
+        $en_negociation = $reservations->where('status', 'en négociation')->count();
+        $rejetees = $reservations->where('status', 'rejetée')->count();
+        $annulees = $reservations->where('status', 'annulée')->count();
+        
+        // Statistiques financières améliorées
+        $total_depense_payee = $reservations->whereIn('status', ['terminée', 'payée'])->sum('price');
+        $total_depense_en_cours = $reservations->whereIn('status', ['approuvée', 'en négociation'])->sum('price');
+        $moyenne_par_reservation = $total_reservations > 0 ? round($total_depense_payee / $total_reservations, 0) : 0;
+        
+        // Réservations à venir (approuvées et payées)
         $prochaine = $reservations->whereIn('status', ['approuvée', 'payée'])->filter(function($r) {
             return strtotime($r->date) >= strtotime(date('Y-m-d'));
         })->sortBy('date')->first();
+        
+        // Compteurs pour réservations à venir
+        $a_venir = $reservations->whereIn('status', ['approuvée', 'payée'])->filter(function($r) {
+            return strtotime($r->date) >= strtotime(date('Y-m-d'));
+        })->count();
+        
+        // Taux de réussite (réservations terminées et payées vs total finalisées)
+        $reservations_finalisees = $terminees + $payees + $rejetees + $annulees;
+        $taux_reussite = $reservations_finalisees > 0 ? round((($terminees + $payees) / $reservations_finalisees) * 100, 1) : 0;
+        
         $nb_messages = \App\Models\Message::where('user_id', $user->id)->count();
-        // Historique des paiements: réserver aux réservations payées
-        $paiements = $reservations->whereIn('status', ['payée'])->sortByDesc('date')->values();
+        
+        // Historique des paiements: réservations terminées et payées avec pagination
+        $paiements = $reservations->whereIn('status', ['terminée', 'payée'])->sortByDesc('date')->values();
+        $total_paiements = $paiements->count();
+        $paiements_pages = ceil($total_paiements / 5); // 5 par page
         return response()->json([
             'reservations' => $reservations,
             'avis' => $avis,
-            'annulees' => $annulees,
+            'total_reservations' => $total_reservations,
+            'en_attente' => $en_attente,
+            'approuvees' => $approuvees,
+            'payees' => $payees,
             'terminees' => $terminees,
-            'total_depense' => $total_depense,
+            'en_negociation' => $en_negociation,
+            'rejetees' => $rejetees,
+            'annulees' => $annulees,
+            'total_depense_payee' => $total_depense_payee,
+            'total_depense_en_cours' => $total_depense_en_cours,
+            'moyenne_par_reservation' => $moyenne_par_reservation,
             'prochaine' => $prochaine,
+            'a_venir' => $a_venir,
+            'taux_reussite' => $taux_reussite,
             'nb_messages' => $nb_messages,
             'paiements' => $paiements,
+            'total_paiements' => $total_paiements,
+            'paiements_pages' => $paiements_pages,
         ]);
     }
 
@@ -93,8 +131,8 @@ class DashboardController extends Controller
         
         // Chiffres d'affaires
         $totalCA = Reservation::where('status', '!=', 'rejetée')->sum('price');
-        $caPaye = Reservation::where('status', 'payée')->sum('price');
-        $caApprouve = Reservation::whereIn('status', ['approuvée', 'payée'])->sum('price');
+        $caPaye = Reservation::whereIn('status', ['payée', 'terminée'])->sum('price');
+        $caApprouve = Reservation::whereIn('status', ['approuvée', 'payée', 'terminée'])->sum('price');
         
         // Calcul des taux (seulement pour les réservations qui ont été traitées)
         $reservationsTraitees = $reservationsApprouvees + $reservationsRejetees;
@@ -146,11 +184,12 @@ class DashboardController extends Controller
         $reservationsRejetees = (clone $baseQuery)->where('status', 'rejetée')->count();
         $reservationsTerminees = (clone $baseQuery)->where('status', 'terminée')->count();
         $reservationsNegociation = (clone $baseQuery)->where('status', 'en négociation')->count();
+        $reservationsAnnulees = (clone $baseQuery)->where('status', 'annulée')->count();
 
         // Chiffres d'affaires
         $totalCA = (clone $baseQuery)->where('status', '!=', 'rejetée')->sum('price');
-        $caPaye = (clone $baseQuery)->where('status', 'payée')->sum('price');
-        $caApprouve = (clone $baseQuery)->whereIn('status', ['approuvée', 'payée'])->sum('price');
+        $caPaye = (clone $baseQuery)->whereIn('status', ['payée', 'terminée'])->sum('price');
+        $caApprouve = (clone $baseQuery)->whereIn('status', ['approuvée', 'payée', 'terminée'])->sum('price');
 
         // Calcul des taux (seulement pour les réservations qui ont été traitées)
         $reservationsTraitees = $reservationsApprouvees + $reservationsRejetees;
@@ -181,6 +220,7 @@ class DashboardController extends Controller
             'rejetée' => $reservationsRejetees,
             'terminée' => $reservationsTerminees,
             'en négociation' => $reservationsNegociation,
+            'annulée' => $reservationsAnnulees,
         ];
 
         return response()->json([
@@ -192,6 +232,7 @@ class DashboardController extends Controller
             'reservations_rejetees' => $reservationsRejetees,
             'reservations_terminees' => $reservationsTerminees,
             'reservations_negociation' => $reservationsNegociation,
+            'reservations_annulees' => $reservationsAnnulees,
             
             // Chiffres d'affaires
             'total_ca' => $totalCA,
@@ -222,11 +263,12 @@ class DashboardController extends Controller
         $reservationsRejetees = (clone $baseQuery)->where('status', 'rejetée')->count();
         $reservationsTerminees = (clone $baseQuery)->where('status', 'terminée')->count();
         $reservationsNegociation = (clone $baseQuery)->where('status', 'en négociation')->count();
+        $reservationsAnnulees = (clone $baseQuery)->where('status', 'annulée')->count();
 
         // Chiffres d'affaires
         $totalCA = (clone $baseQuery)->where('status', '!=', 'rejetée')->sum('price');
-        $caPaye = (clone $baseQuery)->where('status', 'payée')->sum('price');
-        $caApprouve = (clone $baseQuery)->whereIn('status', ['approuvée', 'payée'])->sum('price');
+        $caPaye = (clone $baseQuery)->whereIn('status', ['payée', 'terminée'])->sum('price');
+        $caApprouve = (clone $baseQuery)->whereIn('status', ['approuvée', 'payée', 'terminée'])->sum('price');
 
         // Calcul des taux (seulement pour les réservations qui ont été traitées)
         $reservationsTraitees = $reservationsApprouvees + $reservationsRejetees;
@@ -241,6 +283,7 @@ class DashboardController extends Controller
             'rejetée' => $reservationsRejetees,
             'terminée' => $reservationsTerminees,
             'en négociation' => $reservationsNegociation,
+            'annulée' => $reservationsAnnulees,
         ];
 
         // Réservations par mois
@@ -280,6 +323,7 @@ class DashboardController extends Controller
             'reservations_rejetees' => $reservationsRejetees,
             'reservations_terminees' => $reservationsTerminees,
             'reservations_negociation' => $reservationsNegociation,
+            'reservations_annulees' => $reservationsAnnulees,
             
             // Chiffres d'affaires
             'total_ca' => $totalCA,

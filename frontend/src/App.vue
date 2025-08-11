@@ -35,7 +35,17 @@ async function fetchNotifications() {
   }
 }
 onMounted(async () => {
-  await userStore.fetchUser()
+  // Récupérer l'utilisateur seulement s'il y a un token, mais de manière sécurisée
+  if (userStore.token && !userStore.user) {
+    try {
+      await userStore.fetchUser();
+    } catch (error) {
+      // Si fetchUser échoue, supprimer le token invalide
+      console.error('Token invalide, déconnexion automatique:', error);
+      userStore.token = null;
+      localStorage.removeItem('access_token');
+    }
+  }
   await fetchNotifications()
 })
 

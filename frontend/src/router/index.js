@@ -224,9 +224,17 @@ const router = createRouter({
 // Guard global pour la protection des routes
 router.beforeEach(async (to, from, next) => {
   const userStore = useUserStore();
-  // Si le store n'a pas d'utilisateur mais a un token, tente de récupérer l'utilisateur
-  if (!userStore.user && userStore.token) {
-    await userStore.fetchUser();
+  
+  // Si on a un token mais pas d'utilisateur, essayer de récupérer l'utilisateur
+  if (userStore.token && !userStore.user) {
+    try {
+      await userStore.fetchUser();
+    } catch (error) {
+      // Si fetchUser échoue, nettoyer le token invalide
+      console.error('Token invalide dans le router:', error);
+      userStore.token = null;
+      localStorage.removeItem('access_token');
+    }
   }
 
   // Exemple de meta à utiliser plus tard :

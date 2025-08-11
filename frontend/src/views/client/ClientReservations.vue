@@ -464,6 +464,7 @@ import QrcodeVue from 'qrcode.vue';
 import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
 import { getFedaPayConfig } from '@/config/fedapay';
+import { convertToFedaPayAmount } from '@/utils/fedapay';
 
 const userStore = useUserStore();
 const toast = useToast();
@@ -695,11 +696,14 @@ function createFedaPayWidget() {
   // Initialiser FedaPay avec la configuration
   const config = getFedaPayConfig();
   
+  // Convertir le montant en centimes (FedaPay attend un nombre entier)
+  const amountInCents = convertToFedaPayAmount(selectedReservation.value.price);
+  
   const fedaPayConfig = {
     public_key: config.public_key,
     environment: config.environment,
     transaction: {
-      amount: selectedReservation.value.price,
+      amount: amountInCents, // Montant en centimes (nombre entier)
       description: `Réservation terrain ${selectedReservation.value.terrain?.name || 'Terrain'}`,
       currency: 'XOF'
     },
@@ -709,35 +713,92 @@ function createFedaPayWidget() {
       lastname: userStore.user?.name?.split(' ').slice(1).join(' ') || ''
     },
     onComplete: function(reason, transaction) {
+      // 🔍 LOGS FEDAPAY - Callback Réservation
+      console.group('🔄 FEDAPAY - Callback Paiement Réservation');
+      console.log('📨 Raison reçue:', reason);
+      console.log('📋 Transaction complète:', transaction);
+      
       // Vérifier si le paiement est réussi
       if (reason && reason.reason === 'CHECKOUT COMPLETE' && reason.transaction) {
         // Paiement réussi
+        console.log('✅ Paiement réussi !');
+        console.log('   • ID Transaction:', reason.transaction.id);
+        console.log('   • Montant:', reason.transaction.amount);
+        console.log('   • Statut:', reason.transaction.status);
+        console.log('   • Devise:', reason.transaction.currency);
+        console.groupEnd();
         handlePaymentSuccess(reason.transaction);
       } else if (reason && reason.reason === 'DIALOG DISMISSED') {
+        console.log('❌ Paiement annulé par l\'utilisateur');
+        console.groupEnd();
         toast.error('Paiement annulé.');
         closePaymentModal();
       } else {
+        console.log('❌ Paiement échoué');
+        console.log('   • Raison:', reason?.reason);
+        console.log('   • Transaction:', reason?.transaction);
+        console.groupEnd();
         toast.error('Paiement échoué.');
         closePaymentModal();
       }
     }
   };
   
+  // 🔍 LOGS DÉTAILLÉS FEDAPAY - RÉSERVATION
+  console.group('🚀 FEDAPAY - Configuration Réservation');
+  console.log('📍 Terrain:', selectedReservation.value.terrain?.name);
+  console.log('📅 Date:', selectedReservation.value.date);
+  console.log('⏰ Heure début:', selectedReservation.value.start_time);
+  console.log('⏰ Heure fin:', selectedReservation.value.end_time);
+  console.log('💰 Prix (FCFA):', selectedReservation.value.price);
+  console.log('🔄 Conversion FCFA → Centimes:');
+  console.log('   • Montant FCFA:', selectedReservation.value.price);
+  console.log('   • Montant Centimes:', amountInCents);
+  console.log('   • Formule: Math.round(', selectedReservation.value.price, '× 100)');
+  console.log('');
+  console.log('⚙️ Configuration complète FedaPay:');
+  console.log('   • Public Key:', config.public_key);
+  console.log('   • Environment:', config.environment);
+  console.log('   • Montant (centimes):', amountInCents);
+  console.log('   • Devise:', fedaPayConfig.transaction.currency);
+  console.log('   • Description:', fedaPayConfig.transaction.description);
+  console.log('   • Client Email:', fedaPayConfig.customer.email);
+  console.log('   • Client Prénom:', fedaPayConfig.customer.firstname);
+  console.log('   • Client Nom:', fedaPayConfig.customer.lastname);
+  console.log('');
+  console.log('📋 Objet fedaPayConfig complet:', fedaPayConfig);
+  console.groupEnd();
+  
   try {
     fedapayWidget.value = window.FedaPay.init('#fedapay-button', fedaPayConfig);
+    console.log('✅ Widget FedaPay initialisé avec succès pour la réservation');
   } catch (error) {
+    console.error('❌ Erreur initialisation FedaPay:', error);
     toast.error('Erreur lors de l\'initialisation du paiement.');
   }
 }
 
 async function handlePaymentSuccess(transaction) {
   try {
+    // 🔍 LOGS FEDAPAY - Traitement Succès
+    console.group('🔄 FEDAPAY - Traitement Succès Réservation');
+    console.log('📨 Transaction reçue:', transaction);
+    console.log('💰 Réservation sélectionnée:', selectedReservation.value);
+    
     // Extraire les données de transaction selon la structure FedaPay
     const transactionId = transaction.id || transaction.transaction_id || `fedapay_${Date.now()}`;
     const amount = transaction.amount || selectedReservation.value.price;
     
+    console.log('🔍 Données extraites:');
+    console.log('   • ID Transaction:', transactionId);
+    console.log('   • Montant:', amount);
+    console.log('   • Type ID:', typeof transactionId);
+    console.log('   • Type Montant:', typeof amount);
+    
     // Validation côté frontend
     if (!transactionId) {
+      console.error('❌ Erreur: ID de transaction manquant');
+      console.groupEnd();
       toast.error('Erreur: ID de transaction manquant.');
       return;
     }
@@ -746,6 +807,8 @@ async function handlePaymentSuccess(transaction) {
     const transactionIdString = String(transactionId);
     
     if (!amount || amount <= 0) {
+      console.error('❌ Erreur: Montant invalide');
+      console.groupEnd();
       toast.error('Erreur: Montant invalide.');
       return;
     }
@@ -758,7 +821,11 @@ async function handlePaymentSuccess(transaction) {
       tmoney_number: selectedReservation.value.tmoney_number || null // Ajouter le numéro TMoney
     };
     
+    console.log('📤 Données envoyées au backend:', paymentData);
+    
     await api.post(`/reservations/${selectedReservation.value.id}/pay-fedapay`, paymentData);
+    
+    console.log('✅ Paiement confirmé par le backend');
     
     // Récupérer la réservation mise à jour
     const res = await api.get(`/reservations/${selectedReservation.value.id}`);
@@ -766,13 +833,16 @@ async function handlePaymentSuccess(transaction) {
     
     // Afficher le reçu
     showReceiptModal.value = true;
-  closePaymentModal();
+    closePaymentModal();
     
     // Rafraîchir la liste des réservations
-  await fetchReservations();
+    await fetchReservations();
     
     toast.success('Paiement effectué avec succès !');
+    console.groupEnd();
   } catch (error) {
+    console.error('❌ Erreur lors de la mise à jour de la réservation:', error);
+    console.groupEnd();
     toast.error('Erreur lors de la mise à jour de la réservation.');
   }
 }

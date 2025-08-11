@@ -647,8 +647,15 @@ class ReservationController extends Controller
         }
         
         // Vérifier que le montant correspond au prix de la réservation
-        if ($request->amount != $reservation->price) {
-            return response()->json(['message' => 'Le montant ne correspond pas au prix de la réservation.'], 422);
+        // Convertir le montant reçu (en centimes) vers FCFA pour la comparaison
+        $amountInFCFA = $request->amount / 100;
+        
+        if (abs($amountInFCFA - $reservation->price) > 1) {
+            return response()->json([
+                'message' => 'Le montant ne correspond pas au prix de la réservation.',
+                'expected' => $reservation->price,
+                'received' => $amountInFCFA
+            ], 422);
         }
         
         try {

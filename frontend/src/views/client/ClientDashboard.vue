@@ -29,43 +29,83 @@
         <!-- Contenu du dashboard -->
         <div v-else class="animate-fade-in-up">
           <!-- Statistiques principales -->
-          <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-12">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
-              <div class="text-4xl font-bold text-orange-400 mb-2">{{ reservations.length }}</div>
-              <div class="text-gray-300 font-semibold">Réservations totales</div>
+              <div class="text-4xl font-bold text-orange-400 mb-2">{{ totalReservations }}</div>
+              <div class="text-gray-300 font-semibold">Total</div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
-              <div class="text-4xl font-bold text-green-400 mb-2">{{ reservationsAVenir.length }}</div>
+              <div class="text-4xl font-bold text-green-400 mb-2">{{ aVenir }}</div>
               <div class="text-gray-300 font-semibold">À venir</div>
             </div>
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
-              <div class="text-4xl font-bold text-purple-400 mb-2">{{ avis.length }}</div>
-              <div class="text-gray-300 font-semibold">Avis laissés</div>
-            </div>
-            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
-              <div class="text-4xl font-bold text-yellow-400 mb-2">{{ annulees }}</div>
-              <div class="text-gray-300 font-semibold">Annulées</div>
-            </div>
-            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
-              <div class="text-4xl font-bold text-gray-300 mb-2">{{ terminees }}</div>
+              <div class="text-4xl font-bold text-purple-400 mb-2">{{ terminees }}</div>
               <div class="text-gray-300 font-semibold">Terminées</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl text-center hover:bg-white/20 transition-all duration-300">
+              <div class="text-4xl font-bold text-blue-400 mb-2">{{ tauxReussite }}%</div>
+              <div class="text-gray-300 font-semibold">Taux réussite</div>
+            </div>
+          </div>
+
+          <!-- Statistiques détaillées par statut -->
+          <div class="grid grid-cols-1 md:grid-cols-7 gap-4 mb-8">
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-yellow-400 mb-1">{{ enAttente }}</div>
+              <div class="text-gray-400 text-sm">En attente</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-blue-400 mb-1">{{ approuvees }}</div>
+              <div class="text-gray-400 text-sm">Approuvées</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-emerald-400 mb-1">{{ payees }}</div>
+              <div class="text-gray-400 text-sm">Payées</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-purple-400 mb-1">{{ terminees }}</div>
+              <div class="text-gray-400 text-sm">Terminées</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-cyan-400 mb-1">{{ enNegociation }}</div>
+              <div class="text-gray-400 text-sm">Négociation</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-red-400 mb-1">{{ rejetees }}</div>
+              <div class="text-gray-400 text-sm">Rejetées</div>
+            </div>
+            <div class="bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center hover:bg-white/10 transition-all duration-300">
+              <div class="text-2xl font-bold text-gray-400 mb-1">{{ annulees }}</div>
+              <div class="text-gray-400 text-sm">Annulées</div>
             </div>
           </div>
 
           <!-- Informations financières -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
-              <h2 class="text-2xl font-bold text-white mb-4">Montant total dépensé</h2>
-              <div class="text-4xl font-bold text-orange-400">{{ totalDepense }} FCFA</div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+              <h3 class="text-lg font-bold text-white mb-2">Total dépensé</h3>
+              <div class="text-3xl font-bold text-orange-400">{{ totalDepensePayee }} FCFA</div>
+              <div class="text-gray-400 text-sm mt-1">Réservations terminées et payées</div>
             </div>
-            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
-              <h2 class="text-2xl font-bold text-white mb-4">Messages envoyés</h2>
-              <div class="text-4xl font-bold text-blue-400">{{ nbMessages }}</div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+              <h3 class="text-lg font-bold text-white mb-2">En cours</h3>
+              <div class="text-3xl font-bold text-blue-400">{{ totalDepenseEnCours }} FCFA</div>
+              <div class="text-gray-400 text-sm mt-1">Approuvées et en négociation</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+              <h3 class="text-lg font-bold text-white mb-2">Moyenne</h3>
+              <div class="text-3xl font-bold text-emerald-400">{{ moyenneParReservation }} FCFA</div>
+              <div class="text-gray-400 text-sm mt-1">Par réservation</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+              <h3 class="text-lg font-bold text-white mb-2">Messages</h3>
+              <div class="text-3xl font-bold text-purple-400">{{ nbMessages }}</div>
+              <div class="text-gray-400 text-sm mt-1">Envoyés</div>
             </div>
           </div>
 
           <!-- Prochaine réservation -->
-          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-12">
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-8">
             <h2 class="text-2xl font-bold text-white mb-6">Prochaine réservation</h2>
             <div v-if="!prochaine" class="text-center py-8">
               <div class="text-gray-400 text-6xl mb-4">🏟️</div>
@@ -104,9 +144,70 @@
             </div>
           </div>
 
+          <!-- Statistiques avancées -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-orange-500/20 to-red-500/20 backdrop-blur-md rounded-2xl p-6 border border-orange-500/30">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Réservations en cours</h3>
+                <div class="text-2xl font-bold text-orange-400">{{ enAttente + approuvees + enNegociation }}</div>
+              </div>
+              <div class="space-y-2 text-sm text-gray-300">
+                <div class="flex justify-between">
+                  <span>En attente</span>
+                  <span class="text-yellow-400">{{ enAttente }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Approuvées</span>
+                  <span class="text-blue-400">{{ approuvees }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>En négociation</span>
+                  <span class="text-cyan-400">{{ enNegociation }}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-green-500/20 to-emerald-500/20 backdrop-blur-md rounded-2xl p-6 border border-green-500/30">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Réservations finalisées</h3>
+                <div class="text-2xl font-bold text-green-400">{{ terminees + payees }}</div>
+              </div>
+              <div class="space-y-2 text-sm text-gray-300">
+                <div class="flex justify-between">
+                  <span>Payées</span>
+                  <span class="text-emerald-400">{{ payees }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Terminées</span>
+                  <span class="text-purple-400">{{ terminees }}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-red-500/20 to-pink-500/20 backdrop-blur-md rounded-2xl p-6 border border-red-500/30">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Réservations annulées</h3>
+                <div class="text-2xl font-bold text-red-400">{{ rejetees + annulees }}</div>
+              </div>
+              <div class="space-y-2 text-sm text-gray-300">
+                <div class="flex justify-between">
+                  <span>Rejetées</span>
+                  <span class="text-red-400">{{ rejetees }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Annulées</span>
+                  <span class="text-pink-400">{{ annulees }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Dernières réservations -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-12">
-            <h2 class="text-2xl font-bold text-white mb-6">Dernières réservations</h2>
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-2xl font-bold text-white">Dernières réservations</h2>
+              <div class="text-gray-400 text-lg">{{ reservations.length }} réservations au total</div>
+            </div>
             <div v-if="reservations.length === 0" class="text-center py-8">
               <p class="text-gray-300 text-lg">Aucune réservation pour l'instant.</p>
             </div>
@@ -116,6 +217,7 @@
                   <tr class="border-b border-white/20">
                     <th class="py-4 px-6 text-left text-white font-bold">Terrain</th>
                     <th class="py-4 px-6 text-left text-white font-bold">Date</th>
+                    <th class="py-4 px-6 text-left text-white font-bold">Heure</th>
                     <th class="py-4 px-6 text-left text-white font-bold">Statut</th>
                     <th class="py-4 px-6 text-left text-white font-bold">Prix</th>
                   </tr>
@@ -124,6 +226,7 @@
                   <tr v-for="r in reservations.slice(0,5)" :key="r.id" class="border-b border-white/10 hover:bg-white/5 transition-all duration-300">
                     <td class="py-4 px-6 text-white">{{ r.terrain?.name || '-' }}</td>
                     <td class="py-4 px-6 text-gray-300">{{ formatDate(r.date) }}</td>
+                    <td class="py-4 px-6 text-gray-300">{{ formatTime(r.start_time) }} - {{ formatTime(r.end_time) }}</td>
                     <td class="py-4 px-6">
                       <span :class="statusClass(r.status)">{{ r.status }}</span>
                     </td>
@@ -136,7 +239,10 @@
 
           <!-- Mes avis -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-12">
-            <h2 class="text-2xl font-bold text-white mb-6">Mes avis</h2>
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-2xl font-bold text-white">Mes avis</h2>
+              <div class="text-gray-400 text-lg">{{ avis.length }} avis laissés</div>
+            </div>
             <div v-if="avis.length === 0" class="text-center py-8">
               <p class="text-gray-300 text-lg">Aucun avis laissé pour l'instant.</p>
             </div>
@@ -149,35 +255,64 @@
             </div>
           </div>
 
-          <!-- Historique de paiement -->
+          <!-- Historique des réservations terminées et payées -->
           <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl mb-12">
-            <h2 class="text-2xl font-bold text-white mb-6">Historique de paiement</h2>
-            <div v-if="paiements.length === 0" class="text-center py-8">
-              <p class="text-gray-300 text-lg">Aucun paiement enregistré.</p>
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-2xl font-bold text-white">Historique des réservations terminées et payées</h2>
+              <div class="text-gray-400 text-lg">{{ totalPaiements }} réservations au total</div>
             </div>
-            <div v-else class="overflow-x-auto">
-              <table class="w-full">
-                <thead>
-                  <tr class="border-b border-white/20">
-                    <th class="py-4 px-6 text-left text-white font-bold">Terrain</th>
-                    <th class="py-4 px-6 text-left text-white font-bold">Date</th>
-                    <th class="py-4 px-6 text-left text-white font-bold">Heure</th>
-                    <th class="py-4 px-6 text-left text-white font-bold">Montant</th>
-                    <th class="py-4 px-6 text-left text-white font-bold">Statut</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="p in paiements" :key="p.id" class="border-b border-white/10 hover:bg-white/5 transition-all duration-300">
-                    <td class="py-4 px-6 text-white">{{ p.terrain?.name || '-' }}</td>
-                    <td class="py-4 px-6 text-gray-300">{{ formatDate(p.date) }}</td>
-                    <td class="py-4 px-6 text-gray-300">{{ formatTime(p.start_time) }} - {{ formatTime(p.end_time) }}</td>
-                    <td class="py-4 px-6 text-orange-400 font-semibold">{{ p.price }} FCFA</td>
-                    <td class="py-4 px-6">
-                      <span :class="statusClass(p.status)">{{ p.status }}</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            
+            <div v-if="paiements.length === 0" class="text-center py-8">
+              <p class="text-gray-300 text-lg">Aucune réservation terminée ou payée pour l'instant.</p>
+            </div>
+            
+            <div v-else>
+              <!-- Tableau des réservations paginées -->
+              <div class="overflow-x-auto mb-6">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-white/20">
+                      <th class="py-4 px-6 text-left text-white font-bold">Terrain</th>
+                      <th class="py-4 px-6 text-left text-white font-bold">Date</th>
+                      <th class="py-4 px-6 text-left text-white font-bold">Heure</th>
+                      <th class="py-4 px-6 text-left text-white font-bold">Montant</th>
+                      <th class="py-4 px-6 text-left text-white font-bold">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="p in paiementsPagination" :key="p.id" class="border-b border-white/10 hover:bg-white/5 transition-all duration-300">
+                      <td class="py-4 px-6 text-white">{{ p.terrain?.name || '-' }}</td>
+                      <td class="py-4 px-6 text-gray-300">{{ formatDate(p.date) }}</td>
+                      <td class="py-4 px-6 text-gray-300">{{ formatTime(p.start_time) }} - {{ formatTime(p.end_time) }}</td>
+                      <td class="py-4 px-6 text-orange-400 font-semibold">{{ p.price }} FCFA</td>
+                      <td class="py-4 px-6">
+                        <span :class="statusClass(p.status)">{{ p.status }}</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              
+              <!-- Pagination -->
+              <div v-if="paiementsPages > 1" class="flex items-center justify-center gap-4">
+                <button 
+                  @click="prevPaiementsPage" 
+                  :disabled="currentPaiementsPage === 1"
+                  class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                  ← Précédent
+                </button>
+                
+                <div class="text-gray-300">
+                  Page {{ currentPaiementsPage }} sur {{ paiementsPages }}
+                </div>
+                
+                <button 
+                  @click="nextPaiementsPage" 
+                  :disabled="currentPaiementsPage === paiementsPages"
+                  class="px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                  Suivant →
+                </button>
+              </div>
             </div>
           </div>
 
@@ -228,12 +363,25 @@ import { useUserStore } from '@/store/user';
 const userStore = useUserStore();
 const reservations = ref([]);
 const avis = ref([]);
-const annulees = ref(0);
+const totalReservations = ref(0);
+const enAttente = ref(0);
+const approuvees = ref(0);
+const payees = ref(0);
 const terminees = ref(0);
-const totalDepense = ref(0);
+const enNegociation = ref(0);
+const rejetees = ref(0);
+const annulees = ref(0);
+const totalDepensePayee = ref(0);
+const totalDepenseEnCours = ref(0);
+const moyenneParReservation = ref(0);
 const prochaine = ref(null);
+const aVenir = ref(0);
+const tauxReussite = ref(0);
 const nbMessages = ref(0);
 const paiements = ref([]);
+const totalPaiements = ref(0);
+const paiementsPages = ref(0);
+const currentPaiementsPage = ref(1);
 const notifications = ref([]);
 const loading = ref(true);
 
@@ -247,35 +395,75 @@ onMounted(async () => {
     const res = dashboardRes.data;
     reservations.value = res.reservations || [];
     avis.value = res.avis || [];
-    annulees.value = res.annulees || 0;
+    totalReservations.value = res.total_reservations || 0;
+    enAttente.value = res.en_attente || 0;
+    approuvees.value = res.approuvees || 0;
+    payees.value = res.payees || 0;
     terminees.value = res.terminees || 0;
-    totalDepense.value = res.total_depense || 0;
+    enNegociation.value = res.en_negociation || 0;
+    rejetees.value = res.rejetees || 0;
+    annulees.value = res.annulees || 0;
+    totalDepensePayee.value = res.total_depense_payee || 0;
+    totalDepenseEnCours.value = res.total_depense_en_cours || 0;
+    moyenneParReservation.value = res.moyenne_par_reservation || 0;
     prochaine.value = res.prochaine || null;
+    aVenir.value = res.a_venir || 0;
+    tauxReussite.value = res.taux_reussite || 0;
     nbMessages.value = res.nb_messages || 0;
     paiements.value = res.paiements || [];
+    totalPaiements.value = res.total_paiements || 0;
+    paiementsPages.value = res.paiements_pages || 0;
+    currentPaiementsPage.value = 1; // Reset à la première page
     notifications.value = notifRes.data || [];
   } catch (e) {
     reservations.value = [];
     avis.value = [];
-    annulees.value = 0;
+    totalReservations.value = 0;
+    enAttente.value = 0;
+    approuvees.value = 0;
+    payees.value = 0;
     terminees.value = 0;
-    totalDepense.value = 0;
+    enNegociation.value = 0;
+    rejetees.value = 0;
+    annulees.value = 0;
+    totalDepensePayee.value = 0;
+    totalDepenseEnCours.value = 0;
+    moyenneParReservation.value = 0;
     prochaine.value = null;
+    aVenir.value = 0;
+    tauxReussite.value = 0;
     nbMessages.value = 0;
     paiements.value = [];
+    totalPaiements.value = 0;
+    paiementsPages.value = 0;
+    currentPaiementsPage.value = 1;
     notifications.value = [];
   } finally {
     loading.value = false;
   }
 });
 
-const reservationsAVenir = computed(() =>
-  reservations.value.filter(r => {
-    const now = new Date();
-    const date = new Date(r.date);
-    return date >= now && ['approuvée', 'payée'].includes(r.status || '');
-  })
-);
+const reservationsAVenir = computed(() => aVenir.value);
+
+// Fonctions de pagination pour l'historique des paiements
+function nextPaiementsPage() {
+  if (currentPaiementsPage.value < paiementsPages.value) {
+    currentPaiementsPage.value++;
+  }
+}
+
+function prevPaiementsPage() {
+  if (currentPaiementsPage.value > 1) {
+    currentPaiementsPage.value--;
+  }
+}
+
+// Réservations paginées pour l'historique
+const paiementsPagination = computed(() => {
+  const start = (currentPaiementsPage.value - 1) * 5;
+  const end = start + 5;
+  return paiements.value.slice(start, end);
+});
 
 function formatDate(dateStr) {
   if (!dateStr) return '-';

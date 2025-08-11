@@ -11,7 +11,26 @@
           <option value="superadmin">Superadmin</option>
         </select>
       </div>
-      <input v-model="search" @input="fetchUsers" type="text" placeholder="Recherche nom ou email" class="border rounded px-3 py-2 w-64" />
+      <div class="flex-1">
+        <label class="block text-sm font-semibold mb-1">Recherche</label>
+        <div class="relative">
+          <input 
+            v-model="search" 
+            @input="handleSearch" 
+            type="text" 
+            placeholder="Rechercher par nom, email ou téléphone..." 
+            class="border rounded px-3 py-2 w-full pl-10 focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+          />
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="text-sm text-gray-600">
+        {{ filteredUsers.length }} utilisateur(s) trouvé(s)
+      </div>
     </div>
     <div class="overflow-x-auto rounded-lg shadow">
       <table class="w-full min-w-[700px] border border-gray-200 bg-white">
@@ -22,6 +41,7 @@
             <th class="p-3 text-left">Email</th>
             <th class="p-3 text-left">Rôle</th>
             <th class="p-3 text-left">Statut</th>
+            <th class="p-3 text-left">Motif de désactivation</th>
             <th class="p-3 text-left">Actions</th>
           </tr>
         </thead>
@@ -35,6 +55,18 @@
               <span v-if="user.deleted_at" class="text-red-600 font-semibold">Supprimé</span>
               <span v-else-if="!user.is_active" class="text-yellow-600 font-semibold">Désactivé</span>
               <span v-else class="text-green-700 font-semibold">Actif</span>
+            </td>
+            <td class="p-3">
+              <div v-if="!user.is_active && user.deactivation_reason" class="max-w-xs">
+                <div class="text-sm text-gray-600 mb-1">
+                  <span class="font-medium">Motif:</span> {{ user.deactivation_reason }}
+                </div>
+                <div class="text-xs text-gray-500">
+                  <span class="font-medium">Date:</span> {{ formatDate(user.deactivated_at) }}
+                </div>
+              </div>
+              <span v-else-if="user.is_active" class="text-gray-400">-</span>
+              <span v-else class="text-gray-400">-</span>
             </td>
             <td class="p-3 flex gap-2">
               <button v-if="!user.deleted_at && user.is_active" @click="openConfirm('deactivate', user)" class="px-3 py-1 rounded bg-yellow-100 text-yellow-800 font-medium hover:bg-yellow-200 border border-yellow-200 transition">Désactiver</button>
@@ -53,8 +85,22 @@
 
     <!-- Modale de confirmation -->
     <div v-if="showModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showModal = false">
-      <div class="bg-white rounded-lg shadow-lg p-8 max-w-sm w-full animate-fade-in">
+      <div class="bg-white rounded-lg shadow-lg p-8 max-w-md w-full animate-fade-in">
         <h2 class="text-lg font-bold mb-4 text-purple-700">Confirmation</h2>
+        
+        <!-- Champ motif de désactivation -->
+        <div v-if="modalAction === 'deactivate'" class="mb-4">
+          <label class="block text-sm font-semibold mb-2 text-gray-700">Motif de désactivation *</label>
+          <textarea 
+            v-model="deactivationReason" 
+            placeholder="Expliquez pourquoi ce compte est désactivé..."
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 resize-none"
+            rows="3"
+            maxlength="1000"
+          ></textarea>
+          <div class="text-xs text-gray-500 mt-1">{{ deactivationReason.length }}/1000 caractères</div>
+        </div>
+        
         <p class="mb-6">
           <template v-if="modalAction === 'activate'">
             Voulez-vous vraiment réactiver le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ?
@@ -69,9 +115,15 @@
             Voulez-vous vraiment restaurer le compte <span class="font-semibold">{{ modalUser?.name }} ({{ modalUser?.email }})</span> ?
           </template>
         </p>
+        
         <div class="flex justify-end gap-3">
           <button @click="closeModal" class="px-4 py-2 rounded bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 border border-gray-200 transition">Annuler</button>
-          <button @click="confirmAction" :class="confirmBtnClass" class="px-4 py-2 rounded font-medium border transition">
+          <button 
+            @click="confirmAction" 
+            :disabled="modalAction === 'deactivate' && !deactivationReason.trim()"
+            :class="confirmBtnClass" 
+            class="px-4 py-2 rounded font-medium border transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {{ confirmBtnText }}
           </button>
         </div>
@@ -89,10 +141,12 @@ const users = ref([]);
 const role = ref('');
 const search = ref('');
 const error = ref('');
+const searchTimeout = ref(null);
 
 const showModal = ref(false);
 const modalAction = ref('');
 const modalUser = ref(null);
+const deactivationReason = ref('');
 const toast = useToast();
 
 const openConfirm = (action, user) => {
@@ -104,6 +158,7 @@ const closeModal = () => {
   showModal.value = false;
   modalAction.value = '';
   modalUser.value = null;
+  deactivationReason.value = '';
 };
 const confirmBtnText = computed(() => {
   switch (modalAction.value) {
@@ -130,7 +185,9 @@ const confirmAction = async () => {
       await api.patch(`/users/${modalUser.value.id}/activate`);
       toast.success('Compte réactivé avec succès !');
     } else if (modalAction.value === 'deactivate') {
-      await api.patch(`/users/${modalUser.value.id}/deactivate`);
+      await api.patch(`/users/${modalUser.value.id}/deactivate`, { 
+        deactivation_reason: deactivationReason.value 
+      });
       toast.success('Compte désactivé avec succès !');
     } else if (modalAction.value === 'delete') {
       await api.delete(`/users/${modalUser.value.id}`);
@@ -160,13 +217,38 @@ const fetchUsers = async () => {
 };
 
 const filteredUsers = computed(() => {
-  if (!search.value) return users.value;
-  const s = search.value.toLowerCase();
-  return users.value.filter(u =>
-    u.name?.toLowerCase().includes(s) ||
-    u.email?.toLowerCase().includes(s)
-  );
+  if (!search.value.trim()) return users.value;
+  
+  const searchTerms = search.value.toLowerCase().trim().split(' ').filter(term => term.length > 0);
+  
+  return users.value.filter(user => {
+    const userText = [
+      user.name || '',
+      user.email || '',
+      user.phone || '',
+      user.role || ''
+    ].join(' ').toLowerCase();
+    
+    // Recherche par mots-clés multiples
+    return searchTerms.every(term => userText.includes(term));
+  });
 });
+
+// Fonction de recherche avec debounce
+const handleSearch = () => {
+  if (searchTimeout.value) {
+    clearTimeout(searchTimeout.value);
+  }
+  searchTimeout.value = setTimeout(() => {
+    // La recherche se fait automatiquement via computed
+  }, 300);
+};
+
+const formatDate = (timestamp) => {
+  if (!timestamp) return '-';
+  const date = new Date(timestamp);
+  return date.toLocaleDateString('fr-FR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+};
 
 onMounted(fetchUsers);
 </script>

@@ -17,14 +17,14 @@
               @change="fetchSubscriptions"
               class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:bg-white/20 focus:border-orange-500 focus:outline-none"
             >
-              <option value="">Tous les statuts</option>
-              <option value="en attente">En attente</option>
-              <option value="approuvée">Approuvée</option>
-              <option value="rejetée">Rejetée</option>
-              <option value="terminée">Terminée</option>
-              <option value="en négociation">En négociation</option>
-              <option value="payée">Payée</option>
-              <option value="annulée">Annulée</option>
+              <option value="" class="bg-white text-green-900">Tous les statuts</option>
+              <option value="en attente" class="bg-white text-green-900">En attente</option>
+              <option value="approuvée" class="bg-white text-green-900">Approuvée</option>
+              <option value="rejetée" class="bg-white text-green-900">Rejetée</option>
+              <option value="terminée" class="bg-white text-green-900">Terminée</option>
+              <option value="en négociation" class="bg-white text-green-900">En négociation</option>
+              <option value="payée" class="bg-white text-green-900">Payée</option>
+              <option value="annulée" class="bg-white text-green-900">Annulée</option>
             </select>
           </div>
         </div>
