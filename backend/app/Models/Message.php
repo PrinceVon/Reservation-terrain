@@ -8,6 +8,7 @@ class Message extends Model
 {
     protected $fillable = [
         'reservation_id',
+        'subscription_id',
         'user_id',
         'content',
     ];
@@ -15,6 +16,11 @@ class Message extends Model
     public function reservation()
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    public function subscription()
+    {
+        return $this->belongsTo(Subscription::class);
     }
 
     public function user()

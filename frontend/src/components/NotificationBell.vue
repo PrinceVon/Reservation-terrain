@@ -71,6 +71,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (window.Echo) {
     window.Echo.leaveChannel('reservations');
+    window.Echo.leaveChannel('subscriptions');
     if (userStore.user?.role === 'admin') {
       window.Echo.leaveChannel(`admin.${userStore.user.location_id}`);
     }
@@ -103,6 +104,37 @@ function setupEchoListener() {
     window.Echo.channel('app-reviews')
       .listen('NewAppReviewEvent', (e) => {
         fetchNotifications();
+      });
+  }
+
+  // Écouter les événements de négociation d'abonnements pour tous les utilisateurs
+  // Les clients écouteront leurs propres abonnements, les admins écouteront ceux de leur localité
+  if (userStore.user.role === 'client') {
+    // Pour les clients, écouter les canaux d'abonnements en négociation
+    // On va utiliser un canal général pour les abonnements
+    window.Echo.channel('subscriptions')
+      .listen('NewMessageEvent', (e) => {
+        // Vérifier si le message concerne un abonnement de l'utilisateur
+        if (e.subscription_id && e.message.user_id !== userStore.user.id) {
+          fetchNotifications();
+        }
+      });
+  } else if (userStore.user.role === 'admin') {
+    // Pour les admins, écouter les canaux d'abonnements de leur localité
+    window.Echo.channel('subscriptions')
+      .listen('NewMessageEvent', (e) => {
+        // Vérifier si le message concerne un abonnement de leur localité
+        if (e.subscription_id) {
+          fetchNotifications();
+        }
+      });
+  } else if (userStore.user.role === 'superadmin') {
+    // Pour les superadmins, écouter tous les événements d'abonnements
+    window.Echo.channel('subscriptions')
+      .listen('NewMessageEvent', (e) => {
+        if (e.subscription_id) {
+          fetchNotifications();
+        }
       });
   }
 }
@@ -211,6 +243,20 @@ async function handleNotificationClick(notification) {
           window.location.href = '/client/subscriptions';
         }
       }
+    } else if (notification.data?.type === 'subscription_accepted') {
+      const subId = notification.data.subscription_id;
+      if (userStore.user?.role === 'admin') {
+        window.location.href = `/admin/subscriptions?highlight=${subId}`;
+      } else if (userStore.user?.role === 'client') {
+        window.location.href = `/client/subscriptions?highlight=${subId}`;
+      }
+    } else if (notification.data?.type === 'subscription_refused') {
+      const subId = notification.data.subscription_id;
+      if (userStore.user?.role === 'admin') {
+        window.location.href = `/admin/subscriptions?highlight=${subId}`;
+      } else if (userStore.user?.role === 'client') {
+        window.location.href = `/client/subscriptions?highlight=${subId}`;
+      }
     } else if (notification.data?.type === 'new_review') {
       // Rediriger vers la page de gestion des avis de terrains
       if (userStore.user?.role === 'admin') {
@@ -220,6 +266,17 @@ async function handleNotificationClick(notification) {
       // Rediriger vers la page de gestion des avis d'application
       if (userStore.user?.role === 'superadmin') {
         window.location.href = '/superadmin/app-reviews';
+      }
+    } else if (notification.data?.type === 'subscription_message') {
+      const subId = notification.data.subscription_id;
+      if (subId) {
+        if (userStore.user?.role === 'admin') {
+          // Ouvrir directement le chat d'abonnement côté admin
+          window.location.href = `/admin/subscriptions?openChat=${subId}`;
+        } else if (userStore.user?.role === 'client') {
+          // Ouvrir directement le chat d'abonnement côté client
+          window.location.href = `/client/subscriptions?openChat=${subId}`;
+        }
       }
     } else if (notification.data?.reservation_id) {
       // Vérifier si c'est une notification de message (contient sender_name ou sender_role)

@@ -18,7 +18,9 @@ class Subscription extends Model
         'start_date',
         'end_date',
         'notes',
-        'rejection_reason'
+        'rejection_reason',
+        'admin_proposed_price',
+        'admin_notes'
     ];
 
     protected $casts = [
@@ -27,7 +29,8 @@ class Subscription extends Model
         'end_time' => 'datetime:H:i',
         'start_date' => 'date',
         'end_date' => 'date',
-        'price_per_month' => 'integer'
+        'price_per_month' => 'integer',
+        'admin_proposed_price' => 'integer'
     ];
 
     public function user()
@@ -43,6 +46,11 @@ class Subscription extends Model
     public function reservations()
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
     }
 
     // Statuts possibles pour les abonnements (mêmes que les réservations)

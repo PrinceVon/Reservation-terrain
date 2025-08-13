@@ -12,6 +12,7 @@ use App\Http\Controllers\AppReviewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SubscriptionNegotiationController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route as FacadesRoute;
 use Illuminate\Support\Facades\Password;
@@ -96,7 +97,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/admin/subscriptions/{id}/reject', [App\Http\Controllers\AdminSubscriptionController::class, 'reject']);
     
     Route::post('/admin/subscriptions/{id}/terminate', [App\Http\Controllers\AdminSubscriptionController::class, 'terminate']);
-Route::get('/admin/subscriptions/{id}/reservations', [App\Http\Controllers\AdminSubscriptionController::class, 'getReservations']);
+    Route::get('/admin/subscriptions/{id}/reservations', [App\Http\Controllers\AdminSubscriptionController::class, 'getReservations']);
 });
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-tmoney', [App\Http\Controllers\PaymentController::class, 'payTmoney']);
 Route::middleware(['auth:sanctum', 'active'])->post('/reservations/{id}/pay-fedapay', [App\Http\Controllers\ReservationController::class, 'payFedaPay']);
@@ -163,4 +164,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // QR Codes pour abonnement
     Route::get('/subscriptions/{id}/qr-token', [App\Http\Controllers\SubscriptionController::class, 'qrToken']);
     Route::post('/subscriptions/qr/scan', [App\Http\Controllers\SubscriptionController::class, 'scanQr']);
+    
+    // Négociation des abonnements
+    Route::post('/subscriptions/{id}/propose-price', [App\Http\Controllers\SubscriptionNegotiationController::class, 'proposePrice']);
+    Route::post('/subscription-negotiations/message', [App\Http\Controllers\SubscriptionNegotiationController::class, 'sendMessage']);
+    Route::patch('/subscriptions/{id}/accept-negotiation', [App\Http\Controllers\SubscriptionNegotiationController::class, 'acceptNegotiation']);
+    Route::patch('/subscriptions/{id}/refuse-negotiation', [App\Http\Controllers\SubscriptionNegotiationController::class, 'refuseNegotiation']);
+    Route::get('/subscriptions/{id}/messages', [App\Http\Controllers\SubscriptionNegotiationController::class, 'getMessages']);
 }); 

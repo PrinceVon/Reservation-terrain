@@ -526,39 +526,81 @@ class SubscriptionController extends Controller
     public function scanQr(Request $request)
     {
         $request->validate(['token' => 'required|string']);
+        
+        \Log::info('Scan QR abonnement - Token reçu', ['token_length' => strlen($request->token)]);
+        
         try {
             $decoded = json_decode(Crypt::decryptString($request->token), true);
+            \Log::info('Scan QR abonnement - Token décodé', ['decoded' => $decoded]);
         } catch (\Exception $e) {
+            \Log::error('Scan QR abonnement - Erreur de décodage', ['error' => $e->getMessage()]);
             return response()->json(['message' => 'QR invalide.'], 422);
         }
+        
         if (!$decoded || empty($decoded['sid'])) {
+            \Log::warning('Scan QR abonnement - Données manquantes', ['decoded' => $decoded]);
             return response()->json(['message' => 'QR non reconnu.'], 422);
         }
-        $subscription = Subscription::with(['terrain.location'])->find($decoded['sid']);
+        
+        $subscription = Subscription::with(['terrain.location', 'user'])->find($decoded['sid']);
         if (!$subscription) {
+            \Log::warning('Scan QR abonnement - Abonnement introuvable', ['sid' => $decoded['sid']]);
             return response()->json(['message' => 'Abonnement introuvable.'], 404);
         }
+        
+        \Log::info('Scan QR abonnement - Abonnement trouvé', [
+            'subscription_id' => $subscription->id,
+            'status' => $subscription->status,
+            'user_id' => $subscription->user_id
+        ]);
+        
         $user = Auth::user();
         // Autorisations: admin local ou superadmin
         if (!($user->role === 'superadmin' || ($user->role === 'admin' && $user->location_id == $subscription->terrain->location->id))) {
+            \Log::warning('Scan QR abonnement - Accès refusé', [
+                'user_role' => $user->role,
+                'user_location_id' => $user->location_id,
+                'subscription_location_id' => $subscription->terrain->location->id
+            ]);
             return response()->json(['message' => 'Accès refusé.'], 403);
         }
+        
         // Si l'abonnement est déjà terminé
         if ($subscription->status === 'terminée') {
+            \Log::info('Scan QR abonnement - Abonnement déjà terminé', ['subscription_id' => $subscription->id]);
             return response()->json(['message' => 'Abonnement déjà terminé'], 409);
         }
+        
         // Il faut que l'abonnement soit payé pour valider les séances
         if ($subscription->status !== 'payée') {
+            \Log::warning('Scan QR abonnement - Statut incorrect', [
+                'subscription_id' => $subscription->id,
+                'status' => $subscription->status,
+                'expected' => 'payée'
+            ]);
             return response()->json(['message' => 'L\'abonnement doit être payé pour valider une séance.'], 409);
         }
+        
         // Marquer uniquement la réservation du jour comme terminée
         $today = Carbon::today()->format('Y-m-d');
         $reservation = \App\Models\Reservation::where('subscription_id', $subscription->id)
             ->where('date', $today)
             ->first();
+            
         if (!$reservation) {
+            \Log::warning('Scan QR abonnement - Aucune séance pour aujourd\'hui', [
+                'subscription_id' => $subscription->id,
+                'date' => $today
+            ]);
             return response()->json(['message' => 'Aucune séance pour aujourd\'hui.'], 404);
         }
+        
+        \Log::info('Scan QR abonnement - Réservation trouvée', [
+            'reservation_id' => $reservation->id,
+            'status' => $reservation->status,
+            'date' => $reservation->date
+        ]);
+        
         if ($reservation->status === 'terminée') {
             // Vérifier si toutes les autres sont terminées
             $remaining = \App\Models\Reservation::where('subscription_id', $subscription->id)
@@ -567,15 +609,29 @@ class SubscriptionController extends Controller
             if ($remaining === 0) {
                 $subscription->status = 'terminée';
                 $subscription->save();
+                \Log::info('Scan QR abonnement - Abonnement terminé', ['subscription_id' => $subscription->id]);
                 return response()->json(['message' => 'Abonnement terminé', 'subscription' => $subscription]);
             }
+            \Log::info('Scan QR abonnement - Séance du jour déjà terminée', ['reservation_id' => $reservation->id]);
             return response()->json(['message' => 'Séance du jour déjà terminée'], 409);
         }
+        
         if (!in_array($reservation->status, ['payée', 'approuvée'])) {
+            \Log::warning('Scan QR abonnement - Statut de réservation incorrect', [
+                'reservation_id' => $reservation->id,
+                'status' => $reservation->status
+            ]);
             return response()->json(['message' => 'La séance doit être approuvée ou payée.'], 409);
         }
+        
         $reservation->status = 'terminée';
         $reservation->save();
+        
+        \Log::info('Scan QR abonnement - Réservation marquée comme terminée', [
+            'reservation_id' => $reservation->id,
+            'subscription_id' => $subscription->id
+        ]);
+        
         // Si toutes les réservations de l'abonnement sont terminées, clore l'abonnement
         $remaining = \App\Models\Reservation::where('subscription_id', $subscription->id)
             ->where('status', '!=', 'terminée')
@@ -583,8 +639,15 @@ class SubscriptionController extends Controller
         if ($remaining === 0) {
             $subscription->status = 'terminée';
             $subscription->save();
+            \Log::info('Scan QR abonnement - Abonnement terminé après validation', ['subscription_id' => $subscription->id]);
             return response()->json(['message' => 'Séance validée, abonnement terminé', 'subscription' => $subscription]);
         }
+        
+        \Log::info('Scan QR abonnement - Séance validée', [
+            'reservation_id' => $reservation->id,
+            'remaining_sessions' => $remaining
+        ]);
+        
         return response()->json(['message' => 'Séance du jour validée', 'reservation' => $reservation]);
     }
 

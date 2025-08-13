@@ -101,6 +101,16 @@
               ✅ Approuver
             </button>
 
+            <!-- Proposer un prix -->
+            <button 
+              v-if="subscription.status === 'en attente'"
+              @click="openProposePriceModal(subscription)"
+              :disabled="processing"
+              class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition-colors duration-200 disabled:opacity-50"
+            >
+              💰 Proposer un prix
+            </button>
+
             <!-- Rejeter -->
             <button 
               v-if="subscription.status === 'en attente'"
@@ -121,6 +131,15 @@
               class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition-colors duration-200 disabled:opacity-50"
             >
               🏁 Terminer
+            </button>
+
+            <!-- Voir la négociation -->
+            <button 
+              v-if="subscription.status === 'en négociation'"
+              @click="viewNegotiation(subscription)"
+              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors duration-200"
+            >
+              💬 Voir la négociation
             </button>
 
             <!-- Voir les réservations -->
@@ -202,6 +221,111 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal de proposition de prix -->
+    <div v-if="showProposePriceModal" class="fixed inset-0 bg-transparent backdrop-blur-sm flex items-center justify-center p-4 z-50" @click.self="showProposePriceModal = false">
+      <div class="bg-slate-800 rounded-2xl p-8 max-w-2xl w-full border border-white/20">
+        <h3 class="text-xl font-bold text-white mb-4">💰 Proposer un prix pour l'abonnement</h3>
+        <p class="text-gray-300 mb-6">
+          Proposez un nouveau prix à ce client. Il pourra l'accepter, le refuser ou négocier.
+        </p>
+
+        <!-- Détails de l'abonnement -->
+        <div v-if="subscriptionToProposePrice" class="bg-white/10 rounded-lg p-4 mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <span class="text-gray-400">Client :</span>
+              <span class="text-white ml-2">{{ subscriptionToProposePrice.user?.name }}</span>
+            </div>
+            <div>
+              <span class="text-gray-400">Prix initial :</span>
+              <span class="text-white ml-2">{{ formatPrice(subscriptionToProposePrice.price_per_month) }} FCFA/mois</span>
+            </div>
+            <div>
+              <span class="text-gray-400">Terrain :</span>
+              <span class="text-white ml-2">{{ subscriptionToProposePrice.terrain?.name }}</span>
+            </div>
+            <div>
+              <span class="text-gray-400">Localité :</span>
+              <span class="text-white ml-2">{{ subscriptionToProposePrice.terrain?.location?.name }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulaire -->
+        <div class="space-y-4">
+          <!-- Prix proposé -->
+          <div>
+            <label class="block text-white font-semibold mb-2">Nouveau prix mensuel (FCFA)</label>
+            <div class="relative">
+              <input
+                v-model="proposedPrice"
+                type="number"
+                min="0"
+                class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-yellow-500 focus:outline-none"
+                placeholder="Entrez le nouveau prix"
+              />
+              <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-yellow-400 font-bold">
+                FCFA
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes admin -->
+          <div>
+            <label class="block text-white font-semibold mb-2">Notes internes (optionnel)</label>
+            <textarea
+              v-model="adminNotes"
+              placeholder="Notes pour l'équipe..."
+              rows="2"
+              class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-yellow-500 focus:outline-none resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Message au client -->
+          <div>
+            <label class="block text-white font-semibold mb-2">Message au client *</label>
+            <textarea
+              v-model="clientMessage"
+              placeholder="Expliquez pourquoi vous proposez ce prix..."
+              rows="3"
+              class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:bg-white/20 focus:border-yellow-500 focus:outline-none resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-3 mt-6">
+          <button 
+            @click="closeProposePriceModal"
+            class="flex-1 px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition-colors duration-200"
+          >
+            Annuler
+          </button>
+          <button 
+            @click="confirmProposePrice"
+            :disabled="!canProposePrice || processing"
+            class="flex-1 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition-colors duration-200 disabled:opacity-50"
+          >
+            {{ processing ? 'Traitement...' : 'Proposer le prix' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Modal de chat de négociation -->
+  <div v-if="showNegotiationChat" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showNegotiationChat = false"></div>
+    <div class="relative bg-slate-900 rounded-2xl border border-white/20 shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between p-4 border-b border-white/10">
+        <h3 class="text-white font-bold text-lg">Négociation d'abonnement</h3>
+        <button @click="showNegotiationChat = false" class="text-white/80 hover:text-white">✖</button>
+      </div>
+      <div class="flex-1 overflow-hidden">
+        <SubscriptionNegotiationChat v-if="selectedNegotiation" :subscription-id="selectedNegotiation.id" class="w-full h-full overflow-y-auto" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -210,6 +334,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import api from '@/plugins/axios';
+import SubscriptionNegotiationChat from '@/components/SubscriptionNegotiationChat.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -227,6 +352,17 @@ const showRejectModal = ref(false);
 const subscriptionToReject = ref(null);
 const rejectionReason = ref('');
 const customRejectionReason = ref('');
+
+// Modal de proposition de prix
+const showProposePriceModal = ref(false);
+const subscriptionToProposePrice = ref(null);
+const proposedPrice = ref('');
+const adminNotes = ref('');
+const clientMessage = ref('');
+
+// Modal chat négociation
+const showNegotiationChat = ref(false);
+const selectedNegotiation = ref(null);
 
 // Motifs prédéfinis
 const predefinedReasons = ref([
@@ -248,9 +384,22 @@ const canReject = computed(() => {
   return rejectionReason.value && (rejectionReason.value !== 'custom' || customRejectionReason.value.trim());
 });
 
+const canProposePrice = computed(() => {
+  return proposedPrice.value > 0 && clientMessage.value.trim();
+});
+
 // Méthodes
 onMounted(async () => {
   await fetchSubscriptions();
+  // Ouvrir automatiquement la messagerie si demandé
+  const openChatId = route.query.openChat;
+  if (openChatId) {
+    const sub = subscriptions.value.find(s => String(s.id) === String(openChatId));
+    if (sub) {
+      viewNegotiation(sub);
+      router.replace({ query: {} });
+    }
+  }
   
   // Vérifier si on doit mettre en surbrillance un abonnement
   const highlightId = route.query.highlight;
@@ -416,6 +565,55 @@ async function terminateSubscription(subscription) {
 
 function viewReservations(subscription) {
   router.push(`/admin/subscriptions/${subscription.id}/reservations`);
+}
+
+function viewNegotiation(subscription) {
+  selectedNegotiation.value = subscription;
+  showNegotiationChat.value = true;
+}
+
+// Méthodes pour la proposition de prix
+function openProposePriceModal(subscription) {
+  subscriptionToProposePrice.value = subscription;
+  proposedPrice.value = '';
+  adminNotes.value = '';
+  clientMessage.value = '';
+  showProposePriceModal.value = true;
+}
+
+function closeProposePriceModal() {
+  showProposePriceModal.value = false;
+  subscriptionToProposePrice.value = null;
+  proposedPrice.value = '';
+  adminNotes.value = '';
+  clientMessage.value = '';
+}
+
+async function confirmProposePrice() {
+  if (!canProposePrice.value) return;
+  
+  processing.value = true;
+  try {
+    const res = await api.post(`/subscriptions/${subscriptionToProposePrice.value.id}/propose-price`, {
+      proposed_price: parseInt(proposedPrice.value),
+      notes: adminNotes.value.trim() || null,
+      message: clientMessage.value.trim()
+    });
+    
+    // Mettre à jour l'abonnement dans la liste
+    const index = subscriptions.value.findIndex(s => s.id === subscriptionToProposePrice.value.id);
+    if (index !== -1) {
+      subscriptions.value[index] = res.data.subscription;
+    }
+    
+    toast.success('Prix proposé avec succès ! L\'abonnement est maintenant en négociation.');
+    closeProposePriceModal();
+  } catch (error) {
+    console.error('Erreur lors de la proposition de prix:', error);
+    toast.error('Erreur lors de la proposition de prix');
+  } finally {
+    processing.value = false;
+  }
 }
 
 // Utilitaires

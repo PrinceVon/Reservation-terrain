@@ -11,6 +11,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Message;
 use App\Models\Reservation;
+use App\Models\Subscription;
 
 class NewMessageEvent implements ShouldBroadcast
 {
@@ -18,14 +19,23 @@ class NewMessageEvent implements ShouldBroadcast
 
     public $message;
     public $reservation;
+    public $subscription;
 
     /**
      * Create a new event instance.
      */
-    public function __construct(Message $message, Reservation $reservation)
+    public function __construct(Message $message, $context)
     {
         $this->message = $message;
-        $this->reservation = $reservation;
+        
+        // Déterminer le type de contexte (réservation ou abonnement)
+        if ($context instanceof Reservation) {
+            $this->reservation = $context;
+            $this->subscription = null;
+        } elseif ($context instanceof Subscription) {
+            $this->subscription = $context;
+            $this->reservation = null;
+        }
     }
 
     /**
@@ -35,9 +45,18 @@ class NewMessageEvent implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        return [
-            new PrivateChannel('reservation.' . $this->reservation->id),
-        ];
+        if ($this->reservation) {
+            return [
+                new PrivateChannel('reservation.' . $this->reservation->id),
+            ];
+        } elseif ($this->subscription) {
+            return [
+                new PrivateChannel('subscription.' . $this->subscription->id),
+                new Channel('subscriptions'), // Canal général pour les notifications
+            ];
+        }
+        
+        return [];
     }
 
     /**
@@ -45,10 +64,20 @@ class NewMessageEvent implements ShouldBroadcast
      */
     public function broadcastWith(): array
     {
-        return [
-            'message' => $this->message->load('user'),
-            'reservation_id' => $this->reservation->id,
-            'type' => 'new_message'
-        ];
+        if ($this->reservation) {
+            return [
+                'message' => $this->message->load('user'),
+                'reservation_id' => $this->reservation->id,
+                'type' => 'new_message'
+            ];
+        } elseif ($this->subscription) {
+            return [
+                'message' => $this->message->load('user'),
+                'subscription_id' => $this->subscription->id,
+                'type' => 'new_message'
+            ];
+        }
+        
+        return [];
     }
 } 

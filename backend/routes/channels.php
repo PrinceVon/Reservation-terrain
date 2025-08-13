@@ -45,4 +45,30 @@ Broadcast::channel('reservation.{reservationId}', function ($user, $reservationI
     }
     
     return false;
+});
+
+// Canal pour les messages de négociation d'un abonnement
+Broadcast::channel('subscription.{subscriptionId}', function ($user, $subscriptionId) {
+    $subscription = \App\Models\Subscription::find($subscriptionId);
+    if (!$subscription) {
+        return false;
+    }
+    
+    // Le client peut écouter ses propres abonnements
+    if ($user->id === $subscription->user_id) {
+        return true;
+    }
+    
+    // Les admins de la localité peuvent écouter
+    if ($user->role === 'admin' && $user->location_id == $subscription->terrain->location_id) {
+        return true;
+    }
+    // Superadmin n'intervient pas dans la négociation d'abonnement
+    return false;
+});
+
+// Canal général pour les abonnements (pour les notifications)
+Broadcast::channel('subscriptions', function ($user) {
+    // Tous les utilisateurs authentifiés peuvent écouter ce canal
+    return true;
 }); 

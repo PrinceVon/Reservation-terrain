@@ -207,6 +207,15 @@
 
                        <!-- Actions -->
                         <div class="flex flex-col sm:flex-row gap-2 lg:flex-col">
+                         <!-- Bouton de négociation pour les abonnements en négociation -->
+                         <button
+                           v-if="subscription.status === 'en négociation'"
+                           @click="openNegotiationChat(subscription)"
+                           class="px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg font-semibold hover:bg-blue-500/30 transition-all duration-300"
+                         >
+                           💬 Négocier
+                         </button>
+                         
                          <!-- <button
                            @click="editSubscription(subscription)"
                            class="px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg font-semibold hover:bg-blue-500/30 transition-all duration-300"
@@ -708,10 +717,41 @@
        </div>
      </div>
    </div>
+
+   <!-- Modal de chat de négociation -->
+   <div v-if="showNegotiationChat" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+     <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showNegotiationChat = false"></div>
+     <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col">
+       <div class="p-6 border-b border-white/10 flex-shrink-0">
+         <div class="flex items-center justify-between">
+           <div class="flex items-center gap-4">
+             <div class="w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg">
+               <span class="text-2xl">💬</span>
+             </div>
+             <div>
+               <h2 class="text-2xl font-black text-white">Négociation d'abonnement</h2>
+               <p class="text-gray-300">Négociez avec l'administrateur</p>
+             </div>
+           </div>
+           <button
+             @click="showNegotiationChat = false"
+             class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/20 transition-all duration-300"
+           >
+             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+             </svg>
+           </button>
+         </div>
+       </div>
+       <div class="flex-1 overflow-hidden">
+         <SubscriptionNegotiationChat v-if="selectedNegotiation" :subscription-id="selectedNegotiation.id" class="w-full h-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100" />
+       </div>
+     </div>
+   </div>
  </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick } from 'vue';
+import { ref, onMounted, computed, nextTick, onUnmounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useToast } from 'vue-toastification';
 import { useRoute, useRouter } from 'vue-router';
@@ -721,7 +761,8 @@ import { getFedaPayConfig } from '@/config/fedapay';
 import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import logoImg from '@/assets/images/Five_city_logo-modified_2.png';
-import { convertToFedaPayAmount } from '@/utils/fedapay';
+import SubscriptionNegotiationChat from '@/components/SubscriptionNegotiationChat.vue';
+import Echo from '@/plugins/echo.js';
 
 const userStore = useUserStore();
 const toast = useToast();
@@ -745,6 +786,10 @@ const showDeleteModal = ref(false);
 const showConflictModal = ref(false);
 const subscriptionToDelete = ref(null);
 const terrains = ref([]);
+
+// Chat de négociation
+const showNegotiationChat = ref(false);
+const selectedNegotiation = ref(null);
 const priceCalculation = ref(null);
 const conflictDetails = ref(null);
 const isCreating = ref(false);
@@ -795,6 +840,15 @@ onMounted(async () => {
     fetchSubscriptions(),
     fetchTerrains()
   ]);
+  // Ouvrir automatiquement une messagerie d'abonnement si demandé
+  const openChat = route.query.openChat;
+  if (openChat) {
+    const sub = subscriptions.value.find(s => String(s.id) === String(openChat));
+    if (sub) {
+      openNegotiationChat(sub);
+      router.replace({ query: {} });
+    }
+  }
 
   // Surbrillance via query param
   const highlight = route.query.highlight;
@@ -816,7 +870,46 @@ onMounted(async () => {
       router.replace({ query: {} });
     }
   }
+
+  // Configurer les listeners Echo pour les notifications en temps réel
+  setupEchoListeners();
 });
+
+onUnmounted(() => {
+  // Nettoyer les listeners Echo
+  if (window.Echo) {
+    // Nettoyer les canaux d'abonnements
+    subscriptions.value.forEach(subscription => {
+      if (subscription.status === 'en négociation') {
+        window.Echo.leaveChannel(`subscription.${subscription.id}`);
+      }
+    });
+  }
+});
+
+function setupEchoListeners() {
+  if (!window.Echo || !userStore.user) return;
+
+  // Écouter les messages de négociation pour les abonnements de l'utilisateur
+  subscriptions.value.forEach(subscription => {
+    if (subscription.status === 'en négociation') {
+      window.Echo.private(`subscription.${subscription.id}`)
+        .listen('NewMessageEvent', (e) => {
+          console.log('Nouveau message d\'abonnement reçu:', e);
+          // Rafraîchir les abonnements pour mettre à jour l'interface
+          fetchSubscriptions();
+          
+          // Si c'est un message de l'admin (proposition de prix), mettre en surbrillance
+          if (e.message.user.role === 'admin' || e.message.user.role === 'superadmin') {
+            highlightedSubscriptionId.value = subscription.id;
+            setTimeout(() => {
+              highlightedSubscriptionId.value = null;
+            }, 4000);
+          }
+        });
+    }
+  });
+}
 
 async function fetchSubscriptions() {
   loading.value = true;
@@ -832,6 +925,9 @@ async function fetchSubscriptions() {
         } catch {}
       }
     }
+    
+    // Mettre à jour les listeners Echo après avoir chargé les abonnements
+    setupEchoListeners();
   } catch (e) {
     subscriptions.value = [];
   } finally {
@@ -1083,13 +1179,16 @@ async function handleSubscriptionPaymentComplete(reason) {
   
   try {
     const transactionId = String(reason.transaction.id || `fedapay_${Date.now()}`);
-    const amount = Math.round(selectedSubscription.value.price_per_month);
+    const amount = reason.transaction.amount || selectedSubscription.value.price_per_month;
     
-
+    console.log('🔍 Données FedaPay Abonnement:');
+    console.log('   • ID Transaction:', transactionId);
+    console.log('   • Montant:', amount);
+    console.log('   • Prix attendu (FCFA):', selectedSubscription.value.price_per_month);
     
     await api.post(`/subscriptions/${selectedSubscription.value.id}/pay-fedapay`, { 
       transaction_id: transactionId, 
-      amount, 
+      amount: amount, // Montant direct de FedaPay
       status: 'payée', 
       tmoney_number: tmoneyNumber.value || null 
     });
@@ -1266,6 +1365,12 @@ async function toggleSubscriptionStatus(subscriptionId, newStatus) {
 function openDeleteModal(subscription) {
   subscriptionToDelete.value = subscription;
   showDeleteModal.value = true;
+}
+
+// Chat de négociation
+function openNegotiationChat(subscription) {
+  selectedNegotiation.value = subscription;
+  showNegotiationChat.value = true;
 }
 
 function closeDeleteModal() {

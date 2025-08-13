@@ -647,8 +647,7 @@ class ReservationController extends Controller
         }
         
         // Vérifier que le montant correspond au prix de la réservation
-        // Convertir le montant reçu (en centimes) vers FCFA pour la comparaison
-        $amountInFCFA = $request->amount / 100;
+        $amountInFCFA = $request->amount;
         
         if (abs($amountInFCFA - $reservation->price) > 1) {
             return response()->json([

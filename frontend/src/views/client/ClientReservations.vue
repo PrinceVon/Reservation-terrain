@@ -93,7 +93,7 @@
                 @click="openPayment(r)"
                 class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-105"
               >
-                Payer par Mixx by Yas
+                Faire le paiement
               </button>
             </template>
 
@@ -177,7 +177,7 @@
             <input
               v-model="selectedReservation.tmoney_number"
               type="text"
-              placeholder="Entrez votre numéro TMoney"
+              placeholder="Entrez votre numéro de téléphone"
               class="w-full px-4 py-3 text-lg border-2 border-purple-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300"
             />
             <p class="text-sm text-gray-400 mt-2">Ce numéro sera utilisé pour le paiement mobile</p>
@@ -282,7 +282,7 @@
                   <span class="text-white font-semibold">{{ receiptReservation.transaction_id }}</span>
                 </div>
                 <div v-if="receiptReservation.tmoney_number" class="flex justify-between">
-                  <span class="text-gray-300">Numéro TMoney :</span>
+                  <span class="text-gray-300">Numéro de téléphone :</span>
                   <span class="text-white font-semibold">{{ receiptReservation.tmoney_number }}</span>
                 </div>
                 <div class="flex justify-between">
@@ -464,7 +464,6 @@ import QrcodeVue from 'qrcode.vue';
 import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
 import { getFedaPayConfig } from '@/config/fedapay';
-import { convertToFedaPayAmount } from '@/utils/fedapay';
 
 const userStore = useUserStore();
 const toast = useToast();
@@ -696,14 +695,11 @@ function createFedaPayWidget() {
   // Initialiser FedaPay avec la configuration
   const config = getFedaPayConfig();
   
-  // Convertir le montant en centimes (FedaPay attend un nombre entier)
-  const amountInCents = convertToFedaPayAmount(selectedReservation.value.price);
-  
   const fedaPayConfig = {
     public_key: config.public_key,
     environment: config.environment,
     transaction: {
-      amount: amountInCents, // Montant en centimes (nombre entier)
+      amount: selectedReservation.value.price, // Montant direct en FCFA
       description: `Réservation terrain ${selectedReservation.value.terrain?.name || 'Terrain'}`,
       currency: 'XOF'
     },
@@ -751,15 +747,11 @@ function createFedaPayWidget() {
   console.log('⏰ Heure début:', selectedReservation.value.start_time);
   console.log('⏰ Heure fin:', selectedReservation.value.end_time);
   console.log('💰 Prix (FCFA):', selectedReservation.value.price);
-  console.log('🔄 Conversion FCFA → Centimes:');
-  console.log('   • Montant FCFA:', selectedReservation.value.price);
-  console.log('   • Montant Centimes:', amountInCents);
-  console.log('   • Formule: Math.round(', selectedReservation.value.price, '× 100)');
   console.log('');
   console.log('⚙️ Configuration complète FedaPay:');
   console.log('   • Public Key:', config.public_key);
   console.log('   • Environment:', config.environment);
-  console.log('   • Montant (centimes):', amountInCents);
+  console.log('   • Montant (FCFA):', selectedReservation.value.price);
   console.log('   • Devise:', fedaPayConfig.transaction.currency);
   console.log('   • Description:', fedaPayConfig.transaction.description);
   console.log('   • Client Email:', fedaPayConfig.customer.email);
@@ -816,9 +808,9 @@ async function handlePaymentSuccess(transaction) {
     // Mettre à jour la réservation côté serveur
     const paymentData = {
       transaction_id: transactionIdString,
-      amount: amount,
+      amount: amount, // Montant direct de FedaPay
       status: 'payée',
-      tmoney_number: selectedReservation.value.tmoney_number || null // Ajouter le numéro TMoney
+      tmoney_number: selectedReservation.value.tmoney_number || null
     };
     
     console.log('📤 Données envoyées au backend:', paymentData);
