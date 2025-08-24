@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue';
 import api from '@/plugins/axios';
 import { Carousel, Slide, Pagination, Navigation } from 'vue3-carousel';
 import 'vue3-carousel/dist/carousel.css';
+import imgGazon from '@/assets/images/gazon.jpeg';
+
 
 const terrains = ref([]);
 const loading = ref(true);
@@ -65,7 +67,7 @@ onMounted(async () => {
       <!-- Background animé -->
           <div class="absolute inset-0">
           <div class="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-red-500/20"></div>
-          <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-20"></div>
+          <div class="absolute inset-0 bg-cover bg-center opacity-20" :style="{ backgroundImage: `url(${imgGazon})` }"></div>
           <div class="absolute inset-0 bg-black/60"></div>
         </div>
       
@@ -382,6 +384,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+
 /* Animations personnalisées */
 @keyframes float {
   0%, 100% { transform: translateY(0px); }

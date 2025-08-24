@@ -1,4 +1,5 @@
 import axios from 'axios';
+import errorHandler from '@/utils/errorHandler';
 
 const api = axios.create({
   baseURL: '/api', 
@@ -16,24 +17,42 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   response => response,
   error => {
+    // Gestion des erreurs HTTP avec le gestionnaire centralisé
     if (error.response?.status === 401) {
       // Vérifier si c'est une tentative de login
       const isLoginAttempt = error.config?.url?.includes('/login');
       
       // Ne rediriger que si ce n'est PAS une tentative de login ET qu'on n'est pas déjà sur la page de login
       if (!isLoginAttempt && window.location.pathname !== '/login') {
-        // Nettoyer le token invalide
-        localStorage.removeItem('access_token');
-        // Rediriger vers login seulement si on n'y est pas déjà
-        window.location.href = '/login';
+        errorHandler.handleAuthError(error);
+        return Promise.reject(error);
       }
     }
-    // SUPPRIMÉ: La redirection automatique en cas d'erreur 403
-    // if (error.response?.status === 403 && error.response?.data?.message?.includes('désactivé')) {
-    //   localStorage.removeItem('access_token');
-    //   localStorage.setItem('account_deactivated', '1');
-    //   window.location.href = '/login';
-    // }
+    
+    // Gestion des erreurs 403 (accès interdit)
+    if (error.response?.status === 403) {
+      errorHandler.handleHttpError(error);
+      return Promise.reject(error);
+    }
+    
+    // Gestion des erreurs 404 (ressource non trouvée)
+    if (error.response?.status === 404) {
+      errorHandler.handleHttpError(error);
+      return Promise.reject(error);
+    }
+    
+    // Gestion des erreurs 500 (erreur serveur)
+    if (error.response?.status >= 500) {
+      errorHandler.handleHttpError(error);
+      return Promise.reject(error);
+    }
+    
+    // Gestion des erreurs de réseau
+    if (!error.response) {
+      errorHandler.handleHttpError(error);
+      return Promise.reject(error);
+    }
+    
     return Promise.reject(error);
   }
 );

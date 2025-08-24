@@ -218,6 +218,52 @@ const router = createRouter({
       component: () => import('@/views/ResetPasswordView.vue'),
       meta: { guest: true }
     },
+    
+    // Routes d'erreur
+    {
+      path: '/error/404',
+      name: 'error-404',
+      component: () => import('@/views/errors/Error404.vue'),
+    },
+    {
+      path: '/error/500',
+      name: 'error-500',
+      component: () => import('@/views/errors/Error500.vue'),
+    },
+    {
+      path: '/error/403',
+      name: 'error-403',
+      component: () => import('@/views/errors/Error403.vue'),
+    },
+    {
+      path: '/error/401',
+      name: 'error-401',
+      component: () => import('@/views/errors/Error401.vue'),
+    },
+    {
+      path: '/error/network',
+      name: 'error-network',
+      component: () => import('@/views/errors/ErrorNetwork.vue'),
+    },
+    {
+      path: '/error',
+      name: 'error-generic',
+      component: () => import('@/views/errors/ErrorGeneric.vue'),
+    },
+    
+    // Route de test des erreurs (à supprimer en production)
+    {
+      path: '/test-errors',
+      name: 'error-test',
+      component: () => import('@/views/ErrorTest.vue'),
+    },
+    
+    // Route catch-all pour les pages non trouvées
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/errors/Error404.vue'),
+    },
   ],
 })
 

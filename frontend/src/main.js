@@ -12,6 +12,7 @@ import * as directives from 'vuetify/directives'
 import './plugins/echo.js'
 import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
+import errorHandler from '@/utils/errorHandler'
 
 const vuetify = createVuetify({
   components,
@@ -19,6 +20,10 @@ const vuetify = createVuetify({
 })
 
 const app = createApp(App)
+
+// Initialiser le gestionnaire d'erreurs
+errorHandler.init();
+errorHandler.setRouter(router);
 
 app.use(createPinia())
 app.use(router)

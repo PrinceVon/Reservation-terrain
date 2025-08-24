@@ -547,7 +547,7 @@
              </div>
              
              <!-- Montant restant à payer -->
-             <div v-if="calculateRemainingAmount(subscriptionToDelete) > 0" class="mt-4 p-3 bg-orange-500/10 border border-orange-500/20 rounded-lg">
+             <!-- <div v-if="calculateRemainingAmount(subscriptionToDelete) > 0" class="mt-4 p-3 bg-orange-500/10 border border-orange-500/20 rounded-lg">
                <div class="flex items-center justify-between">
                  <span class="text-orange-300 font-medium">Montant restant :</span>
                  <span class="text-orange-400 font-bold text-lg">{{ formatPrice(calculateRemainingAmount(subscriptionToDelete)) }} FCFA</span>
@@ -555,7 +555,7 @@
                <p class="text-orange-300 text-sm mt-1">
                  Ce montant sera facturé pour les jours restants du mois en cours.
                </p>
-             </div>
+             </div> -->
            </div>
          </div>
 

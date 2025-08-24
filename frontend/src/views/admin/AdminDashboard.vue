@@ -3,7 +3,7 @@
     <!-- Background animé -->
     <div class="absolute inset-0 pointer-events-none">
       <div class="absolute inset-0 bg-gradient-to-r from-orange-500/10 to-red-500/10"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-10"></div>
+      <div class="absolute inset-0 bg-cover bg-center opacity-10" :style="{ backgroundImage: `url(${imgTete})` }"></div>
       <div class="absolute inset-0 bg-black/20"></div>
     </div>
 
@@ -76,7 +76,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20 shadow-2xl">
               <h2 class="text-2xl font-bold text-white mb-6">Réservations par mois</h2>
-              <div class="bg-white/5 rounded-xl p-4">
+              <div class="bg-black/5 rounded-xl p-4">
                 <apexchart type="bar" height="300" :options="barOptions" :series="barSeries" />
               </div>
             </div>
@@ -119,9 +119,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import AdminReservations from './AdminReservations.vue';
-import ApexCharts from 'apexcharts';
 import VueApexCharts from 'vue3-apexcharts';
 import api from '@/plugins/axios';
+import imgTete from '@/assets/images/0603889249631-web-tete.jpg';
+
 
 const stats = ref({
   total_reservations: 0,

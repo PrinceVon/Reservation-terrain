@@ -3,7 +3,7 @@
     <!-- Background animé avec parallax -->
     <div class="absolute inset-0">
       <div class="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-red-500/20"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1551698618-1dfe5d97d256?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-30 animate-pulse"></div>
+      <div class="absolute inset-0 bg-cover bg-center opacity-30 animate-pulse" :style="{ backgroundImage: `url(${imgGazon})` }"></div>
       <div class="absolute inset-0 bg-black/50"></div>
       <!-- Particules flottantes -->
       <div class="absolute inset-0 overflow-hidden">
@@ -180,8 +180,11 @@
     <!-- Partie droite : illustration spectaculaire -->
     <div class="hidden lg:flex flex-1 relative overflow-hidden">
       <div class="absolute inset-0 bg-gradient-to-br from-orange-500/30 to-red-500/30"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1551698618-1dfe5d97d256?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-40"></div>
-      <div class="absolute inset-0 bg-black/30"></div>
+      <div
+    class="absolute inset-0 bg-cover bg-center opacity-40"
+    :style="{ backgroundImage: `url(${img888})` }"
+  ></div>      
+  <div class="absolute inset-0 bg-black/30"></div>
       
       <!-- Contenu de la partie droite -->
       <div class="relative z-10 flex flex-col justify-center items-center text-center text-white p-12">
@@ -241,6 +244,9 @@
 import { ref } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useRouter } from 'vue-router';
+import img888 from '@/assets/images/888.jpg';
+import imgGazon from '@/assets/images/gazon.jpeg';
+
 
 const name = ref('');
 const email = ref('');

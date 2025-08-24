@@ -544,6 +544,18 @@ class ReservationController extends Controller
         }
         $reservation->status = 'terminée';
         $reservation->save();
+        
+        // Notifier le client que sa réservation a été terminée
+        try {
+            $reservation->user->notify(new \App\Notifications\ReservationCompletedNotification($reservation));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Erreur lors de la notification client pour réservation terminée', [
+                'user_id' => $reservation->user_id,
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage()
+            ]);
+        }
+        
         return response()->json($reservation->load(['terrain.location','user']));
     }
 
@@ -603,6 +615,18 @@ class ReservationController extends Controller
         }
         $reservation->status = 'terminée';
         $reservation->save();
+        
+        // Notifier le client que sa réservation a été terminée
+        try {
+            $reservation->user->notify(new \App\Notifications\ReservationCompletedNotification($reservation));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Erreur lors de la notification client pour réservation terminée', [
+                'user_id' => $reservation->user_id,
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage()
+            ]);
+        }
+        
         return response()->json([
             'message' => 'Réservation validée et terminée.',
             'reservation' => $reservation->load(['terrain.location','user'])

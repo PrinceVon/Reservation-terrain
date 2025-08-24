@@ -3,7 +3,7 @@
     <!-- Background animé -->
     <div class="absolute inset-0">
       <div class="absolute inset-0 bg-gradient-to-r from-orange-500/10 to-red-500/10"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-10"></div>
+      <div class="absolute inset-0 bg-cover bg-center opacity-10" :style="{ backgroundImage: `url(${imgAvif})` }"></div>
       <div class="absolute inset-0 bg-black/20"></div>
     </div>
 
@@ -301,6 +301,8 @@ import { ref, computed } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
+import imgAvif from '@/assets/images/photo-1574629810360-7efbbe195018.avif';
+
 
 const userStore = useUserStore();
 const router = useRouter();

@@ -184,7 +184,8 @@
           </div>
 
           <!-- Bouton FedaPay -->
-          <div id="fedapay-container" class="w-full"></div>
+          <div id="fedapay-container" class="w-full">           
+          </div>
 
           <div class="flex gap-4 pt-4">
             <button

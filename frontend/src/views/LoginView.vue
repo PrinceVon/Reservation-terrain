@@ -3,7 +3,7 @@
     <!-- Background animé avec parallax -->
     <div class="absolute inset-0">
       <div class="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-red-500/20"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-30 animate-pulse"></div>
+      <div class="absolute inset-0 bg-cover bg-center opacity-30 animate-pulse" :style="{ backgroundImage: `url(${imgTete})` }"></div>
       <div class="absolute inset-0 bg-black/50"></div>
       <!-- Particules flottantes -->
       <div class="absolute inset-0 overflow-hidden">
@@ -163,7 +163,7 @@
     <!-- Partie droite : illustration spectaculaire -->
     <div class="hidden lg:flex flex-1 relative overflow-hidden">
       <div class="absolute inset-0 bg-gradient-to-br from-orange-500/30 to-red-500/30"></div>
-      <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-40"></div>
+      <div class="absolute inset-0 bg-cover bg-center opacity-40" :style="{ backgroundImage: `url(${imgAvif})` }"></div>
       <div class="absolute inset-0 bg-black/30"></div>
       
       <!-- Contenu de la partie droite -->
@@ -202,6 +202,9 @@
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useRouter, useRoute } from 'vue-router';
+import imgTete from '@/assets/images/0603889249631-web-tete.jpg';
+import imgAvif from '@/assets/images/photo-1638868699118-73af322e79c9.avif';
+
 
 const email = ref('');
 const password = ref('');

@@ -151,8 +151,9 @@
         <!-- Boutons d'action -->
         <div class="flex flex-col md:flex-row gap-4 pt-6">
           <button
-            type="submit"
+            type="button"
             :disabled="slotConflict || loading || !canSubmit"
+            @click="openConfirmationModal"
             class="flex-1 px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-bold text-lg hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg transform hover:scale-105"
           >
             <span v-if="loading" class="flex items-center justify-center gap-2">
@@ -255,7 +256,7 @@
               <div class="flex gap-4 mt-10">
                 <button
                   @click="closeNegotiationModal"
-                  class="flex-1 px-8 py-5 bg-gray-200 text-gray-700 font-bold text-lg rounded-2xl hover:bg-gray-300 transition-all duration-300 shadow-lg"
+                  class="flex-1 px-8 py-5 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold text-lg rounded-2xl hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg transform hover:scale-105"
                   type="button"
                 >
                   Annuler
@@ -271,6 +272,119 @@
                     Envoyer la proposition
                   </span>
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal de confirmation de réservation -->
+        <div v-if="showConfirmationModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div class="bg-gradient-to-br from-green-50 via-emerald-50 to-green-50 rounded-3xl border-2 border-green-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+            <!-- Header moderne -->
+            <div class="bg-gradient-to-r from-green-500 to-emerald-500 p-8">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                  <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg">
+                    <span class="text-3xl">⚽</span>
+                  </div>
+                  <div>
+                    <h2 class="text-3xl font-black text-white mb-1">Confirmer la réservation</h2>
+                    <p class="text-green-100 text-lg">Vérifiez les détails avant de confirmer</p>
+                  </div>
+                </div>
+                <button @click="closeConfirmationModal" class="text-white hover:text-green-200 transition-colors p-2 rounded-full hover:bg-white/10" type="button">
+                  <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Contenu -->
+            <div class="p-8">
+              <div class="space-y-6">
+                <!-- Résumé de la réservation -->
+                <div class="bg-white rounded-2xl p-6 border-2 border-green-200 shadow-lg">
+                  <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <span class="text-2xl">📋</span>
+                    Détails de votre réservation
+                  </h3>
+                  
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-3">
+                      <div class="flex items-center gap-3">
+                        <span class="text-green-600 text-lg">🏟️</span>
+                        <div>
+                          <p class="text-sm text-gray-600">Terrain</p>
+                          <p class="font-bold text-gray-900">{{ getSelectedTerrainName() }}</p>
+                        </div>
+                      </div>
+                      
+                      <div class="flex items-center gap-3">
+                        <span class="text-green-600 text-lg">📅</span>
+                        <div>
+                          <p class="text-sm text-gray-600">Date</p>
+                          <p class="font-bold text-gray-900">{{ formatDate(date) }}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                      <div class="flex items-center gap-3">
+                        <span class="text-green-600 text-lg">🕐</span>
+                        <div>
+                          <p class="text-sm text-gray-600">Heure</p>
+                          <p class="font-bold text-gray-900">{{ formatTime(startTime) }} - {{ formatTime(calculatedEndTime) }}</p>
+                        </div>
+                      </div>
+                      
+                      <div class="flex items-center gap-3">
+                        <span class="text-green-600 text-lg">💰</span>
+                        <div>
+                          <p class="text-sm text-gray-600">Prix</p>
+                          <p class="font-bold text-gray-900 text-lg">{{ calculatedPrice }} FCFA</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Message d'information -->
+                <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4">
+                  <div class="flex items-start gap-3">
+                    <span class="text-blue-600 text-xl mt-1">ℹ️</span>
+                    <div>
+                      <p class="text-blue-800 font-semibold">Information importante</p>
+                      <p class="text-blue-700 text-sm mt-1">
+                        Votre réservation sera soumise pour approbation. Vous recevrez une notification une fois qu'elle sera approuvée et pourrez procéder au paiement.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="flex gap-4 pt-4">
+                  <button
+                    @click="closeConfirmationModal"
+                    class="flex-1 px-6 py-4 bg-gray-500 text-white rounded-xl font-semibold hover:bg-gray-600 transition-all duration-300"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    @click="confirmReservation"
+                    :disabled="loading"
+                    class="flex-1 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-semibold hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+                  >
+                    <span v-if="loading" class="flex items-center justify-center gap-2">
+                      <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Confirmation...
+                    </span>
+                    <span v-else class="flex items-center justify-center gap-2">
+                      <span class="text-xl">✅</span>
+                      Confirmer la réservation
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -313,6 +427,9 @@ const negotiationPrice = ref(null);
 const negotiationMessage = ref('');
 const negotiationError = ref('');
 const negotiationSuccess = ref(false);
+
+// Variables pour la modal de confirmation
+const showConfirmationModal = ref(false);
 
 const today = computed(() => new Date().toISOString().split('T')[0]);
 
@@ -534,6 +651,39 @@ function calculatePrice() {
 function formatTime(t) {
   if (!t) return '-';
   return t.slice(0, 5);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const date = new Date(dateStr);
+  return date.toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+}
+
+function getSelectedTerrainName() {
+  if (props.terrain) {
+    return props.terrain.name;
+  }
+  const selectedTerrain = terrains.value.find(t => t.id == selectedTerrainId.value);
+  return selectedTerrain ? selectedTerrain.name : 'Terrain sélectionné';
+}
+
+function openConfirmationModal() {
+  if (slotConflict.value || !canSubmit.value) return;
+  showConfirmationModal.value = true;
+}
+
+function closeConfirmationModal() {
+  showConfirmationModal.value = false;
+}
+
+async function confirmReservation() {
+  await submitReservation();
+  closeConfirmationModal();
 }
 
 async function submitReservation() {
