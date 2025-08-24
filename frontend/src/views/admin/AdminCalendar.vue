@@ -29,7 +29,7 @@
       class="bg-white rounded shadow p-2"
     />
     <!-- Modal moderne -->
-    <div v-if="showEventModal" class="fixed inset-0 z-70 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showEventModal = false">
+    <div v-if="showEventModal" class="fixed inset-0 z-50 flex items-center justify-center bg-transparent backdrop-blur-sm" @click.self="showEventModal = false">
       <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md relative animate-fade-in">
         <button @click="showEventModal = false" class="absolute top-2 right-2 text-gray-500 hover:text-red-600 text-2xl">&times;</button>
         <h2 class="text-xl font-bold mb-4 text-green-700">Détail de la réservation</h2>
@@ -41,8 +41,77 @@
         <div v-if="eventDetails.count > 1" class="mb-2">
           <span class="font-semibold text-orange-600">⚠️ {{ eventDetails.count }} réservations identiques détectées</span>
         </div>
-        <div class="flex justify-end mt-6">
+        <div class="flex justify-end mt-6 gap-2">
+          <button 
+            v-if="eventDetails.reservation_id && canCancelReservation(eventDetails)"
+            @click="openCancelConfirmation(eventDetails.reservation_id)"
+            class="px-4 py-2 rounded bg-red-600 text-white font-bold hover:bg-red-700 transition-colors duration-200"
+          >
+            ❌ Annuler
+          </button>
           <button @click="showEventModal = false" class="px-4 py-2 rounded bg-green-600 text-white font-bold hover:bg-green-700">Fermer</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Modal de confirmation d'annulation moderne -->
+    <div v-if="showCancelConfirmation" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeCancelConfirmation"></div>
+      <div class="relative bg-gradient-to-b from-red-50 via-white to-red-50 rounded-3xl border-2 border-red-200 shadow-2xl max-w-md w-full transform transition-all duration-300 animate-fade-in">
+        <!-- Header avec icône -->
+        <div class="text-center p-6 border-b border-red-200">
+          <div class="w-20 h-20 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">⚠️</span>
+          </div>
+          <h3 class="text-2xl font-bold text-red-700 mb-2">Confirmer l'annulation</h3>
+          <p class="text-gray-600">Cette action est irréversible</p>
+        </div>
+        
+        <!-- Contenu -->
+        <div class="p-6">
+          <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-4 mb-6">
+            <div class="flex items-start gap-3">
+              <span class="text-red-600 text-xl mt-1">ℹ️</span>
+              <div>
+                <p class="text-red-800 font-semibold mb-2">Réservation à annuler</p>
+                <div class="space-y-2 text-sm text-red-700">
+                  <p><span class="font-semibold">Terrain :</span> {{ eventDetails.terrain }}</p>
+                  <p><span class="font-semibold">Client :</span> {{ eventDetails.client }}</p>
+                  <p><span class="font-semibold">Date :</span> {{ formatDate(eventDetails.debut) }}</p>
+                  <p><span class="font-semibold">Statut :</span> <span :class="statusClass(eventDetails.statut)">{{ eventDetails.statut }}</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-4 mb-6">
+            <div class="flex items-start gap-3">
+              <span class="text-yellow-600 text-xl mt-1">⚠️</span>
+              <div>
+                <p class="text-yellow-800 font-semibold">Attention</p>
+                <p class="text-yellow-700 text-sm mt-1">
+                  L'annulation de cette réservation libérera le créneau pour d'autres clients. 
+                  Cette action ne peut pas être annulée.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Boutons d'action -->
+        <div class="flex gap-3 p-6 pt-0">
+          <button 
+            @click="closeCancelConfirmation"
+            class="flex-1 px-6 py-4 bg-gray-500 text-white font-bold rounded-2xl hover:bg-gray-600 transition-all duration-300 shadow-lg transform hover:scale-105"
+          >
+            Annuler
+          </button>
+          <button 
+            @click="confirmCancelReservation"
+            class="flex-1 px-6 py-4 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold rounded-2xl hover:from-red-600 hover:to-red-700 transition-all duration-300 shadow-lg transform hover:scale-105"
+          >
+            Confirmer l'annulation
+          </button>
         </div>
       </div>
     </div>
@@ -57,7 +126,9 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import frLocale from '@fullcalendar/core/locales/fr';
 import api from '@/plugins/axios';
+import { useToast } from 'vue-toastification';
 
+const toast = useToast();
 const events = ref([]);
 const terrains = ref([]);
 const selectedTerrain = ref('');
@@ -65,6 +136,8 @@ const selectedStatus = ref('');
 
 const showEventModal = ref(false);
 const eventDetails = ref({});
+const showCancelConfirmation = ref(false);
+const reservationToCancel = ref(null);
 
 const calendarOptions = computed(() => ({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
@@ -89,6 +162,7 @@ const calendarOptions = computed(() => ({
       debut: info.event.start,
       fin: info.event.end,
       count: info.event.extendedProps.count || 1,
+      reservation_id: info.event.id,
     };
     showEventModal.value = true;
   },
@@ -165,6 +239,35 @@ function statusClass(status) {
   if (status === 'en attente') return 'text-yellow-600 font-semibold';
   if (status === 'rejetée') return 'text-red-600 font-semibold';
   return 'text-gray-700';
+}
+
+function canCancelReservation(eventDetails) {
+  // Les admins peuvent annuler les réservations en attente, approuvées ou payées
+  return ['en attente', 'approuvée', 'payée'].includes(eventDetails.statut);
+}
+
+function openCancelConfirmation(reservationId) {
+  reservationToCancel.value = reservationId;
+  showEventModal.value = false; // Fermer le modal des détails
+  showCancelConfirmation.value = true; // Ouvrir le modal de confirmation
+}
+
+function closeCancelConfirmation() {
+  showCancelConfirmation.value = false;
+  reservationToCancel.value = null;
+}
+
+async function confirmCancelReservation() {
+  if (!reservationToCancel.value) return;
+  
+  try {
+    await api.delete(`/reservations/${reservationToCancel.value}`);
+    toast.success('Réservation annulée avec succès !');
+    closeCancelConfirmation();
+    await loadCalendarData(); // Recharger les données
+  } catch (error) {
+    toast.error(error.response?.data?.message || 'Erreur lors de l\'annulation de la réservation.');
+  }
 }
 </script>
 

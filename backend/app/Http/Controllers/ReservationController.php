@@ -293,15 +293,52 @@ class ReservationController extends Controller
     public function update(Request $request, $id)
     {
         $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        
+        // Vérifier les autorisations
+        if ($user->id !== $reservation->user_id && $user->role !== 'admin' && $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Vous n\'êtes pas autorisé à modifier cette réservation.'], 403);
+        }
+        
+        // Si c'est un client, vérifier que la réservation est en attente
+        if ($user->role === 'client' && $reservation->status !== 'en attente') {
+            return response()->json(['message' => 'Vous ne pouvez modifier que les réservations en attente.'], 403);
+        }
+        
         $validator = Validator::make($request->all(), [
-            'status' => 'required|in:en attente,approuvée,rejetée,terminée',
+            'date' => 'sometimes|required|date|after_or_equal:today',
+            'start_time' => 'sometimes|required|date_format:H:i',
+            'end_time' => 'sometimes|required|date_format:H:i|after:start_time',
+            'price' => 'sometimes|required|numeric|min:0',
+            'status' => 'sometimes|required|in:en attente,approuvée,rejetée,terminée,annulée',
+        ], [
+            'date.after_or_equal' => 'La date doit être aujourd\'hui ou dans le futur.',
+            'end_time.after' => 'L\'heure de fin doit être après l\'heure de début.',
         ]);
+        
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
-        $reservation->status = $request->status;
+        
+        // Mettre à jour les champs fournis
+        if ($request->has('date')) {
+            $reservation->date = $request->date;
+        }
+        if ($request->has('start_time')) {
+            $reservation->start_time = $request->start_time;
+        }
+        if ($request->has('end_time')) {
+            $reservation->end_time = $request->end_time;
+        }
+        if ($request->has('price')) {
+            $reservation->price = $request->price;
+        }
+        if ($request->has('status')) {
+            $reservation->status = $request->status;
+        }
+        
         $reservation->save();
-        return response()->json($reservation->load('terrain'));
+        return response()->json($reservation->load(['terrain.location', 'user']));
     }
 
     /**
@@ -310,6 +347,23 @@ class ReservationController extends Controller
     public function destroy($id)
     {
         $reservation = Reservation::findOrFail($id);
+        $user = Auth::user();
+        
+        // Vérifier les autorisations
+        if ($user->id !== $reservation->user_id && $user->role !== 'admin' && $user->role !== 'superadmin') {
+            return response()->json(['message' => 'Vous n\'êtes pas autorisé à supprimer cette réservation.'], 403);
+        }
+        
+        // Si c'est un client, vérifier que la réservation est en attente
+        if ($user->role === 'client' && $reservation->status !== 'en attente') {
+            return response()->json(['message' => 'Vous ne pouvez annuler que les réservations en attente.'], 403);
+        }
+        
+        // Si c'est un admin, vérifier qu'il est de la même localité
+        if ($user->role === 'admin' && $user->location_id !== $reservation->terrain->location_id) {
+            return response()->json(['message' => 'Vous n\'êtes pas autorisé à supprimer cette réservation.'], 403);
+        }
+        
         $reservation->delete();
         return response()->json(['message' => 'Réservation supprimée avec succès.']);
     }

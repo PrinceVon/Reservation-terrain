@@ -119,6 +119,23 @@
               <span v-else class="ml-3 text-green-400 font-semibold">✓ Avis déposé</span>
             </template>
 
+            <template v-else-if="r.status === 'en attente'">
+              <div class="flex gap-2">
+                <button 
+                  @click="openEditModal(r)"
+                  class="px-4 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:from-blue-600 hover:to-cyan-600 transition-all duration-300"
+                >
+                  ✏️ Modifier
+                </button>
+                <button 
+                  @click="openCancelModal(r)"
+                  class="px-4 py-2 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-lg font-semibold hover:from-red-600 hover:to-pink-600 transition-all duration-300"
+                >
+                  ❌ Annuler
+                </button>
+              </div>
+            </template>
+
             <template v-else-if="r.status === 'en négociation'">
               <button 
                 @click="openNegotiationChat(r)"
@@ -450,11 +467,153 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal de modification de réservation -->
+    <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeEditModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-8">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">✏️</span>
+          </div>
+          <h2 class="text-2xl font-bold text-white mb-2">Modifier la réservation</h2>
+          <p class="text-gray-300">Modifiez les détails de votre réservation</p>
+        </div>
+
+        <form @submit.prevent="submitEditReservation" class="space-y-6">
+          <!-- Date -->
+          <div>
+            <label class="block text-lg font-bold text-white mb-3">📅 Date</label>
+            <input
+              v-model="editForm.date"
+              type="date"
+              :min="today"
+              required
+              class="w-full px-4 py-3 text-lg border-2 border-blue-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300"
+            />
+          </div>
+
+          <!-- Heure de début -->
+          <div>
+            <label class="block text-lg font-bold text-white mb-3">🕐 Heure de début</label>
+            <input
+              v-model="editForm.start_time"
+              type="time"
+              required
+              class="w-full px-4 py-3 text-lg border-2 border-blue-400 rounded-xl bg-white/10 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300"
+            />
+          </div>
+
+          <!-- Durée -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-lg font-bold text-white mb-3">⏱️ Heures</label>
+              <select
+                v-model="editForm.duration_hours"
+                class="w-full px-4 py-3 text-lg border-2 border-blue-400 rounded-xl bg-white/10 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300"
+              >
+                <option value="0">0h</option>
+                <option value="1">1h</option>
+                <option value="2">2h</option>
+                <option value="3">3h</option>
+                <option value="4">4h</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-lg font-bold text-white mb-3">⏱️ Minutes</label>
+              <select
+                v-model="editForm.duration_minutes"
+                class="w-full px-4 py-3 text-lg border-2 border-blue-400 rounded-xl bg-white/10 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300"
+              >
+                <option value="0">0min</option>
+                <option value="15">15min</option>
+                <option value="30">30min</option>
+                <option value="45">45min</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Nouveau prix calculé -->
+          <div v-if="editForm.newPrice" class="bg-blue-500/20 backdrop-blur-md rounded-xl p-4 border border-blue-500/30">
+            <div class="flex items-center justify-between">
+              <span class="text-blue-300">Nouveau prix :</span>
+              <span class="text-2xl font-bold text-blue-400">{{ editForm.newPrice }} FCFA</span>
+            </div>
+          </div>
+
+          <!-- Boutons -->
+          <div class="flex gap-4 pt-4">
+            <button
+              type="button"
+              @click="closeEditModal"
+              class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              :disabled="isSubmittingEdit"
+              class="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+            >
+              {{ isSubmittingEdit ? 'Modification...' : 'Modifier la réservation' }}
+            </button>
+          </div>
+        </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de confirmation d'annulation -->
+    <div v-if="showCancelModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeCancelModal"></div>
+      <div class="relative bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 rounded-2xl border border-white/20 shadow-2xl max-w-md w-full p-8">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-3xl">⚠️</span>
+          </div>
+          <h2 class="text-2xl font-bold text-white mb-2">Annuler la réservation</h2>
+          <p class="text-gray-300">Êtes-vous sûr de vouloir annuler cette réservation ?</p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 mb-6">
+          <h3 class="text-lg font-semibold text-white mb-3">Détails de la réservation</h3>
+          <div class="space-y-2 text-gray-300">
+            <p><span class="text-white font-semibold">Terrain :</span> {{ selectedReservation?.terrain?.name }}</p>
+            <p><span class="text-white font-semibold">Date :</span> {{ selectedReservation ? formatDate(selectedReservation.date) : '' }}</p>
+            <p><span class="text-white font-semibold">Heure :</span> {{ selectedReservation ? formatTime(selectedReservation.start_time) + ' - ' + formatTime(selectedReservation.end_time) : '' }}</p>
+            <p><span class="text-white font-semibold">Prix :</span> {{ selectedReservation?.price }} FCFA</p>
+          </div>
+        </div>
+
+        <div class="bg-red-500/20 backdrop-blur-md rounded-xl p-4 border border-red-500/30 mb-6">
+          <p class="text-red-300 text-sm">
+            <span class="font-semibold">Attention :</span> Cette action est irréversible. La réservation sera définitivement supprimée.
+          </p>
+        </div>
+
+        <div class="flex gap-4">
+          <button
+            @click="closeCancelModal"
+            class="flex-1 px-6 py-3 bg-white/10 text-gray-300 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
+          >
+            Garder la réservation
+          </button>
+          <button
+            @click="confirmCancelReservation"
+            :disabled="isSubmittingCancel"
+            class="flex-1 px-6 py-3 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-xl font-semibold hover:from-red-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+          >
+            {{ isSubmittingCancel ? 'Annulation...' : 'Oui, annuler' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, onUnmounted, nextTick } from 'vue';
+import { ref, onMounted, computed, onUnmounted, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useUserStore } from '@/store/user';
 import api from '@/plugins/axios';
@@ -490,12 +649,29 @@ const highlightedReservationId = ref(null);
 const showRejectionModal = ref(false);
 const selectedRejectionReservation = ref(null);
 
+// Variables pour les modals d'édition et d'annulation
+const showEditModal = ref(false);
+const showCancelModal = ref(false);
+const isSubmittingEdit = ref(false);
+const isSubmittingCancel = ref(false);
+
+const editForm = ref({
+  date: '',
+  start_time: '',
+  duration_hours: '1',
+  duration_minutes: '0',
+  newPrice: null
+});
+
 const newReview = ref({
   rating: 0,
   comment: ''
 });
 
 const hoverRating = ref(0);
+
+// Date d'aujourd'hui pour la validation
+const today = computed(() => new Date().toISOString().split('T')[0]);
 
 // Fonction pour jouer un son de notification (optionnel)
 function playNotificationSound() {
@@ -538,6 +714,11 @@ onMounted(async () => {
       router.replace({ query: {} });
     }
   }
+  
+  // Watchers pour le formulaire d'édition
+  watch([() => editForm.value.start_time, () => editForm.value.duration_hours, () => editForm.value.duration_minutes], () => {
+    calculateNewPrice();
+  });
   
   // Vérifier si on doit ouvrir automatiquement le modal de paiement
   const openPayId = route.query.openPay;
@@ -885,6 +1066,165 @@ function showRejectionReason(reservation) {
 function closeRejectionModal() {
   showRejectionModal.value = false;
   selectedRejectionReservation.value = null;
+}
+
+// Fonctions pour l'édition de réservation
+function openEditModal(reservation) {
+  selectedReservation.value = reservation;
+  
+  // Calculer la durée actuelle
+  const startTime = new Date(`2000-01-01T${reservation.start_time}`);
+  const endTime = new Date(`2000-01-01T${reservation.end_time}`);
+  const durationMs = endTime - startTime;
+  const hours = Math.floor(durationMs / (1000 * 60 * 60));
+  const minutes = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
+  
+  editForm.value = {
+    date: reservation.date,
+    start_time: reservation.start_time,
+    duration_hours: hours.toString(),
+    duration_minutes: minutes.toString(),
+    newPrice: null
+  };
+  
+  calculateNewPrice();
+  showEditModal.value = true;
+}
+
+function closeEditModal() {
+  showEditModal.value = false;
+  selectedReservation.value = null;
+  editForm.value = {
+    date: '',
+    start_time: '',
+    duration_hours: '1',
+    duration_minutes: '0',
+    newPrice: null
+  };
+}
+
+function calculateNewPrice() {
+  if (!selectedReservation.value || !editForm.value.start_time || !editForm.value.duration_hours || !editForm.value.duration_minutes) {
+    editForm.value.newPrice = null;
+    return;
+  }
+  
+  const hours = parseInt(editForm.value.duration_hours) || 0;
+  const minutes = parseInt(editForm.value.duration_minutes) || 0;
+  
+  if (hours === 0 && minutes === 0) {
+    editForm.value.newPrice = null;
+    return;
+  }
+  
+  // Calculer l'heure de fin
+  const startTime = new Date(`2000-01-01T${editForm.value.start_time}`);
+  const endTime = new Date(startTime.getTime() + (hours * 60 * 60 * 1000) + (minutes * 60 * 1000));
+  const endTimeStr = endTime.toTimeString().slice(0, 5);
+  
+  // Récupérer le terrain avec ses prix
+  const terrain = selectedReservation.value.terrain;
+  if (!terrain) {
+    editForm.value.newPrice = null;
+    return;
+  }
+  
+  // Calculer la durée totale en minutes
+  const totalDurationMinutes = (hours * 60) + minutes;
+  
+  // Déterminer le prix horaire selon l'heure de début
+  const [startH] = editForm.value.start_time.split(':').map(Number);
+  const hourlyPrice = (startH >= 6 && startH < 18) ? terrain.day_price : terrain.night_price;
+  
+  let finalPrice = 0;
+  
+  // Si moins d'une heure, calculer proportionnellement
+  if (hours === 0) {
+    if (minutes === 15) {
+      finalPrice = hourlyPrice / 4; // 15min = 1/4 du prix horaire
+    } else if (minutes === 30) {
+      finalPrice = hourlyPrice / 2; // 30min = 1/2 du prix horaire
+    } else if (minutes === 45) {
+      finalPrice = (hourlyPrice * 3) / 4; // 45min = 3/4 du prix horaire
+    }
+  } else {
+    // Pour les heures complètes + minutes
+    if (minutes === 15) {
+      finalPrice = (hours * hourlyPrice) + (hourlyPrice / 4); // heures + 1/4 d'heure
+    } else if (minutes === 30) {
+      finalPrice = (hours * hourlyPrice) + (hourlyPrice / 2); // heures + 1/2 d'heure
+    } else if (minutes === 45) {
+      finalPrice = (hours * hourlyPrice) + ((hourlyPrice * 3) / 4); // heures + 3/4 d'heure
+    } else {
+      // Heures complètes uniquement
+      finalPrice = hours * hourlyPrice;
+    }
+  }
+  
+  editForm.value.newPrice = Math.round(finalPrice);
+}
+
+async function submitEditReservation() {
+  if (!selectedReservation.value) return;
+  
+  isSubmittingEdit.value = true;
+  try {
+    const hours = parseInt(editForm.value.duration_hours) || 0;
+    const minutes = parseInt(editForm.value.duration_minutes) || 0;
+    
+    if (hours === 0 && minutes === 0) {
+      toast.error('Veuillez sélectionner une durée valide.');
+      return;
+    }
+    
+    // Calculer l'heure de fin
+    const startTime = new Date(`2000-01-01T${editForm.value.start_time}`);
+    const endTime = new Date(startTime.getTime() + (hours * 60 * 60 * 1000) + (minutes * 60 * 1000));
+    const endTimeStr = endTime.toTimeString().slice(0, 5);
+    
+    await api.put(`/reservations/${selectedReservation.value.id}`, {
+      date: editForm.value.date,
+      start_time: editForm.value.start_time,
+      end_time: endTimeStr,
+      price: editForm.value.newPrice
+    });
+    
+    toast.success('Réservation modifiée avec succès !');
+    closeEditModal();
+    await fetchReservations();
+  } catch (error) {
+    toast.error(error.response?.data?.message || 'Erreur lors de la modification de la réservation.');
+  } finally {
+    isSubmittingEdit.value = false;
+  }
+}
+
+// Fonctions pour l'annulation de réservation
+function openCancelModal(reservation) {
+  selectedReservation.value = reservation;
+  showCancelModal.value = true;
+}
+
+function closeCancelModal() {
+  showCancelModal.value = false;
+  selectedReservation.value = null;
+}
+
+async function confirmCancelReservation() {
+  if (!selectedReservation.value) return;
+  
+  isSubmittingCancel.value = true;
+  try {
+    await api.delete(`/reservations/${selectedReservation.value.id}`);
+    
+    toast.success('Réservation annulée avec succès !');
+    closeCancelModal();
+    await fetchReservations();
+  } catch (error) {
+    toast.error(error.response?.data?.message || 'Erreur lors de l\'annulation de la réservation.');
+  } finally {
+    isSubmittingCancel.value = false;
+  }
 }
 
 async function submitReview() {
